@@ -105,8 +105,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm bergs orcas puffins puffins wing';
-    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm bergs orcas puffins puffins boats wing';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm bergs orcas puffins puffins fjordSeals wing';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm bergs orcas puffins puffins fjordSeals fjordSeals boats wing';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -160,6 +160,8 @@
             p.items = [L, { m: 'fjordHouse2', x: h[0], y: h[1] - .1, z: h[2], s: 1.1, yaw: L.yaw + .1, ink: [.95, .15, .1] }, { m: 'fjordHouse1', x: b[0], y: b[1] - .1, z: b[2], s: .75, yaw: L.yaw + .05, ink: [1, 1, 1] },
                 { m: 'goat', x: g1[0], y: g1[1], z: g1[2], s: 2.2, yaw: L.yaw + 1, ink: [1, 1, 1], step: rand(), speed: .12 }, { m: 'goat', x: g2[0], y: g2[1], z: g2[2], s: 2.2, yaw: L.yaw - 2, ink: [1, 1, 1], step: rand(), speed: .09 }]; },
         tick(p, k, dt) { for (const q of p.items) if (q.speed) q.step = (q.step + dt * q.speed) % 1; } };
+    // Seals hauled out on grey rocks in the fjord, slipping into the water now and then: the seals from the coasts, on the Fjords' own rock.
+    QUIET.fjordSeals = Object.assign({}, QUIET.seals, { make(p) { const r = QUIET.seals.make.call(this, p); for (const q of p.items || []) if (/^rock/.test(q.m)) q.ink = ROCK; return r; } });
     QUIET.goats = { off: [18, 30], r: 3, tall: 2, sight: 900, wet: true, blind: true, again: 120,
         make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, { top, prof } = across(W, p.x, p.z, dx, dz); p.items = []; if (nearIce(W, p) || top === null) return false;
             const lip = P => { for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; if (q[1] > SEA + 40 && q[1] - W.height(q[0] - dx * 6, q[2] - dz * 6) > 14) return q; } return null; };
