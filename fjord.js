@@ -123,6 +123,13 @@
         for (const s of [-1, 1]) { M.line(Array.from({ length: 5 }, (_, i) => [s * .15, .22 + Math.sin(i / 5 * TAU) * .05, -.84 + Math.cos(i / 5 * TAU) * .05]), 1, true);      // eyes
             M.line([[s * .2, .1, -.35], [s * .75, .1 + up * .7, -.2], [s * 1.15, .08 + up, .05], [s * .7, .05 + up * .5, .2], [s * .2, .05, .1]], 0);      // short pointed wings
             M.line([[s * .08, -.18, .45], [s * .1, -.2, .8], [s * .16, -.16, .9], [s * .04, -.2, .9]], 8); } });      // orange feet trailing
+    // A rock shelf jutting from partway up a cliff face, broad enough for a little farm: its back runs into the cliff, its underside tapers away.
+    make('cliffLedge', M => { const r = stream(7480), ring = (y, j) => [[-9 + j * .6, y, -7 + j], [-4, y, -8.4 + j * 1.1], [2, y, -8 + j], [7.5 - j * .5, y, -6.5 + j * .8], [9.5 - j * .5, y, 1], [9, y, 9], [-9.5, y, 9], [-10 + j * .5, y, 0]];
+        M.loft([ring(-14, 6), ring(-6, 2.5), ring(-1.5, .6), ring(.3, 0)], 0, { caps: [false, true] });
+        for (let i = 0; i < 5; i++) { const x = -7 + r() * 14, y0 = -1.8 - r() * 3; M.line([[x, y0, -7.6 + Math.abs(x) * .05], [x + (r() - .5) * 1.4, y0 - 3 - r() * 3, -6.6]], 0); }      // cracks under the lip
+        for (let i = 0; i < 7; i++) { const x = -8 + i * 2.6; M.line([[x, .3, -6.6 - (i % 2) * .3], [x, 1.3, -6.6 - (i % 2) * .3]], 10); } M.line([[-8, 1.1, -6.6], [7.6, 1.1, -6.9]], 10);      // a fence along the edge
+        const J = [[.3, 0], [-1.5, .6], [-6, 2.5], [-14, 6]], face = y => { for (let i = 1; i < J.length; i++) if (y >= J[i][0]) { const t = (y - J[i - 1][0]) / (J[i][0] - J[i - 1][0]); return -8.2 + (J[i - 1][1] + (J[i][1] - J[i - 1][1]) * t) * 1.08 - .15; } return -8.2 + 6 * 1.08 - .15; };
+        for (const x of [-6.4, -5.6]) M.line(Array.from({ length: 12 }, (_, k) => { const y = .3 - k * 1.3; return [x, y, face(y)]; }), 10); for (let y = -.5; y > -14; y -= .9) M.line([[-6.4, y, face(y)], [-5.6, y, face(y)]], 10); });      // and the ladder down the face, the only way up
     // ---------- High on the cliffs ----------
     // A tiny figure standing on the edge, arms up: someone has climbed all that way.
     const figure = (M, x, y, z, ink, up) => { M.line([[x, y, z], [x - .25, y + .9, z], [x, y + 1.7, z], [x + .25, y + .9, z], [x, y, z]], ink); M.line([[x - .55, y + (up ? 2.3 : 1), z], [x, y + 1.55, z], [x + .55, y + (up ? 2.3 : 1), z]], ink); M.line(Array.from({ length: 7 }, (_, k) => { const a = k / 6 * TAU; return [x + Math.cos(a) * .22, y + 2 + Math.sin(a) * .22, z]; }), ink); };
