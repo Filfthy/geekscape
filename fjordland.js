@@ -87,8 +87,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip kayaks fjordBridge orcas wing wing';
-    LANDS.sound = 'veilFalls veilFalls coastShip coastShip kayaks kayaks fjordBridge orcas boats wing';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge orcas wing wing';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge orcas boats wing';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -111,11 +111,17 @@
     // The coastal ship coming up the fjord towards us, or going our way, its windows lit.
     QUIET.coastShip = { off: [8, 14], r: 8, tall: 14, sight: 1100, wet: true, blind: true, again: 140,
         make(p) { p.toward = rand() < .65; p.along = p.s + (p.toward ? 260 : -40); p.v = p.toward ? 9 : flight.speed * .6; p.side = Math.sign(p.off) * 16; p.items = [{ m: 'coastShip', x: p.x, y: SEA - .2, z: p.z, s: 1, yaw: 0, ink: [.3, .38, .55], step: 0 }]; },
-        tick(p, k, dt) { p.along += (p.toward ? -1 : 1) * p.v * dt; const [x, z, h] = onWay(p.along), [ax, az] = ahead(h), q = p.items[0]; Object.assign(q, { x: x - az * p.side, z: z + ax * p.side, yaw: h + (p.toward ? Math.PI : 0), y: SEA - .2 + Math.sin(flight.time * .7) * .15 }); } };
+        tick(p, k, dt) { p.along += (p.toward ? -1 : 1) * p.v * dt; p.to = p.along + 50; const [x, z, h] = onWay(p.along), [ax, az] = ahead(h), q = p.items[0]; Object.assign(q, { x: x - az * p.side, z: z + ax * p.side, yaw: h + (p.toward ? Math.PI : 0), y: SEA - .2 + Math.sin(flight.time * .7) * .15 }); } };
+    // Longships under oar, one to three in a line, coming down the fjord towards us or rowing on ahead; a wake spreading behind each.
+    QUIET.longships = { off: [9, 16], r: 6, tall: 12, sight: 1000, wet: true, blind: true, again: 150,
+        make(p) { const n = 1 + Math.floor(rand() * 3), inks = [[.62, .4, .22], [.75, .5, .25], [.55, .35, .2]]; p.toward = rand() < .6; p.v = p.toward ? 6 : flight.speed * .4; p.side = Math.sign(p.off) * (14 + rand() * 6);
+            p.items = Array.from({ length: n }, (_, i) => ({ m: 'longship', x: p.x, y: SEA - .5, z: p.z, s: 1.4, yaw: 0, ink: inks[i % 3], step: rand(), at: p.s + (p.toward ? 240 : -30) + i * 34, side: p.side + (i % 2 ? 5 : 0) })); },
+        tick(p, k, dt) { const dir = p.toward ? -1 : 1; p.to = Math.max(...p.items.map(q => q.at)) + 40; for (const q of p.items) { q.at += dir * p.v * dt; q.step = (q.step + dt * .45) % 1; const [x, z, h] = onWay(q.at), [ax, az] = ahead(h); Object.assign(q, { x: x - az * q.side, z: z + ax * q.side, yaw: h + (p.toward ? Math.PI : 0), y: SEA - .5 + Math.sin(flight.time * .9 + q.at) * .12 });
+            const fx = Math.sin(q.yaw), fz = -Math.cos(q.yaw), back = [q.x - fx * 13, SEA + .1, q.z - fz * 13]; for (const s of [-1, 1]) loose.line([q.x - fx * 9 + fz * s * 2.6, SEA + .1, q.z - fz * 9 - fx * s * 2.6], [back[0] - fx * 14 + fz * s * 9, SEA + .1, back[2] - fz * 14 - fx * s * 9], INK.w, k * .45, 1); } } };      // the wake, a V spreading behind
     // Kayaks: a few, strung out along the shore, paddling.
     QUIET.kayaks = { off: [20, 28], r: 4, tall: 2, sight: 380, wet: true, blind: true, again: 70,
         make(p) { const n = 2 + Math.floor(rand() * 4), inks = [[1, .85, .2], [.95, .15, .1], [1, .5, .08], [.1, .95, 1]]; p.items = Array.from({ length: n }, (_, i) => ({ m: 'kayak', x: p.x, y: SEA, z: p.z, s: 1.3, yaw: 0, ink: inks[Math.floor(rand() * 4)], step: rand(), at: p.s + i * 7 + rand() * 3, side: p.off + (rand() - .5) * 4 })); p.dir = rand() < .5 ? 1 : -1; },
-        tick(p, k, dt) { for (const q of p.items) { q.at += p.dir * 2.2 * dt; const [x, z, h] = onWay(q.at), [ax, az] = ahead(h); Object.assign(q, { x: x - az * q.side, z: z + ax * q.side, yaw: h + (p.dir > 0 ? 0 : Math.PI), y: SEA + Math.sin(flight.time * 2 + q.step * 6) * .05, step: (q.step + dt * .8) % 1 }); } } };
+        tick(p, k, dt) { p.to = Math.max(...p.items.map(q => q.at)) + 30; for (const q of p.items) { q.at += p.dir * 2.2 * dt; const [x, z, h] = onWay(q.at), [ax, az] = ahead(h); Object.assign(q, { x: x - az * q.side, z: z + ax * q.side, yaw: h + (p.dir > 0 ? 0 : Math.PI), y: SEA + Math.sin(flight.time * 2 + q.step * 6) * .05, step: (q.step + dt * .8) % 1 }); } } };
     // A suspension bridge hung across the fjord high above the water: two towers at the cliff feet, the deck running into the rock either side.
     QUIET.fjordBridge = { off: [0, 0], r: 3, tall: 2, sight: 1300, wet: true, blind: true, again: 300,
         make(p) { const W = flight.world, [ax, az] = ahead(p.h), deck = SEA + 78, sides = [-1, 1].map(s => { const dx = -az * s, dz = ax * s; let foot = null, rock = null; for (let d = 0; d < 160; d += 1) { const h = W.height(p.x + dx * d, p.z + dz * d); if (foot === null && h > SEA + .5) foot = d; if (h > deck) { rock = d; break; } } return { s, foot, rock }; });

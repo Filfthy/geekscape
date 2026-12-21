@@ -2,7 +2,7 @@
 // The Fjords' things: wooden houses and boathouses by the water, a white church and a stave church, a jetty,
 // a coastal ship, kayaks, and the stone troll who stands wading in the fjord.
 (() => {
-    const TAU = Math.PI * 2, { stream, pose, make, gable, pane, placed } = BUILD;
+    const TAU = Math.PI * 2, { stream, pose, make, gable, pane, placed, tube } = BUILD;
 
     // ---------- Houses by the water ----------
     // A wooden house, gable end to the front: white trim at the corners and round the windows, a door, a chimney.
@@ -74,6 +74,27 @@
         for (const k of [-1, 1]) { const tip = [mid[0] + k * e[0], mid[1] + k * e[1], mid[2] + k * e[2]]; M.line([tip, [tip[0] + k * .25, tip[1] - .08, tip[2] - .1]], 2); }
     });
 
+    // A longship under oar: dragon prow, curled stern, a red and white striped square sail, a row of shields along each side,
+    // and the oars sweeping together, dipping in on the stroke and lifting clear on the way back.
+    pose('longship', 12, (M, u) => {
+        const Z = [-9, -7.2, -4.5, 0, 4.5, 7.2, 9], W = [.08, 1, 1.75, 2, 1.75, 1, .08], H = [2.8, 2.1, 1.7, 1.55, 1.7, 2.1, 2.8];
+        M.loft(Z.map((z, k) => [[-W[k], H[k], z], [-W[k] * .85, H[k] * .5, z], [-W[k] * .4, H[k] * .12, z], [0, -.2, z], [W[k] * .4, H[k] * .12, z], [W[k] * .85, H[k] * .5, z], [W[k], H[k], z]]), 0, { caps: [false, false] });
+        tube(M, [[0, 2.7, -8.9, .24], [0, 4, -9.7, .22], [0, 5.3, -9.7, .2], [0, 6.1, -9.2, .22]], 0, 5, { hoops: false });      // the prow, rising to the dragon's neck
+        tube(M, [[0, 6.1, -9.2, .3], [0, 6.3, -9.9, .26], [0, 6.15, -10.6, .17]], 4, 5, { hoops: false });      // the head, gold
+        M.line([[0, 6.25, -10.6], [0, 6.45, -11.2]], 4); M.line([[0, 6.05, -10.6], [0, 5.75, -11.1]], 4); M.line([[0, 6.5, -9.5], [0, 7.2, -9]], 4); M.line([[0, 6.45, -9.3], [0, 7, -8.6]], 4);      // jaws and horns
+        tube(M, [[0, 2.7, 8.9, .22], [0, 4, 9.6, .2], [0, 4.9, 9.3, .15], [0, 5, 8.6, .1]], 0, 5, { hoops: false });      // the stern, curling back on itself
+        M.line([[0, 1.2, -.4], [0, 11.6, -.4]], 10); M.line([[-4.8, 10.8, -.4], [4.8, 10.8, -.4]], 10);      // mast and yard
+        const sail = (x, y) => [x, y, -.45 - .9 * Math.sin((y - 4) / 6.8 * Math.PI) * Math.cos(x / 4.8 * Math.PI / 2)], cols = 6, rows = 3, P = [], T = [];
+        for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) P.push(sail(-4.6 + i / cols * 9.2, 10.7 - j / rows * 6.6));
+        for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = j * (cols + 1) + i; T.push(a, a + 1, a + cols + 2, a, a + cols + 2, a + cols + 1); } M.faces(P, T);
+        M.line([0, 1, 2, 3, 4, 5, 6, 13, 20, 27, 26, 25, 24, 23, 22, 21, 14, 7, 0].map(k => P[k]), 1);      // the sail's edge
+        for (let i = 0; i < 4; i++) { const x = -4.6 + (i * 2 + 1) * 9.2 / 7; for (let k = -1; k <= 1; k++) M.line(Array.from({ length: 7 }, (_, j) => sail(x + k * .38, 10.7 - j / 6 * 6.6)), 2); }      // red stripes, each a band of three strokes
+        const shield = (s, z, ink) => { const x = s * (1.98 + .05), y = 1.15; M.line(Array.from({ length: 9 }, (_, k) => { const a = k / 8 * TAU; return [x, y + Math.sin(a) * .45, z + Math.cos(a) * .45]; }), ink); M.line([[x, y - .45, z], [x, y + .45, z]], ink); M.line([[x, y, z - .45], [x, y, z + .45]], ink); };
+        for (const s of [-1, 1]) for (let k = 0; k < 9; k++) shield(s, -4.8 + k * 1.2, [4, 2, 1][k % 3]);
+        const sweep = Math.sin(u * TAU) * .42, dip = .3 + .14 * Math.cos(u * TAU), L = 6.2;
+        for (const s of [-1, 1]) for (let k = 0; k < 8; k++) { const z = -4.2 + k * 1.2, w = 1.95 - Math.abs(z) * .03, piv = [s * w, 1.65, z + .6], d = [s * Math.cos(sweep) * Math.cos(dip), -Math.sin(dip), Math.sin(sweep) * Math.cos(dip)], tip = piv.map((v, i) => v + d[i] * L), mid = piv.map((v, i) => v + d[i] * (L - 1.3));
+            M.line([[piv[0] - d[0] * 1.2, piv[1] - d[1] * 1.2 + .3, piv[2] - d[2] * 1.2], tip], 10); M.line([[mid[0], mid[1] + .22, mid[2]], [tip[0], tip[1] + .22, tip[2]], [tip[0], tip[1] - .22, tip[2]], [mid[0], mid[1] - .22, mid[2]]], 10); }      // oars, and their blades
+    });
     MODELS.fjordWhale = MODELS.whale;      // the whale that breaches in the fjord: the same beast, its own name so it can keep closer in
 
     // ---------- The troll ----------
