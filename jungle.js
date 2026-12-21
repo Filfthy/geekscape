@@ -1,0 +1,226 @@
+'use strict';
+// The Jungle's trees, ruins and creatures, all made here and added to MODELS.
+// Giant emergent trees on buttress roots, canopy trees hung with vines, tree ferns, bananas and banyans; the great stepped temple,
+// smaller ruined temples, colossal stone heads and carved stelae; a cliff with its waterfall; macaws, monkeys, crocodiles and the giant snake.
+// Models stand on y = 0 and face -z. Line colours: 0 the thing's own, 1 white, 2 red, 3 green, 4 yellow, 5 cyan, 6 magenta, 7 blue, 8 orange, 9 teal, 10 bark, 11 violet.
+(() => {
+    const TAU = Math.PI * 2, { stream, pose, make, placed, tube, stack, leaves } = BUILD, mix = (a, b, t) => a + (b - a) * t;
+    const limb = (M, a, b, w0, w1) => tube(M, [[...a, w0], [mix(a[0], b[0], .45), mix(a[1], b[1], .6), mix(a[2], b[2], .45), (w0 + w1) / 2], [...b, w1]], 10, 4, { hoops: false });
+    const vine = (M, r, x, y, z, l, ink = 3) => M.line([[x, y, z], [x + (r() - .5) * .5, y - l * .5, z + (r() - .5) * .5], [x + (r() - .5) * .8, y - l, z + (r() - .5) * .8]], ink);
+    const bloom = (M, x, y, z, w, ink) => { M.line([[x - w, y, z], [x + w, y, z]], ink); M.line([[x, y - w, z], [x, y + w, z]], ink); M.line([[x, y, z - w], [x, y, z + w]], ink); };      // a flower: a small bright star of three strokes
+    // A leaf: its outline from [along, half-width] pairs (both as fractions of its length), mirrored about a midrib that rises and droops, and filled.
+    const blade = (M, at, a, len, lift, droop, shape, ink = 0, rib = true) => {
+        const P = (t, w) => [at[0] + Math.cos(a) * len * t - Math.sin(a) * w * len, at[1] + len * (lift * Math.sin(t * 2.2) - droop * t * t), at[2] + Math.sin(a) * len * t + Math.cos(a) * w * len];
+        const n = shape.length, L = shape.map(([t, w]) => P(t, w)), R = shape.map(([t, w]) => P(t, -w)), mid = P(shape.reduce((s, q) => s + q[0], 0) / n, 0), tris = [];
+        for (let i = 0; i < n - 1; i++) tris.push(0, 1 + i, 2 + i, 0, 1 + n + i, 2 + n + i);
+        M.faces([mid, ...L, ...R], tris); M.line(L, ink); M.line(R, ink); if (rib) M.line([0, .25, .5, .75, 1].map(t => P(mix(shape[0][0], shape[n - 1][0], t), 0)), ink);
+    };
+
+    // ---------- Trees and plants ----------
+    // Canopy trees: a crown of broad flattened lumps on spreading limbs, vines hanging from its rim; two of them in flower.
+    for (let k = 0; k < 4; k++) make('canopyTree' + k, M => {
+        const r = stream(5100 + k), H = [15, 18, 13, 20][k], n = [5, 6, 4, 6][k], a0 = r() * TAU, lx = (r() - .5) * 1.6, lz = (r() - .5) * 1.6, top = [lx, H * .72, lz], ends = [];
+        tube(M, [[0, -.6, 0, .8], [lx * .3, H * .35, lz * .3, .55], [...top, .42]], 10, 6, { hoops: [0] });
+        for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + (r() - .5) * .5, d = 3 + r() * 2.2, e = [lx + Math.cos(a) * d, H + r() * 2, lz + Math.sin(a) * d]; limb(M, top, e, .32, .14); leaves(M, r, e[0], e[1] + .5, e[2], 2.7 + r() * .8, 0, 8, .55); ends.push(e); }
+        leaves(M, r, lx, H + 2.7, lz, 3.3, 0, 8, .6);
+        for (let i = 0; i < 8; i++) { const e = ends[i % n], a = r() * TAU; vine(M, r, e[0] + Math.cos(a) * 2.2, e[1] - .9, e[2] + Math.sin(a) * 2.2, 3 + r() * H * .55); }
+        if (k === 1 || k === 3) for (let i = 0; i < 18; i++) { const e = ends[i % n], a = r() * TAU, d = i % 3 ? 2.7 + r() * .3 : r() * .8; bloom(M, e[0] + Math.cos(a) * d, e[1] + (i % 3 ? .8 + r() * .5 : 2.4), e[2] + Math.sin(a) * d, .48, k === 1 ? 2 : 6); }
+    });
+    // Emergent trees, standing high over the canopy: a tall pale trunk on buttress roots, the limbs spreading wide at the top under a flat umbrella of leaves.
+    for (let k = 0; k < 3; k++) make('kapok' + k, M => {
+        const r = stream(5200 + k), H = [44, 52, 38][k], n = 10, fl = Array.from({ length: n }, () => .85 + r() * .3);
+        M.loft([[-1, 2.1], [2, 1.5], [8, 1.25], [H * .5, 1], [H * .82, .72]].map(([y, w]) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [Math.cos(a) * w * fl[i], y, Math.sin(a) * w * fl[i]]; })), 10, { hoops: [0, 4], posts: 2 });
+        const b0 = r() * TAU; for (let i = 0; i < 5; i++) { const a = b0 + i / 5 * TAU + (r() - .5) * .4, out = 5 + r() * 2.5, up = 6 + r() * 3, c = Math.cos(a), s = Math.sin(a);
+            const P = [[c * 1.2, up, s * 1.2], [c * 2.2, up * .45, s * 2.2], [c * out * .7, up * .1, s * out * .7], [c * out, -.4, s * out], [c * 1.2, -.4, s * 1.2]]; M.faces(P, [0, 1, 4, 1, 2, 4, 2, 3, 4]); M.line(P.slice(0, 4), 10); }
+        const top = [0, H * .8, 0], a0 = r() * TAU;
+        for (let i = 0; i < 6; i++) { const a = a0 + i / 6 * TAU + (r() - .5) * .4, d = 7 + r() * 4, e = [Math.cos(a) * d, H * .93 + r() * 2, Math.sin(a) * d]; tube(M, [[...top, .7], [Math.cos(a) * d * .45, H * .87, Math.sin(a) * d * .45, .45], [...e, .22]], 10, 4, { hoops: false }); leaves(M, r, e[0], e[1] + 1, e[2], 4.7 + r(), 0, 8, .4); }
+        leaves(M, r, 0, H + 1.6, 0, 6, 0, 9, .38);
+        for (let i = 0; i < 7; i++) { const a = r() * TAU, d = 4 + r() * 6; vine(M, r, Math.cos(a) * d, H * .9, Math.sin(a) * d, 8 + r() * 16); }
+    });
+    // Tree ferns: a thin shaggy trunk with a crown of arching fronds.
+    for (let k = 0; k < 2; k++) make('treeFern' + k, M => {
+        const r = stream(5300 + k), H = [5.5, 7.5][k], lean = (r() - .5) * 1.4;
+        tube(M, [[0, -.4, 0, .34], [lean * .4, H * .5, 0, .27], [lean, H, 0, .32]], 10, 5, { hoops: false });
+        for (let i = 0; i < 6; i++) { const y = H * (.15 + i * .13), x = lean * y / H; M.line([[x - .3, y, 0], [x + .3, y + .15, 0]], 10); }
+        for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + r() * .3, l = 3 + r(), at = (t, s) => [lean + Math.cos(a) * l * t - Math.sin(a) * s, H + 1.5 * Math.sin(t * 2.4) - .4 * t, Math.sin(a) * l * t + Math.cos(a) * s];
+            M.line([0, .25, .5, .75, 1].map(t => at(t, 0)), 0); for (const t of [.2, .35, .5, .65, .8]) { const w = .55 * Math.sin(t * 3.1); M.line([at(t + .08, -w), at(t, 0), at(t + .08, w)], 0); } }
+    });
+    // Bananas: broad paddle leaves, some torn, from a short stem; the second with a bunch of fruit and its purple flower hanging below.
+    for (let k = 0; k < 2; k++) make('banana' + k, M => {
+        const r = stream(5400 + k), H = 2.6 + k * .9;
+        stack(M, [[-.3, .4], [H * .6, .34], [H, .28]], 0, 6, { hoops: [0] });
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + r() * .4, len = 3.8 + r(); blade(M, [Math.cos(a) * .2, H, Math.sin(a) * .2], a, len, .22 + r() * .12, .3 + r() * .25, [[0, 0], [.06, .12], [.3, .18], [.6, .18], [.86, .12], [1, 0]]);
+            if (i % 2) for (const t of [.4, .62]) { const P = w => [Math.cos(a) * len * t - Math.sin(a) * w * len, H + len * (.28 * Math.sin(t * 2.2) - .42 * t * t), Math.sin(a) * len * t + Math.cos(a) * w * len]; M.line([P(.02), P(.17)], 0); } }
+        if (k) { const a = r() * TAU, x = Math.cos(a) * .7, z = Math.sin(a) * .7; M.line([[0, H, 0], [x, H + .3, z], [x * 1.4, H - .8, z * 1.4]], 0); stack(M, [[H - .8, .5, .5, x * 1.4, z * 1.4], [H - 2, .55, .55, x * 1.5, z * 1.5], [H - 2.6, .35, .35, x * 1.5, z * 1.5]], 4, 7, { hoops: true }); stack(M, [[H - 2.6, .3, .3, x * 1.5, z * 1.5], [H - 3.3, .32, .32, x * 1.5, z * 1.5], [H - 3.8, .02, .02, x * 1.5, z * 1.5]], 6, 6, { hoops: true }); }
+    });
+    // A banyan: several trunks rising into one wide crown, roots hanging from its limbs all the way to the ground.
+    make('banyan', M => {
+        const r = stream(5500), H = 13, ends = [];
+        for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + r() * .5, d = i ? 2 + r() * 1.5 : 0; tube(M, [[Math.cos(a) * d, -.5, Math.sin(a) * d, .9], [Math.cos(a) * d * .5, H * .5, Math.sin(a) * d * .5, .7], [0, H * .8, 0, .6]], 10, 6, { hoops: false }); }
+        const a0 = r() * TAU; for (let i = 0; i < 7; i++) { const a = a0 + i / 7 * TAU, d = 8 + r() * 4, e = [Math.cos(a) * d, H + r() * 2, Math.sin(a) * d]; tube(M, [[0, H * .8, 0, .55], [Math.cos(a) * d * .5, H * .95, Math.sin(a) * d * .5, .4], [...e, .25]], 10, 4, { hoops: false }); leaves(M, r, e[0], e[1] + 1, e[2], 4 + r(), 0, 8, .5); ends.push([a, d]); }
+        leaves(M, r, 0, H + 2.5, 0, 5, 0, 8, .55);
+        for (let i = 0; i < 28; i++) { const [a, d0] = ends[i % 7], d = d0 * (.35 + r() * .6), b = a + (r() - .5) * .5, x = Math.cos(b) * d, z = Math.sin(b) * d, y = H * .93 + (d / d0) * 1.5; M.line([[x, y, z], [x + (r() - .5) * .3, y * .5, z + (r() - .5) * .3], [x + (r() - .5) * .5, -.3, z + (r() - .5) * .5]], 10); }
+    });
+    // Elephant ears: big heart-shaped leaves hanging from tall stalks.
+    make('elephantEar', M => {
+        const r = stream(5600);
+        for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + r() * .5, h = 1.8 + r() * 1.3, top = [Math.cos(a) * .7, h, Math.sin(a) * .7]; M.line([[0, 0, 0], [Math.cos(a) * .35, h * .6, Math.sin(a) * .35], top], 0);
+            blade(M, top, a, 1.7 + r() * .6, .05, .75, [[0, 0], [-.18, .3], [.06, .56], [.42, .56], [.76, .32], [1, 0]]); }
+    });
+
+    // ---------- The ruins ----------
+    // A stepped temple: tiers with upright walls, each with a moulding round it; a stair up the middle of the front; a shrine on top under a pierced roof comb.
+    // Overgrown: vines down the walls and greenery on the ledges, and on a ruin, a tree rooted in its top.
+    const temple = (M, r, o) => {
+        const { tiers, w0, step, h, stairW, ruin } = o, top = tiers * h, wt = w0 - tiers * step, zb = -(w0 + h * 1.8), zt = -wt;
+        for (let i = 0; i < tiers; i++) { const w = w0 - i * step, y = i * h; if (ruin && i >= tiers - 2 && i % 2) { M.box(w * .2, y, w * .1, w * 1.6, h, w * 1.8); continue; } M.box(0, y, 0, w * 2, h, w * 2);
+            for (const s of [-1, 1]) { M.line([[-w - .02, y + h * .72, s * w], [w + .02, y + h * .72, s * w]].map(([x, yy, z]) => [x, yy, z + s * .02]), 0); M.line([[s * (w + .02), y + h * .72, -w], [s * (w + .02), y + h * .72, w]], 0); } }
+        // the stair: a ramp standing out from the front, with its steps and the low walls either side
+        const P = [[-stairW, -.2, zb], [stairW, -.2, zb], [stairW, top, zt], [-stairW, top, zt], [-stairW, -.2, zt], [stairW, -.2, zt]];
+        M.faces(P, [0, 1, 2, 0, 2, 3, 0, 3, 4, 1, 2, 5]); M.line([P[4], P[0], P[3]], 0); M.line([P[5], P[1], P[2]], 0); M.line([P[0], P[1]], 0);
+        const steps = Math.round(top / .3); for (let i = 1; i < steps; i++) { const y = i * top / steps, z = mix(zb, zt, y / top); M.line([[-stairW + .25, y, z - .01], [stairW - .25, y, z - .01]], 0); }
+        for (const s of [-1, 1]) M.line([[s * (stairW - .25), -.2, zb - .02], [s * (stairW - .25), top, zt - .02]], 0);
+        // the shrine on top, its three doorways, the roof and the roof comb with its openings
+        const sw = wt * .8, sd = wt * .7, sh = h * 2.4; M.box(0, top, 0, sw * 2, sh, sd * 2);
+        for (const x of [-sw * .55, 0, sw * .55]) M.line([[x - sw * .14, top, -sd - .03], [x - sw * .14, top + sh * .62, -sd - .03], [x + sw * .14, top + sh * .62, -sd - .03], [x + sw * .14, top, -sd - .03]], 0);
+        if (!ruin) { M.box(0, top + sh, 0, sw * 2.15, h * .35, sd * 2.15); const cy = top + sh + h * .35, ch = h * 2.2; M.box(0, cy, sd * .2, sw * 1.6, ch, sd * .35);
+            for (const x of [-.5, 0, .5]) for (const y of [.25, .6]) { const X = x * sw * 1.1, Y = cy + ch * y, q = sw * .13; M.line([[X - q, Y, sd * .2 - sd * .18 - .03], [X - q, Y + ch * .22, sd * .2 - sd * .18 - .03], [X + q, Y + ch * .22, sd * .2 - sd * .18 - .03], [X + q, Y, sd * .2 - sd * .18 - .03]], 0, true); } }
+        else { tube(M, [[0, top + sh - .3, 0, .5], [.6, top + sh + 2.5, .3, .4], [.2, top + sh + 5, 0, .32]], 10, 5, { hoops: false }); for (let i = 0; i < 5; i++) leaves(M, r, (r() - .5) * 6, top + sh + 5 + r() * 2, (r() - .5) * 6, 2.4 + r(), 3, 7, .55);
+            for (let i = 0; i < 9; i++) { const s = i % 2 ? 1 : -1, x = s * (sw * .6 + r() * sw * .4), z = (r() - .5) * sd * 2; M.line([[x * .6, top + sh, z * .6], [x, top + sh * .4, z * 1.02], [x * 1.4, top - h * (1 + r() * tiers * .6), z * 1.4]], 10); } }
+        // greenery: vines down the walls, and clumps of leaves on the ledges
+        for (let i = 0; i < tiers * 4; i++) { const t = Math.floor(r() * tiers), w = w0 - t * step, y = (t + 1) * h, side = Math.floor(r() * 4), u = (r() * 2 - 1) * w * .85, at = [[u, -w - .05], [w + .05, u], [u, w + .05], [-w - .05, u]][side];
+            if (side === 0 && Math.abs(u) < stairW + .4) continue; vine(M, r, at[0], y, at[1], h * (.6 + r() * 1.8)); if (r() < .4) leaves(M, r, at[0] * .97, y + .3, at[1] * .97, h * (.5 + r() * .4), 3, 6, .6); }
+    };
+    make('stepTemple', M => temple(M, stream(5700), { tiers: 8, w0: 8, step: .75, h: .9, stairW: 1.25 }));
+    for (let k = 0; k < 2; k++) make('ruinTemple' + k, M => temple(M, stream(5710 + k), { tiers: 5 - k, w0: 5.5, step: .8, h: 1, stairW: 1, ruin: true }));
+
+    // A colossal stone head in a helmet: broad nose, full lips, heavy-lidded eyes, flaps over the ears. Every feature lies on the stone's surface.
+    {   const ROWS = [[0, 2, 1.8], [1, 2.7, 2.4], [2.5, 3, 2.7], [4, 3.05, 2.75], [4.55, 3.2, 2.9], [5.4, 3.25, 2.95], [6.3, 2.85, 2.55], [7, 1.85, 1.65], [7.35, .2, .2]];
+        const at = y => { let i = 0; while (i < ROWS.length - 2 && ROWS[i + 1][0] < y) i++; const [y0, a0, b0] = ROWS[i], [y1, a1, b1] = ROWS[i + 1], t = Math.max(0, Math.min(1, (y - y0) / (y1 - y0))); return [mix(a0, a1, t), mix(b0, b1, t)]; };
+        const front = (x, y, out = .03) => { const [a, b] = at(y); return [x, y, -b * Math.sqrt(Math.max(0, 1 - (x / a) ** 2)) - out]; };
+        const side = (s, z, y, out = .03) => { const [a, b] = at(y); return [s * (a * Math.sqrt(Math.max(0, 1 - (z / b) ** 2)) + out), y, z]; };
+        make('stoneHead', M => {
+            const r = stream(5800), n = 18;
+            M.loft(ROWS.map(([y, a, b]) => Array.from({ length: n }, (_, i) => { const q = i / n * TAU; return [Math.cos(q) * a, y, Math.sin(q) * b]; })), 0, { hoops: [4, 5], posts: 3 });
+            for (const s of [-1, 1]) {
+                const cx = s * 1.15, eye = Array.from({ length: 13 }, (_, i) => { const q = i / 12 * TAU; return front(cx + Math.cos(q) * .58, 3.5 + Math.sin(q) * (Math.sin(q) > 0 ? .26 : .16)); }); M.line(eye, 0);
+                M.line(Array.from({ length: 7 }, (_, i) => { const q = i / 6 * Math.PI; return front(cx + Math.cos(q) * .62, 3.62 + Math.sin(q) * .1); }), 0);      // the heavy upper lid
+                M.line(Array.from({ length: 7 }, (_, i) => front(cx + (i / 6 - .5) * 1.5, 4.02 + Math.sin(i / 6 * Math.PI) * .16)), 0);      // the brow
+                M.line(Array.from({ length: 9 }, (_, i) => { const q = i / 8 * TAU; return front(cx + Math.cos(q) * .12, 3.47 + Math.sin(q) * .12, .05); }), 0);      // the drilled pupil
+                M.line([front(s * .24, 3.55, .06), front(s * .36, 2.75, .32), front(s * .72, 2.3, .26), front(s * .58, 2.05, .14), front(s * .2, 2.12, .22), front(0, 2.08, .24)], 0);      // the side of the nose and its nostril wing
+                M.line([front(s * .62, 2.22, .2), front(s * .42, 2.2, .22), front(s * .34, 2.32, .26)], 0);
+                for (const [z0, z1] of [[-1.7, 1.2]]) { M.line([side(s, z0, 2), side(s, z0, 4.55), side(s, z1, 4.55), side(s, z1, 2.2), side(s, z0, 2)], 0); M.line(Array.from({ length: 10 }, (_, i) => { const q = i / 9 * TAU; return side(s, -.25 + Math.cos(q) * .55, 3.3 + Math.sin(q) * .55, .06); }), 0); }      // ear flap and the round ear ornament
+            }
+            M.line(Array.from({ length: 11 }, (_, i) => { const x = (i / 10 - .5) * 2.1; return front(x, 1.62 + .16 * Math.cos(x * 1.4) - (Math.abs(x) > .9 ? .12 : 0), .08); }), 0);      // upper lip
+            M.line(Array.from({ length: 11 }, (_, i) => { const x = (i / 10 - .5) * 2.1; return front(x, 1.52 - (Math.abs(x) > .9 ? .1 : 0), .05); }), 0);      // the mouth
+            M.line(Array.from({ length: 11 }, (_, i) => { const x = (i / 10 - .5) * 1.9; return front(x, 1.45 - .42 * Math.cos(x * 1.55), .08); }), 0);      // lower lip
+            for (let i = -3; i <= 3; i++) M.line([front(i * .55, 4.58, .05), front(i * .56, 5.38, .05)], 0);      // the helmet's band, ribbed
+            M.line(Array.from({ length: 9 }, (_, i) => front((i / 8 - .5) * 3.6, 5.9 + Math.sin(i / 8 * Math.PI) * .7, .04)), 0);
+            for (let i = 0; i < 9; i++) { const a = r() * TAU, y = 5 + r() * 1.8, [A, B] = at(y); vine(M, r, Math.cos(a) * A * 1.02, y, Math.sin(a) * B * 1.02, 1 + r() * 2.2); }
+        });
+    }
+    // Stelae: carved standing stones, a grid of glyphs down the front.
+    for (let k = 0; k < 2; k++) make('stela' + k, M => {
+        const r = stream(5900 + k), H = [6, 7.6][k], W = 1.15, D = .42; M.box(0, -.5, 0, W * 2, H + .5, D * 2); M.box(0, H, 0, W * 2.25, .45, D * 2.3);
+        for (let row = 0; row < 6; row++) for (const c of [-1, 1]) { const x = c * W * .48, y = H - .55 - row * (H - 1) / 6, q = W * .4, z = -D - .03, g = (H - 1) / 6 * .42; M.line([[x - q, y - g, z], [x - q, y + g, z], [x + q, y + g, z], [x + q, y - g, z]], 0, true);
+            const kind = Math.floor(r() * 4); if (kind === 0) M.line(Array.from({ length: 7 }, (_, i) => [x + Math.cos(i / 6 * TAU) * q * .4, y + Math.sin(i / 6 * TAU) * g * .5, z]), 0); else if (kind === 1) { M.line([[x - q * .6, y, z], [x + q * .6, y, z]], 0); M.line([[x - q * .6, y + g * .45, z], [x + q * .6, y + g * .45, z]], 0); } else if (kind === 2) { M.line([[x - q * .5, y - g * .5, z], [x + q * .5, y + g * .5, z]], 0); M.line([[x - q * .5, y + g * .5, z], [x + q * .5, y - g * .5, z]], 0); } else M.line([[x - q * .5, y - g * .5, z], [x - q * .5, y + g * .4, z], [x + q * .4, y + g * .4, z], [x + q * .4, y - g * .2, z], [x, y - g * .2, z]], 0); }
+        for (let i = 0; i < 3; i++) vine(M, r, (r() - .5) * W * 2, H + .4, -D - .05, 1 + r() * 2.5);
+    });
+
+    // ---------- The waterfall ----------
+    // A curved cliff, open to the front, a notch in its rim where the water pours over; greenery along the top and vines down its face.
+    {   const R = 14, H0 = 22, N = 17, A = 1.55, MID = (N - 1) / 2, Hof = (i, r) => { const e = Math.abs(i - MID) / MID; return Math.abs(i - MID) <= 1 ? H0 - 2.2 : H0 * (1 - .55 * e ** 2.2) + (r() - .5) * 5; };
+        // A crag: a sheer faceted face inside the horseshoe, a ledge along the top, and behind, a long slope down to the ground, so from behind it is a hill.
+        make('fallCliff', M => {
+            const r = stream(6000), hs = Array.from({ length: N }, (_, i) => Hof(i, r)), th = i => -A + i / (N - 1) * 2 * A, pt = (i, d, y) => [Math.sin(th(i)) * (R + d), y, Math.cos(th(i)) * (R + d)];
+            const LV = [0, .3, .62, 1], jut = Array.from({ length: N }, (_, i) => LV.map((f, k) => k === 0 || k === 3 || Math.abs(i - MID) <= 1 ? 0 : (r() - .5) * 2.4));
+            const sec = i => { const h = hs[i]; return [...LV.map((f, k) => pt(i, jut[i][k], k === 0 ? -1 : h * f)), pt(i, 4 + r() * 2, h + .6), pt(i, 12 + r() * 3, h * .62 + r() * 2), pt(i, 18 + r() * 3, h * .25), pt(i, 25 + r() * 3, -1)]; };
+            const S = Array.from({ length: N }, (_, i) => sec(i)), K = S[0].length, P = S.flat(), tris = [];
+            for (let i = 0; i < N - 1; i++) for (let k = 0; k < K - 1; k++) { const a = i * K + k, b = a + K; tris.push(a, a + 1, b + 1, a, b + 1, b); }
+            for (const i of [0, N - 1]) for (let k = 1; k < K - 1; k++) tris.push(i * K, i * K + k, i * K + k + 1);      // the ends closed
+            M.faces(P, tris);
+            for (let k = 1; k < K; k++) M.line(S.map(c => c[k]), 0);      // the top edge, the ledge, the slope's contours and its foot
+            M.line(S.map(c => c[0]), 0);
+            for (const i of [0, N - 1]) M.line(S[i], 0);
+            for (let i = 1; i < N - 1; i++) { if (Math.abs(i - MID) <= 1) continue; M.line(S[i].slice(0, 4), 0); for (let k = 0; k < 3; k++) if (r() < .6) M.line(r() < .5 ? [S[i][k], S[i + 1][k + 1]] : [S[i][k + 1], S[i + 1][k]], 0); }      // the face broken into facets
+            for (let i = 0; i < N; i += 3) M.line(S[i].slice(4), 0);      // down the back slope
+            for (const s of [-1, 1]) M.line([pt(MID + s * 1.1, .5, H0 - 1.9), pt(MID + s * .9, 6, H0 - 1.6), pt(MID + s * 1.2, 13, H0 * .62 + .8)], 5);      // the stream that feeds it, coming over the top
+            for (let i = 0; i < N; i++) { if (Math.abs(i - MID) <= 1) continue; leaves(M, r, ...pt(i, 3 + r() * 4, hs[i] + 1.2), 2.6 + r() * 1.2, 3, 7, .55); if (r() < .5) leaves(M, r, ...pt(i, 14 + r() * 6, hs[i] * .5 + 1.5), 2.4 + r(), 3, 6, .5); if (i % 2) vine(M, r, ...pt(i, jut[i][3] - .05, hs[i]), 3 + r() * 8); }
+        });
+        // The falling water: streaks pouring off the lip and down the face, the edges of the fall, and rings spreading from where it lands.
+        pose('fallWater', 16, (M, u) => {
+            const top = H0 - 2, z0 = R - .4, X = 2.9, zAt = y => z0 - 2.4 * (1 - y / top) ** 1.6;
+            M.faces([[-X, top, z0], [X, top, z0], [X * 1.35, 0, zAt(0)], [-X * 1.35, 0, zAt(0)]], [0, 1, 2, 0, 2, 3]);
+            for (const s of [-1, 1]) M.line(Array.from({ length: 7 }, (_, j) => { const y = top * (1 - j / 6); return [s * X * mix(1, 1.35, j / 6), y, zAt(y) - .05]; }), 5);
+            M.line([[-X, top, z0 - .05], [X, top, z0 - .05]], 1);
+            for (let c = 0; c < 13; c++) { const x = (c / 12 - .5) * 2 * X * .9, ph = (c * .37) % 1; for (let j = 0; j < 5; j++) { const f = ((j + u + ph) / 5) % 1, y = top * (1 - f), l = top * .09, y1 = Math.max(0, y - l), sx = mix(1, 1.35, f); M.line([[x * sx, y, zAt(y) - .08], [x * mix(1, 1.35, 1 - y1 / top), y1, zAt(y1) - .08]], c % 3 ? 1 : 5); } }
+            for (let k = 0; k < 3; k++) { const f = (k + u) / 3, rr = 2 + f * 9; M.line(Array.from({ length: 17 }, (_, i) => { const q = i / 16 * TAU; return [Math.cos(q) * rr * 1.2, .15, zAt(0) - 1 + Math.sin(q) * rr * .7]; }), f < .7 ? 1 : 5); }
+            for (let k = 0; k < 6; k++) { const q = k / 6 * TAU, f = (u + k / 6) % 1, x = Math.cos(q) * X * 1.2, z = zAt(0) + Math.sin(q) * 1.2; M.line([[x * (1 + f), .3 + f * 3.5, z - f], [x * (1 + f * 1.1), .3 + f * 3.5 + 1, z - f * 1.1]], 1); }
+        });
+    }
+
+    // ---------- Creatures ----------
+    // A macaw in flight: long pointed tail, wings beating; the body the bird's own colour, yellow coverts and blue flight feathers.
+    pose('macaw', 8, (M, u) => {
+        const f = Math.sin(u * TAU), up = f * .95, fold = (1 - f) * .12;
+        tube(M, [[0, .02, -1.05, .2], [0, .06, -.55, .3], [0, 0, .25, .25], [0, -.05, .75, .12]], 0, 6, { hoops: [1] });
+        tube(M, [[0, .08, -1.02, .21], [0, .16, -1.35, .23], [0, .12, -1.62, .13]], 0, 6, { hoops: false });
+        M.line([[0, .26, -1.6], [0, .2, -1.86], [0, .02, -1.92], [0, -.1, -1.74], [0, .02, -1.62]], 1, true);      // the hooked pale beak
+        for (const s of [-1, 1]) { M.line(Array.from({ length: 6 }, (_, i) => [s * .19, .18 + Math.sin(i / 5 * TAU) * .1, -1.42 + Math.cos(i / 5 * TAU) * .12]), 1, true);      // the bare white face
+            const root0 = [s * .18, .1, -.6], root1 = [s * .16, .05, .3], wrist = [s * (.95 - fold), up * .55 + .12, -.55], tip = [s * (1.9 - fold * 3), up + .1, .2], trail = [s * (1.15 - fold * 2), up * .6 - .02, .62];
+            M.faces([root0, wrist, tip, trail, root1], [0, 1, 4, 1, 3, 4, 1, 2, 3]); M.line([root0, wrist, tip], 0); M.line([tip, trail, root1], 7);
+            const band = [root0, wrist].map(p => p.map((v, i) => i === 2 ? v + .28 : v)); M.line([[s * .17, .08, -.3], [s * (.9 - fold), up * .55 + .08, -.27]], 4);
+            for (let j = 1; j < 5; j++) { const t = j / 5, a = [mix(.17, .9 - fold, t) * s, mix(.08, up * .55 + .08, t), -.27], b = [mix(root1[0], tip[0], t * .85 + .1), mix(root1[1], tip[1], t * .85 + .1), mix(root1[2], tip[2], t) + .25]; M.line([a, b], 7); } }
+        M.faces([[-.13, 0, .6], [.13, 0, .6], [0, -.12, 2.7]], [0, 1, 2]); M.line([[-.13, 0, .6], [0, -.12, 2.7], [.13, 0, .6]], 0); M.line([[-.09, -.02, 1.6], [0, -.12, 2.7], [.09, -.02, 1.6]], 7);
+    });
+
+    // A monkey sitting in the trees, its long tail hanging and swinging, looking about; and one in the middle of a leap, stretched out.
+    const monkey = (M, o) => {
+        const { lean = 0, tail = 0, look = 0, leap = 0 } = o;
+        placed(M, { tip: lean }, () => {
+            stack(M, [[0, .32, .26], [.45, .4, .32], [.95, .34, .28], [1.25, .22, .2]], 0, 7, { hoops: [1] });
+            placed(M, { y: 1.5, yaw: look }, () => { stack(M, [[-.32, .2], [-.1, .32], [.15, .33], [.36, .22], [.45, .02]], 0, 8, { hoops: [2] }); M.line(Array.from({ length: 9 }, (_, i) => { const q = i / 8 * TAU; return [Math.cos(q) * .2, -.04 + Math.sin(q) * .16, -.31]; }), 1, true); for (const s of [-1, 1]) M.line(Array.from({ length: 6 }, (_, i) => [s * .34, Math.sin(i / 5 * TAU) * .09, Math.cos(i / 5 * TAU) * .09]), 0, true); });
+        });
+        if (leap) { for (const s of [-1, 1]) { M.line([[s * .3, 1.15, -.1], [s * .4, 1.35, -.9], [s * .35, 1.4, -1.6]], 0); M.line([[s * .25, .1, 0], [s * .35, -.1, .7], [s * .3, -.05, 1.4]], 0); } }
+        else for (const s of [-1, 1]) { M.line([[s * .32, 1.1, -.05], [s * .5, .7, -.35], [s * .35, .35, -.4]], 0); M.line([[s * .28, .1, -.05], [s * .45, .35, -.55], [s * .3, -.05, -.6]], 0); }
+        M.line(Array.from({ length: 12 }, (_, i) => { const t = i / 11, a = tail + t * 2.2; return leap ? [Math.sin(t * 3) * .3, .2 + t * 1.6 * Math.sin(a * .5), .3 + t * 2.4] : [Math.sin(a) * t * .9, .1 - t * 2.4 + Math.sin(t * Math.PI) * .2, .3 + t * .7 + (1 - Math.cos(a)) * t * .5]; }), 0);
+    };
+    pose('monkeySit', 16, (M, u) => monkey(M, { lean: .1 + .05 * Math.sin(u * TAU), tail: Math.sin(u * TAU) * .6, look: Math.sin(u * TAU * 2) * .7 * (u > .5 ? 1 : -.4) }));
+    make('monkeyLeap', M => monkey(M, { lean: -1.25, leap: 1 }));
+
+    // A crocodile: the flat armoured body, the tail sweeping side to side; yellow eyes up on top of the head, white teeth along the jaw.
+    // As it swims, only the eyes, the snout and the ridges of its back show above the water. Snapping, it lunges up, jaws wide.
+    const croc = (M, u, gape) => {
+        const sway = z => z > -.5 ? Math.sin(u * TAU - z * .7) * .9 * ((z + .5) / 6) ** 1.3 : 0, ring = (z, w, lo, hi) => Array.from({ length: 9 }, (_, i) => { const q = i / 9 * TAU + .2; return [sway(z) + Math.cos(q) * w, (lo + hi) / 2 + Math.sin(q) * (hi - lo) / 2, z]; });
+        M.loft([[-2.2, .62, .05, .62], [-1.6, .8, -.05, .68], [-.5, 1.15, -.15, .8], [.8, 1.15, -.15, .78], [1.8, .85, -.05, .62], [3.2, .55, .05, .5], [4.6, .28, .1, .36], [5.6, .05, .2, .26]].map(([z, w, lo, hi]) => ring(z, w, lo, hi)), 0, { hoops: [1, 3, 5], posts: 3 });
+        for (const s of [-1, 1]) M.line(Array.from({ length: 13 }, (_, i) => { const z = -1.6 + i * .58, up = i % 2 ? .12 : 0; return [sway(z) + s * .32, .76 + up - Math.max(0, z - 2) * .1, z]; }), 0);      // the ridged armour down the back
+        M.line(Array.from({ length: 8 }, (_, i) => { const z = 2.4 + i * .45; return [sway(z), .58 + (i % 2 ? .2 : 0) - i * .04, z]; }), 0);
+        for (const [zh, s] of [[-1.3, -1], [-1.3, 1], [1.6, -1], [1.6, 1]]) { const k = s * Math.sin(u * TAU + (zh < 0 ? 0 : Math.PI)) * .3; M.line([[s * .9, .2, zh], [s * 1.45, .05, zh + .3 + k], [s * 1.5, -.15, zh + .8 + k]], 0); }
+        // the head on its hinge: the upper jaw and skull lift as it opens, the lower jaw drops a little
+        const hinge = (x, y, z, a) => { const dy = y - .3, dz = z + 2.15; return [x, .3 + dy * Math.cos(a) - dz * Math.sin(a), -2.15 + dz * Math.cos(a) + dy * Math.sin(a)]; };      // turned about the hinge at the back of the jaws
+        const jaw = (top, a) => {
+            const P = [[-2.15, .58], [-2.8, .5], [-3.6, .36], [-4.3, .3], [-4.6, .16]].map(([z, w]) => Array.from({ length: 7 }, (_, i) => { const q = i / 6 * Math.PI; return hinge(Math.cos(q) * w, top ? .3 + Math.sin(q) * .32 : .3 - Math.sin(q) * .16, z, a); }));
+            M.loft(P, 0, { hoops: [0], posts: 3, caps: [false, true] });
+            for (const k of [0, 6]) M.line(Array.from({ length: 9 }, (_, i) => { const t = i / 8, A = P[0][k], B = P[3][k]; return [mix(A[0], B[0], t) * .97, mix(A[1], B[1], t) + (top ? -1 : 1) * (i % 2 ? .1 : 0), mix(A[2], B[2], t)]; }), 1);      // a row of teeth along each side
+            if (top) { for (const s of [-1, 1]) M.line(Array.from({ length: 6 }, (_, i) => { const q = i / 5 * TAU; return hinge(s * .3, .72 + Math.sin(q) * .1, -2.4 + Math.cos(q) * .14, a); }), 4, true);
+                M.line([hinge(-.12, .58, -4.35, a), hinge(.12, .58, -4.35, a)], 0); }
+        };
+        jaw(true, gape); jaw(false, -gape * .35);
+    };
+    pose('crocSwim', 12, (M, u) => croc(M, u, 0));
+    pose('crocSnap', 12, (M, u) => croc(M, u * .5, .75 * Math.sin(Math.min(1, u * 1.6) * Math.PI) ** .6));
+
+    // The giant snake: a thick body laid in curves that stay put on the ground as it slides forward through them, the head held a little up, tongue flickering.
+    // Over one loop it moves one wave's length (its stride), so the curves stand still under it.
+    {   const LEN = 44, LAM = 15, AMP = 4.4, N = 48;
+        pose('anaconda', 24, (M, u) => {
+            const P = []; for (let i = 0; i <= N; i++) { const s = i / N * LEN, fade = Math.min(1, s / 9), w = 1.15 * (s < 2.5 ? .62 + s * .15 : s > LEN * .62 ? Math.max(.06, 1 - (s - LEN * .62) / (LEN * .38) * .95) : 1); P.push([AMP * fade * Math.sin(TAU * (s / LAM - u)), w + (s < 7 ? ((7 - s) / 7) ** 1.5 * 6.5 : 0), s - 5, w]); }      // the head reared up off the ground
+            tube(M, P, 0, 8, { hoops: Array.from({ length: 8 }, (_, k) => 4 + k * 5), posts: 2 });
+            for (let i = 3; i < N - 6; i += 3) { const p = P[i], q = P[i + 1], dx = q[0] - p[0], dz = q[2] - p[2], l = Math.hypot(dx, dz), sx = -dz / l, sz = dx / l, w = p[3], c = [p[0], p[1] + w * .97, p[2]];      // the markings: dark-edged ovals in two rows
+                for (const side of [(i % 2) * 2 - 1]) M.line(Array.from({ length: 9 }, (_, j) => { const q2 = j / 8 * TAU, o = side * w * .42; return [c[0] + sx * (o + Math.cos(q2) * w * .28) + dx / l * Math.sin(q2) * w * .5, c[1] - Math.abs(o) * .25, c[2] + sz * (o + Math.cos(q2) * w * .28) + dz / l * Math.sin(q2) * w * .5]; }), 10); }
+            const h = P[0]; for (const s of [-1, 1]) M.line(Array.from({ length: 6 }, (_, j) => [h[0] + s * h[3] * .72, h[1] + .3 + Math.sin(j / 5 * TAU) * .16, h[2] + .9 + Math.cos(j / 5 * TAU) * .16]), 4, true);
+            const out = Math.max(0, Math.sin(u * TAU * 4)), tl = .2 + out * 2.4, f = out * .35, tip = [h[0], h[1] - .2, h[2] - .7 - tl]; M.line([[h[0], h[1] - .2, h[2] - .7], tip], 2); for (const s of [-1, 1]) M.line([tip, [tip[0] + s * f, tip[1] - .1 * out, tip[2] - f * 1.4]], 2);      // the tongue flicking out and back, its fork closing as it goes in
+        });
+        MODELS.anaconda.stride = LAM;
+    }
+})();

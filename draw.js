@@ -222,12 +222,14 @@ const draw = (() => {
                 vec3 p = mod(aDot.xyz * uBox + uDrift + vec3(sin(uTime * 0.7 + aDot.w * 50.0), 0.0, cos(uTime * 0.6 + aDot.w * 70.0)), uBox) - uBox * 0.5;
                 gl_Position = uView * vec4(p, 1.0); float d = length(p);
                 vColour = uInk * uBright * (1.0 - smoothstep(uBox.x * 0.25, uBox.x * 0.5, d)) * smoothstep(1.5, 5.0, d) * (0.55 + 0.45 * fract(aDot.w * 9.7)); gl_PointSize = clamp(uWidth * 30.0 * uSize * (0.6 + 0.8 * fract(aDot.w * 5.3)) / d, uWidth * mix(1.0, 1.7, min(1.0, uSize - 1.0)), uWidth * 3.0 * uSize);
-                if (uLines > 0.5) { float near = clamp(uWidth * 105.0 * (0.6 + 0.8 * fract(aDot.w * 5.3)) / d, uWidth * 2.6, uWidth * 15.0); gl_PointSize = near; float turn = aDot.w * 90.0 + uTime * (fract(aDot.w * 3.7) - 0.5) * 1.1; vFlake = vec3(near / uWidth, cos(turn), sin(turn)); }
+                if (uLines > 1.5) { float near = clamp(uWidth * 160.0 * (0.6 + 0.8 * fract(aDot.w * 5.3)) / d, uWidth * 3.0, uWidth * 22.0); gl_PointSize = near; vFlake = vec3(near / uWidth, 2.0, 0.0); }      // rain: a streak
+                else if (uLines > 0.5) { float near = clamp(uWidth * 105.0 * (0.6 + 0.8 * fract(aDot.w * 5.3)) / d, uWidth * 2.6, uWidth * 15.0); gl_PointSize = near; float turn = aDot.w * 90.0 + uTime * (fract(aDot.w * 3.7) - 0.5) * 1.1; vFlake = vec3(near / uWidth, cos(turn), sin(turn)); }
             }
         }`, `#version 300 es
         precision highp float; in vec3 vColour; flat in vec3 vFlake; out vec4 colour;
         float stroke(vec2 p, vec2 a, vec2 b) { vec2 q = b - a; return length(p - a - q * clamp(dot(p - a, q) / dot(q, q), 0.0, 1.0)); }
         void main() {
+            if (vFlake.y > 1.5) { vec2 p = gl_PointCoord - 0.5; float near = stroke(p, vec2(0.05, -0.47), vec2(-0.05, 0.47)); colour = vec4(vColour * (1.0 - smoothstep(0.15, 0.9, near * vFlake.x)), 1.0); return; }      // a raindrop: one short slanting streak
             if (vFlake.x > 0.0) {               // a snowflake drawn in lines: six arms, with barbs when it is near enough to see them, or a small cross far off
                 vec2 p = gl_PointCoord - 0.5; p = vec2(p.x * vFlake.y - p.y * vFlake.z, p.x * vFlake.z + p.y * vFlake.y); float size = vFlake.x, near = 9.0;
                 if (size < 6.0) near = min(stroke(p, vec2(-0.42, 0.0), vec2(0.42, 0.0)), stroke(p, vec2(0.0, -0.42), vec2(0.0, 0.42)));

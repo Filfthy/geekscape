@@ -1,0 +1,87 @@
+'use strict';
+// The Jungle: rainforest lowlands cut by winding rivers, and steep jungle hills. Giant trees stand out over the canopy, vines hang everywhere,
+// and ruined temples, colossal stone heads and waterfalls lie along the way. Macaws cross over, monkeys leap from tree to tree, crocodiles
+// lurk in the rivers, the giant snake slides through, and now and then a downpour sweeps over. The great stepped temple is the land's monument.
+// It adds to the tables in world.js, route.js and stage.js, so it comes after them.
+(() => {
+    INK.J = [.05, .85, .3]; INK.L = [1, .76, .3];      // J: the jungle's deep green; L: the gold stone of its ruins
+    // A river: along a winding line, the ground drops below the water, with sloping banks.
+    const river = (x, z, s) => 1 - smooth(.03, .08, Math.abs(noise(x / 560, z / 560, s + 91)));
+    const sunk = (b, x, z, s) => mix(b, Math.min(b, SEA - 4), river(x, z, s));
+    const low = (x, z, s) => country(x, z, s) * .55 + canyons(x, z, s) * .3 + noise(x / 60, z / 60, s + 17) * 1.4;
+    const high = (x, z, s) => country(x, z, s) * 1.45 + canyons(x, z, s) * 1.15 + noise(x / 90, z / 90, s + 18) * 4;
+    const kapoks = (much, size = .9) => [0, 1, 2].map(i => ['kapok' + i, much, size, .3, 'g', 4.5]);
+    const canopy = much => [['canopyTree0', much * 1.6, 1, .35, 'e'], ['canopyTree1', much * .8, 1, .35, 'J'], ['canopyTree2', much * 1.4, 1, .35, 'J'], ['canopyTree3', much * .8, 1, .35, 'e']];
+    COUNTRY.rainforest = { water: SEA, wet: 'u', clump: .22, density: 22, air: 'rain', showers: true, birds: 'none', height: (x, z, s) => sunk(low(x, z, s), x, z, s),
+        scenery: [...canopy(1), ...kapoks(.22), ['treeFern0', 1, 1, .4, 'g'], ['treeFern1', .8, 1, .4, 'g'], ['banana0', .8, 1.1, .4, 'g'], ['banana1', .5, 1.1, .4, 'g'], ['elephantEar', 1, 1.2, .5, 'g'], ['fern', 1.5, 1.3, .6, 'a'], ['palm', .5, 1.4, .4, 'g'], ['banyan', .12, 1, .3, 'e', 4], ...rocks(.3, .8)],
+        animals: ['elephant', 'elephant'], landmarks: ['templeRuins', 'jungleFalls', 'headsCourt', 'treetops', 'templeRuins', 'headsCourt'], giant: ['anaconda', 'anaconda', 'anaconda', 'bigApe'] };
+    COUNTRY.junglehills = { water: SEA, wet: 'u', clump: .3, density: 17, air: 'rain', showers: true, birds: 'none', height: (x, z, s) => sunk(high(x, z, s), x, z, s),
+        scenery: [...canopy(.9), ...kapoks(.12), ['treeFern0', 1.6, 1, .4, 'g'], ['treeFern1', 1.4, 1, .4, 'g'], ['banana0', .4, 1.1, .4, 'g'], ['elephantEar', .6, 1.2, .5, 'g'], ['fern', 1.2, 1.3, .6, 'a'], ...rocks(1.4, 1, 'L')],
+        animals: ['elephant'], landmarks: ['jungleFalls', 'templeRuins', 'jungleFalls', 'headsCourt', 'treetops'], giant: ['bigApe', 'bigApe', 'anaconda'] };
+    for (const k of ['rainforest', 'junglehills']) COUNTRY[k].name = k;
+    PLANETS.push({ name: 'Jungle', ink: 'J', country: ['rainforest', 'junglehills'], edge: 0 });
+
+    // The way through: an avenue under giant trees; a causeway lined with stelae and stone heads; a green tunnel of tree ferns and bananas.
+    Object.assign(PASSAGES, {
+        kapokAve: { m: ['kapok0', 'kapok1', 'kapok2', 'kapok1'], size: [.85, .25], rows: [13, 28, 44], gap: 17, ink: 'g', k: {} },
+        causeway: { m: ['stela0', 'stela1', 'stoneHead', 'stela0', 'stela1'], size: [1.5, .3], rows: [9.5, 19], gap: 14, ink: 'L', level: [24, 60], k: { stoneHead: 1.3 } },
+        fernway: { m: ['treeFern0', 'treeFern1', 'banana0', 'treeFern1', 'banana1', 'canopyTree2'], size: [1.6, .6], rows: [6, 11, 17, 25], gap: 7, ink: 'gJgJg', k: { canopyTree2: .9 } }
+    });
+    THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
+    COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
+    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs butterflies gorillas lone';
+    TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
+
+    // ---------- The landmarks ----------
+    // A ruined temple with stelae either side of its stair, a stone head half sunk beside it, the forest close round;
+    // a court of colossal heads round a plaza, stelae between; and a waterfall pouring off a horseshoe of cliff.
+    Object.assign(LANDMARK, { templeRuins: [1, 62, 80, 'L'], headsCourt: [1, 52, 70, 'L'], jungleFalls: [1, 86, 100, 'L'] });
+    const put = (L, m, a, d, s, yaw, ink, up = 0) => ({ m, x: L.x + Math.cos(a) * d, z: L.z + Math.sin(a) * d, y: L.y - .25 + up, yaw, s, ink });
+    const front = Y => Y - Math.PI / 2;      // the angle, for put, of the way a thing turned to Y faces
+    const trees = (L, r, d0, d1, n) => Array.from({ length: n }, (_, i) => { const a = (i + r() * .7) / n * TAU, d = d0 + r() * (d1 - d0), k = r(); return put(L, k < .14 ? 'kapok' + Math.floor(r() * 3) : 'canopyTree' + Math.floor(r() * 4), a, d, k < .14 ? .8 : .9 + r() * .3, r() * TAU, k < .14 ? INK.g : INK[r() < .5 ? 'e' : 'J']); });
+    Object.assign(VILLAGES, {
+        templeRuins: (L, r) => { const Y = Math.PI + (r() - .5) * .8, f = front(Y), out = [put(L, 'ruinTemple' + Math.floor(r() * 2), 0, 0, 3.4, Y, INK.L)];
+            for (const s of [-1, 1]) { const q = put(L, 'stela' + (s > 0 ? 1 : 0), f, 27, 1.5, Y, INK.L); q.x += Math.cos(f + Math.PI / 2) * s * 7; q.z += Math.sin(f + Math.PI / 2) * s * 7; out.push(q); }
+            out.push(put(L, 'stoneHead', f + (r() < .5 ? 1.1 : -1.1), 30, 1.6, Y + (r() - .5) * .6, INK.L, -2.2)); return [...out, ...trees(L, r, 40, 56, 11)]; },
+        headsCourt: (L, r) => { const n = 3 + Math.floor(r() * 2), a0 = r() * TAU, out = [];
+            for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU; out.push(put(L, 'stoneHead', a, 19, 1.9 + r() * .3, a + Math.PI / 2, INK.L, -1.5 - r() * 1.5), put(L, 'stela' + (i % 2), a + Math.PI / n, 17, 1.4, a + Math.PI / n + Math.PI / 2, INK.L)); }
+            return [...out, ...trees(L, r, 34, 48, 10)]; },
+        jungleFalls: (L, r) => { const Y = Math.PI + (r() - .5) * .5; return [put(L, 'fallCliff', 0, 0, 2.1, Y, INK.d), { ...put(L, 'fallWater', 0, 0, 2.1, Y, [.6, .9, 1]), step: -.01 },
+            ...[[-1.15, 31], [1.2, 30], [-.6, 42], [.7, 40]].map(([u, d]) => put(L, 'rock' + Math.floor(r() * 8), front(Y) + Math.PI + u, d, 2 + r() * 1.5, r() * 6, INK.d)), ...trees(L, r, 46, 60, 9)]; }
+    });
+
+    // ---------- Things going on ----------
+    // Macaws: a few crossing low over the canopy, wings beating, scarlet, blue and gold, and green.
+    QUIET.macaws = { off: [0, 10], r: 2, tall: 2, sight: 700, slope: 99, blind: true, again: 50,
+        make(p) { const W = flight.world, [ax, az] = ahead(p.h), dir = side(), tilt = (rand() - .5) * 1.1, c = Math.cos(tilt), s = Math.sin(tilt), dx = -az * dir * c + ax * s, dz = ax * dir * c + az * s; let top = -1e9;
+            for (let d = -200; d <= 200; d += 20) top = Math.max(top, W.surface(p.x + dx * d, p.z + dz * d));
+            const n = 3 + Math.floor(rand() * 6), inks = [[1, .12, .08], [1, .12, .08], [.15, .45, 1], [.1, 1, .2]], kind = inks[Math.floor(rand() * inks.length)]; Object.assign(p, { dx, dz, hy: top + 14 + rand() * 10, speed: 16 + rand() * 5 });
+            p.items = Array.from({ length: n }, (_, i) => ({ m: 'macaw', x: p.x, y: p.hy, z: p.z, s: 1.5, yaw: Math.atan2(dx, -dz), ink: rand() < .75 ? kind : inks[Math.floor(rand() * 4)], step: rand(), show: false, lag: i * 4 + rand() * 3, wide: (rand() - .5) * 12, up: (rand() - .5) * 4, ph: rand() * 6 })); },
+        tick(p, k, dt) { const gap = p.s - way.at; for (const a of p.items) { const L = (150 - gap) * p.speed / 26 - a.lag - 60; Object.assign(a, { x: p.x + p.dx * L - p.dz * a.wide, z: p.z + p.dz * L + p.dx * a.wide, y: p.hy + a.up + Math.sin(p.t * 1.7 + a.ph) * .8, step: (a.step + dt * 2.6) % 1, show: true, fade: smooth(0, 1.5, p.t) }); } } };
+    // Monkeys: a troop in a row of trees beside the way, sitting about, tails swinging, and one by one leaping on to the next tree and the next.
+    const tops = {}, top = m => tops[m] ??= MODELS[m].p[0].reduce((h, v, i) => i % 3 === 1 ? Math.max(h, v) : h, 0);      // the top of a tree's crown, where a monkey sits
+    QUIET.monkeys = { off: [18, 34], r: 20, tall: 22, sight: 420, slope: .6, again: 60,
+        make(p) { const W = flight.world, [ax, az] = ahead(p.h), n = 4, tr = []; p.items = [];
+            for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 12, x = p.x + ax * u + (rand() - .5) * 4, z = p.z + az * u + (rand() - .5) * 4, g = W.surface(x, z) - .4, m = 'canopyTree' + Math.floor(rand() * 4); p.items.push({ m, x, z, y: g, s: 1, yaw: rand() * TAU, ink: INK[rand() < .5 ? 'e' : 'J'], step: 0 }); tr.push([x, g + top(m) - .5, z]); }
+            p.trees = tr; p.apes = Array.from({ length: 3 }, (_, i) => ({ at: i, dir: 1, wait: 1 + rand() * 3, fly: 0, item: { m: 'monkeySit', x: tr[i][0], y: tr[i][1], z: tr[i][2], s: 1.4, yaw: rand() * TAU, ink: [.86, .4, .24], step: rand() } })); p.items.push(...p.apes.map(a => a.item)); },
+        tick(p, k, dt) { for (const a of p.apes) { const q = a.item; if (a.fly > 0) { a.fly += dt / 1.15; const A = p.trees[a.from], B = p.trees[a.at], t = Math.min(1, a.fly);
+                    Object.assign(q, { m: 'monkeyLeap', x: mix(A[0], B[0], t), z: mix(A[2], B[2], t), y: mix(A[1], B[1], t) + Math.sin(t * Math.PI) * 6, yaw: Math.atan2(B[0] - A[0], -(B[2] - A[2])), tip: (t - .5) * .8 }); if (a.fly >= 1) { a.fly = 0; a.wait = 1.5 + rand() * 3; q.m = 'monkeySit'; q.tip = 0; } }
+                else { q.step = (q.step + dt * .45) % 1; a.wait -= dt; if (a.wait < 0) { let to = a.at + a.dir; if (to < 0 || to >= p.trees.length) { a.dir = -a.dir; to = a.at + a.dir; } if (!p.apes.some(o => o !== a && o.at === to && !o.fly)) { a.from = a.at; a.at = to; a.fly = .001; } else a.wait = .5; } } } } };
+    // Crocodiles: lying low in the river, only eyes, snouts and backs above the water, drifting; now and then one lunges up, jaws wide, and drops back with a splash.
+    QUIET.crocs = { off: [12, 34], r: 6, tall: 2, sight: 320, wet: true, again: 45,
+        make(p) { const W = flight.world, n = 2 + Math.floor(rand() * 3), w = W.water(p.x, p.z); p.items = []; p.crocs = [];
+            for (let i = 0; i < n; i++) { const x = p.x + (rand() - .5) * 26, z = p.z + (rand() - .5) * 26; if (W.height(x, z) > w - 1.2) continue; const q = { m: 'crocSwim', x, z, y: w - .55, s: 1.6, yaw: rand() * TAU, ink: [.45, .78, .2], step: rand() }; p.items.push(q); p.crocs.push({ q, w, turn: (rand() - .5) * .3, snap: -1 }); }
+            p.next = 2 + rand() * 4; },
+        tick(p, k, dt) { const W = flight.world; p.next -= dt; if (p.next < 0 && p.crocs.length) { const c = p.crocs[Math.floor(rand() * p.crocs.length)]; if (c.snap < 0) c.snap = 0; p.next = 5 + rand() * 6; }
+            for (const c of p.crocs) { const q = c.q; if (c.snap >= 0) { c.snap += dt / 1.3; const t = Math.min(1, c.snap); q.m = 'crocSnap'; q.step = t * .999; q.y = c.w - .55 + Math.sin(t * Math.PI) * 1.6; q.tip = -Math.sin(t * Math.PI) * .22;
+                    if (t > .55) for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, a2 = (i + 1) / 14 * TAU, rr = 2 + (t - .55) * 14; loose.line([q.x + Math.cos(a) * rr, c.w + .1, q.z + Math.sin(a) * rr], [q.x + Math.cos(a2) * rr, c.w + .1, q.z + Math.sin(a2) * rr], INK.w, k * (1 - t) * 2, 1.3); }
+                    if (c.snap >= 1) { c.snap = -1; q.m = 'crocSwim'; q.y = c.w - .55; q.tip = 0; } }
+                else { q.step = (q.step + dt * .25) % 1; q.yaw += c.turn * dt; const [fx, fz] = ahead(q.yaw), nx = q.x + fx * dt * .9, nz = q.z + fz * dt * .9; if (W.height(nx, nz) < c.w - 1.2) { q.x = nx; q.z = nz; } else c.turn = -c.turn || .2; } } } };
+    // A small ruined temple, or a single stone head, in a clearing beside the way.
+    QUIET.jungleRuin = { off: [30, 56], r: 16, tall: 14, sight: 420, slope: .4, again: 200, make(p) { p.items = about(p, [['ruinTemple' + Math.floor(rand() * 2), 0, 0, 1.9, Math.PI + (rand() - .5) * .8, INK.L, 1]]); } };
+    QUIET.stoneHead = { off: [16, 34], r: 6, tall: 9, sight: 340, slope: .5, again: 150, make(p) { p.items = about(p, [['stoneHead', 0, 0, 1.5 + rand() * .5, Math.PI + (rand() - .5) * 1.4, INK.L, 1.8 + rand() * 1.4]]); } };
+
+    // The giant snake, sliding through the forest.
+    GIANTS.anaconda = { lasts: 75, off: [70, 100], start: 900, size: 3.8, speed: 9, ink: [.2, .92, .25] };
+})();
