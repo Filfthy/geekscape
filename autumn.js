@@ -107,4 +107,15 @@
             placed(M, { y: .16, z: -.4, tip: -.55 }, () => { trunk(M, [[.1, .14, -.15, .15], [-.15, .12, -.12, .14], [-.38, .085, -.12 - chew, .06], [-.48, .05, -.1 - chew, .02]], 7); M.line([[0, -.1, -.2], [0, -.34, -.24], [0, -.12, -.3]], 0); eye(M, .11, .06, -.12, .035, 0);      // muzzle and beard
                 for (const s of [-1, 1]) { M.line([[s * .07, .14, -.02], [s * .13, .32, .06], [s * .15, .42, .22], [s * .13, .38, .36], [s * .1, .3, .38]], 10); M.line([[s * .12, .08, .02], [s * .3, .1, .1], [s * .14, .02, .06]], 0); } }); }); });
 
+    // A jaguar, low and heavy, padding along: thick legs, a broad head with round ears, a long tail with its tip curled up, dark rosettes all over its golden coat.
+    walks('jaguar', 16, .5, (M, u) => { const b = .03 * wave(u, 2), sw = .18 * wave(u), r = stream(6100);
+        legs(M, u, { wide: .25, H: .72, front: -.72, back: .7, R: .5, lift: .22, foot: .1, r: .1 });
+        const rows = [[1.02, .14, .62 + b, .78 + b], [.86, .28, .5 + b, .9 + b], [.3, .3, .44 + b, .88 + b], [-.3, .3, .42 + b, .9 + b], [-.8, .27, .46 + b, .96 + b], [-1.02, .15, .62 + b, .9 + b]]; trunk(M, rows, 9);
+        tube(M, [[0, .78 + b, 1.02, .07], [sw * .4, .5, 1.6, .06], [sw, .36, 2.15, .05], [sw * 1.3, .5, 2.55, .04], [sw * 1.1, .7, 2.65, .035]], 0, 4, { hoops: false });      // the tail, low, the tip curled up
+        for (let n = 0; n < 26; n++) { const z = -.8 + r() * 1.6, th = .7 + r() * 1.3, side = r() < .5 ? -1 : 1, row = rows.reduce((p, q) => Math.abs(q[0] - z) < Math.abs(p[0] - z) ? q : p), cy = (row[2] + row[3]) / 2, ry = (row[3] - row[2]) / 2, x = side * Math.sin(th) * row[1] * 1.06, y = cy + Math.cos(th) * ry * 1.02;
+            M.line(Array.from({ length: 5 }, (_, i) => { const t = i / 5 * TAU; return [x, y + Math.sin(t) * .055, z + Math.cos(t) * .07]; }), 10, true); }      // rosettes
+        placed(M, { y: .86 + b, z: -1.02, tip: .05 * wave(u, 2, .3) }, () => { trunk(M, [[.12, .18, -.16, .14], [-.08, .26, -.2, .22], [-.3, .23, -.2, .2], [-.44, .15, -.2, .04], [-.5, .09, -.16, -.02]], 9);
+            for (const q of [-1, 1]) { M.line([[q * .12, .2, -.02], [q * .2, .34, .02], [q * .25, .2, .06]], 0); M.line(Array.from({ length: 5 }, (_, i) => [q * .13 + Math.sin(i / 5 * TAU) * .04, .07 + Math.cos(i / 5 * TAU) * .03, -.3]), 3, true); }      // round ears; green eyes
+            M.line([[-.06, -.08, -.49], [0, -.12, -.5], [.06, -.08, -.49]], 10); M.line([[0, -.12, -.5], [0, -.18, -.48]], 10); for (let n = 0; n < 6; n++) { const q = n % 2 ? 1 : -1; M.line(Array.from({ length: 4 }, (_, i) => [q * (.1 + (n >> 1) * .04) + Math.sin(i / 4 * TAU) * .03, .1 + Math.cos(i / 4 * TAU) * .03, -.12 - (n >> 1) * .08]), 10, true); } }); });
+
 })();

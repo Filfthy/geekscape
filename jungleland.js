@@ -14,10 +14,10 @@
     const canopy = much => [['canopyTree0', much * 1.6, 1, .35, 'e'], ['canopyTree1', much * .8, 1, .35, 'J'], ['canopyTree2', much * 1.4, 1, .35, 'J'], ['canopyTree3', much * .8, 1, .35, 'e']];
     COUNTRY.rainforest = { water: SEA, wet: 'u', clump: .22, density: 22, reach: .6, air: 'rain', showers: true, birds: 'none', height: (x, z, s) => sunk(low(x, z, s), x, z, s),
         scenery: [...canopy(1), ...kapoks(.22), ['treeFern0', 1, 1, .4, 'g'], ['treeFern1', .8, 1, .4, 'g'], ['banana0', .8, 1.1, .4, 'g'], ['banana1', .5, 1.1, .4, 'g'], ['elephantEar', 1, 1.2, .5, 'g'], ['fern', 1.5, 1.3, .6, 'a'], ['palm', .5, 1.4, .4, 'g'], ['banyan', .12, 1, .3, 'e', 4], ...rocks(.3, .8)],
-        animals: ['elephant', 'elephant'], landmarks: ['templeRuins', 'jungleFalls', 'headsCourt', 'treetops', 'templeRuins', 'headsCourt'], giant: ['anaconda', 'anaconda', 'anaconda', 'bigApe'] };
+        animals: ['elephant', 'elephant', 'jaguar'], landmarks: ['templeRuins', 'jungleFalls', 'headsCourt', 'treetops', 'templeRuins', 'headsCourt'], giant: ['anaconda', 'anaconda', 'anaconda', 'bigApe'] };
     COUNTRY.junglehills = { water: SEA, wet: 'u', clump: .3, density: 17, reach: .66, air: 'rain', showers: true, birds: 'none', height: (x, z, s) => sunk(high(x, z, s), x, z, s),
         scenery: [...canopy(.9), ...kapoks(.12), ['treeFern0', 1.6, 1, .4, 'g'], ['treeFern1', 1.4, 1, .4, 'g'], ['banana0', .4, 1.1, .4, 'g'], ['elephantEar', .6, 1.2, .5, 'g'], ['fern', 1.2, 1.3, .6, 'a'], ...rocks(1.4, 1, 'L')],
-        animals: ['elephant'], landmarks: ['jungleFalls', 'templeRuins', 'jungleFalls', 'headsCourt', 'treetops'], giant: ['bigApe', 'bigApe', 'anaconda'] };
+        animals: ['elephant', 'jaguar', 'jaguar'], landmarks: ['jungleFalls', 'templeRuins', 'jungleFalls', 'headsCourt', 'treetops'], giant: ['bigApe', 'bigApe', 'anaconda'] };
     for (const k of ['rainforest', 'junglehills']) COUNTRY[k].name = k;
     PLANETS.push({ name: 'Jungle', ink: 'J', country: ['rainforest', 'junglehills'], edge: 0 });
 
@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs botos botos sloths sloths riverBridge canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs botos sloths sloths riverBridge butterflies gorillas lone';
+    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs botos botos sloths sloths riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs botos sloths sloths riverBridge fireflies butterflies gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -115,6 +115,15 @@
             for (const E of [A, B]) for (const side of [-1, 1]) loose.line([E[0] + ux * side * .95, E[1] - .3, E[2] + uz * side * .95], [E[0] + ux * side * .95, E[1] + 2.6, E[2] + uz * side * .95], wood, k, 2);
             for (const side of [-1, 1]) { let a = null, h = null; for (let i = 0; i <= n; i++) { const u = i / n, d = at(u, side, 0), t = at(u, side, 1.7); if (a) { loose.line(a, d, rope, k, 1.3); loose.line(h, t, rope, k, 1.3); } if (i % 2 === 0) loose.line(d, t, rope, k * .8, 1); a = d; h = t; } }
             for (let i = 1; i < n; i++) loose.line(at(i / n, -1, 0), at(i / n, 1, 0), wood, k, 1.6); } };
+    BEASTS.jaguar = [1.35, [1, 1], 6]; COAT.jaguar = [1, .72, .12];
+    // Fireflies: a drift of tiny sparks low among the trees beside the way, each blinking on and off in its own time.
+    QUIET.fireflies = { off: [7, 15], r: 8, tall: 4, sight: 160, again: 35, blind: true,
+        make(p) { const W = flight.world, [ax, az] = ahead(p.h); p.items = []; p.flies = [];
+            for (let i = 0; i < 46; i++) { const a = (rand() - .5) * 34, b = (rand() - .5) * 12, x = p.x + ax * a - az * b, z = p.z + az * a + ax * b; if (fromWay(x, z) < 5) continue; const g = W.height(x, z); if (g < W.water(x, z)) continue; p.flies.push({ x, z, y: g + .8 + rand() * 4.5, per: 1.6 + rand() * 2.2, ph: rand(), wob: rand() * TAU }); }
+            if (p.flies.length < 15) return false; },
+        tick(p, k, dt) { const T = flight.time;
+            for (const q of p.flies) { const t = (T / q.per + q.ph) % 1, on = t < .28 ? Math.sin(t / .28 * Math.PI) : 0; q.x += Math.sin(T * .4 + q.wob) * dt * .35; q.z += Math.cos(T * .33 + q.wob * 1.3) * dt * .35; q.y += Math.sin(T * .7 + q.wob * .7) * dt * .2;
+                if (on > .02) { const c = [1, .95, .25], g = k * on * 2.2; loose.line([q.x - .16, q.y, q.z], [q.x + .16, q.y, q.z], c, g, 2.6); loose.line([q.x, q.y - .16, q.z], [q.x, q.y + .16, q.z], c, g, 2.6); loose.line([q.x, q.y, q.z - .16], [q.x, q.y, q.z + .16], c, g, 2.6); } } } };
     // The giant snake, sliding through the forest.
     GIANTS.anaconda = { lasts: 75, off: [70, 100], start: 900, size: 3.8, speed: 9, ink: [.2, .92, .25] };
 })();
