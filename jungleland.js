@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies sloths sloths riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies sloths sloths riverBridge fireflies butterflies gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer sloths sloths riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer sloths sloths riverBridge fireflies butterflies gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -113,6 +113,17 @@
             if (p.items.length < 5) return false;
             for (const q of p.items.slice(0, 3)) { const a = rand() * TAU, d = q.s + .5; if (W.height(q.x + Math.cos(a) * d, q.z + Math.sin(a) * d) < w - .5) p.items.push({ m: 'lilyFlower', x: q.x + Math.cos(a) * d, z: q.z + Math.sin(a) * d, y: w - .03, s: 1.3, yaw: rand() * TAU, ink: INK.w, ph: rand() * TAU }); } },
         tick(p, k, dt) { const T = flight.time; for (const q of p.items) { q.y = p.w - .03 + Math.sin(T * .9 + q.ph) * .04; q.yaw += Math.sin(T * .2 + q.ph) * dt * .02; } } };
+    // A river steamer churning up the river towards us, its stern wheel turning, smoke rising from its funnel, a wake spreading behind; it steers round the bends to keep in the water and clear of the way.
+    QUIET.steamer = { off: [14, 30], r: 10, tall: 10, sight: 420, wet: true, again: 150,
+        make(p) { const W = flight.world, w = W.water(p.x, p.z), S = .85, wet = (x, z) => W.height(x, z) < w - 1.2 && fromWay(x, z) > 8;
+            let best = null; for (let i = 0; i < 12 && !best; i++) { const yaw = p.h + Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .25, [fx, fz] = ahead(yaw); if ([-7.5, -3, 0, 3, 8].every(d => wet(p.x + fx * d * S, p.z + fz * d * S))) best = yaw; }
+            if (best === null) return false; p.w = w; p.S = S; p.items = [{ m: 'riverSteamer', x: p.x, z: p.z, y: w - .55, s: S, yaw: best, ink: [1, 1, 1], step: 0 }]; },
+        tick(p, k, dt) { const W = flight.world, q = p.items[0], S = p.S, wet = (x, z) => W.height(x, z) < p.w - 1.2 && fromWay(x, z) > 8, [fx, fz] = ahead(q.yaw), T = flight.time;
+            q.step = (q.step + dt * .55) % 1; q.y = p.w - .55 + Math.sin(T * .8) * .05;
+            const bow = (yaw, d) => { const [a, b] = ahead(yaw); return wet(q.x + a * d * S, q.z + b * d * S); };
+            if (bow(q.yaw, 10)) { q.x += fx * dt * 2.4; q.z += fz * dt * 2.4; } else q.yaw += (bow(q.yaw - .5, 9) ? -1 : 1) * dt * .5;
+            puffs(...onModel(q, 0, 10.9, .6), T, k, { n: 4, rise: 9, size: 2.4, q: .3 });
+            const st = onModel(q, 0, 0, 10.6); for (const sd of [-1, 1]) { const sx = -fz * sd, sz = fx * sd; loose.line([st[0] + sx * 1.6, p.w + .07, st[2] + sz * 1.6], [st[0] - fx * 9 + sx * 5, p.w + .07, st[2] - fz * 9 + sz * 5], INK.w, k * .7, 1.2); loose.line([st[0] - fx * 3 + sx * .4, p.w + .07, st[2] - fz * 3 + sz * .4], [st[0] - fx * 8 + sx * 1.2, p.w + .07, st[2] - fz * 8 + sz * 1.2], INK.w, k * .45, 1); } } };      // smoke, and a wake behind the wheel
     // A sloth hanging under a branch of one of the big trees beside the way, creeping along it one hooked hand at a time.
     const LEAN = [0, 1, 2, 3].map(k => { const r = BUILD.stream(5100 + k); r(); return [(r() - .5) * 1.6, (r() - .5) * 1.6, [15, 18, 13, 20][k]]; });
     QUIET.sloths = { off: [12, 24], r: 4, tall: 10, sight: 260, again: 60,

@@ -4,7 +4,7 @@
 // smaller ruined temples, colossal stone heads and carved stelae; a cliff with its waterfall; macaws, monkeys, crocodiles and the giant snake.
 // Models stand on y = 0 and face -z. Line colours: 0 the thing's own, 1 white, 2 red, 3 green, 4 yellow, 5 cyan, 6 magenta, 7 blue, 8 orange, 9 teal, 10 bark, 11 violet.
 (() => {
-    const TAU = Math.PI * 2, { stream, pose, make, placed, tube, stack, leaves } = BUILD, mix = (a, b, t) => a + (b - a) * t;
+    const TAU = Math.PI * 2, { stream, pose, make, placed, tube, stack, leaves, pane } = BUILD, mix = (a, b, t) => a + (b - a) * t;
     const limb = (M, a, b, w0, w1) => tube(M, [[...a, w0], [mix(a[0], b[0], .45), mix(a[1], b[1], .6), mix(a[2], b[2], .45), (w0 + w1) / 2], [...b, w1]], 10, 4, { hoops: false });
     const vine = (M, r, x, y, z, l, ink = 3) => M.line([[x, y, z], [x + (r() - .5) * .5, y - l * .5, z + (r() - .5) * .5], [x + (r() - .5) * .8, y - l, z + (r() - .5) * .8]], ink);
     const bloom = (M, x, y, z, w, ink) => { M.line([[x - w, y, z], [x + w, y, z]], ink); M.line([[x, y - w, z], [x, y + w, z]], ink); M.line([[x, y, z - w], [x, y, z + w]], ink); };      // a flower: a small bright star of three strokes
@@ -262,5 +262,21 @@
     // Its flower: a white cup of pointed petals with a pink heart, sitting on the water.
     make('lilyFlower', M => { for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, b = a + TAU / 16, c = a - TAU / 16; M.line([[Math.cos(c) * .12, .05, Math.sin(c) * .12], [Math.cos(a) * .4, .38, Math.sin(a) * .4], [Math.cos(b) * .12, .05, Math.sin(b) * .12]], 1); }
         M.line(Array.from({ length: 6 }, (_, i) => [Math.cos(i / 6 * TAU) * .11, .2, Math.sin(i / 6 * TAU) * .11]), 6, true); M.line([[0, .05, 0], [0, .26, 0]], 6); });
+
+    // A river steamer: a flat white hull, two decks under a red-trimmed roof, a tall thin funnel, and a big red paddle wheel turning at the stern.
+    pose('riverSteamer', 12, (M, u) => {
+        const Z = [-7.5, -6, -3, 3, 6.4], W = [.2, 1.6, 2.3, 2.3, 2.1];
+        M.loft(Z.map((z, k) => [[-W[k], 1.3, z], [-W[k] * .9, 0, z], [W[k] * .9, 0, z], [W[k], 1.3, z]]), 0, { caps: [false, true] });      // the hull
+        M.box(0, 1.3, .6, 4, 2, 9.6, 0); M.box(0, 3.3, .6, 4.8, .12, 11, 2);      // the lower cabin and the deck above, edged in red
+        for (let k = 0; k < 6; k++) pane(M, 2.01, 1.75, -3.3 + k * 1.6, .8, .9, 'x', 4), pane(M, -2.01, 1.75, -3.3 + k * 1.6, .8, .9, 'x', 4);      // lit windows down both sides
+        for (const x of [-2.3, 2.3]) for (let k = 0; k < 6; k++) M.line([[x, 3.42, -4.6 + k * 2.1], [x, 5.1, -4.6 + k * 2.1]], 0);      // posts on the upper deck
+        for (const x of [-2.3, 2.3]) M.line([[x, 4, -4.9], [x, 4, 6]], 0);      // its rail
+        M.box(0, 3.42, -3.6, 2.6, 1.9, 2.4, 0); pane(M, 0, 4.1, -4.81, 1.8, .7, 'z', 4);      // the pilot house
+        M.box(0, 5.32, .6, 5.2, .12, 11.6, 2);      // the roof
+        tube(M, [[0, 5.4, -.6, .42], [0, 10.2, -.6, .38]], 0, 8, { hoops: false }); tube(M, [[0, 10.2, -.6, .38], [0, 10.6, -.6, .6], [0, 10.9, -.6, .58]], 2, 8, { hoops: false });      // the funnel, with a red crown
+        M.line([[0, 1.4, -7.4], [0, 4.6, -7.2], [0, 5.4, -4.9]], 0); M.line([[0, 4.6, -7.2], [0, 4.6, -8]], 2);      // jackstaff and its pennant
+        const cy = 1.7, cz = 8.2, R = 2.3, th = u * TAU / 8;
+        for (const x of [-2.1, 2.1]) { M.line(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU; return [x, cy + Math.sin(a) * R, cz + Math.cos(a) * R]; }), 2, true); M.line([[x, 1.3, 6.4], [x, cy, cz]], 0); }
+        for (let k = 0; k < 8; k++) { const a = th + k / 8 * TAU, y = cy + Math.sin(a) * R, z = cz + Math.cos(a) * R; M.line([[-2.1, y, z], [2.1, y, z]], 2); M.line([[-2.1, cy, cz], [-2.1, y, z]], 2); M.line([[2.1, cy, cz], [2.1, y, z]], 2); } });      // the paddle wheel: rims, spokes and paddles
 
 })();
