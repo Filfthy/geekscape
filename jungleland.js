@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws toucans toucans monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws toucans toucans monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -71,6 +71,14 @@
             const n = 3 + Math.floor(rand() * 6), inks = [[1, .12, .08], [1, .12, .08], [.15, .45, 1], [.1, 1, .2]], kind = inks[Math.floor(rand() * inks.length)]; Object.assign(p, { dx, dz, hy: top + 14 + rand() * 10, speed: 16 + rand() * 5 });
             p.items = Array.from({ length: n }, (_, i) => ({ m: 'macaw', x: p.x, y: p.hy, z: p.z, s: 1.5, yaw: Math.atan2(dx, -dz), ink: rand() < .75 ? kind : inks[Math.floor(rand() * 4)], step: rand(), show: false, lag: i * 4 + rand() * 3, wide: (rand() - .5) * 12, up: (rand() - .5) * 4, ph: rand() * 6 })); },
         tick(p, k, dt) { const gap = p.s - way.at; for (const a of p.items) { const L = (150 - gap) * p.speed / 26 - a.lag - 60; Object.assign(a, { x: p.x + p.dx * L - p.dz * a.wide, z: p.z + p.dz * L + p.dx * a.wide, y: p.hy + a.up + Math.sin(p.t * 1.7 + a.ph) * .8, step: (a.step + dt * 2.6) % 1, show: true, fade: smooth(0, 1.5, p.t) }); } } };
+    // Toucans: a few at a time crossing over the canopy in their bounding flight, rising on a couple of flaps, sinking through a glide.
+    QUIET.toucans = { off: [0, 10], r: 2, tall: 2, sight: 600, slope: 99, blind: true, again: 45,
+        make(p) { const W = flight.world, [ax, az] = ahead(p.h), dir = side(), tilt = (rand() - .5) * 1.1, c = Math.cos(tilt), s = Math.sin(tilt), dx = -az * dir * c + ax * s, dz = ax * dir * c + az * s; let top = -1e9;
+            for (let d = -200; d <= 200; d += 20) top = Math.max(top, W.surface(p.x + dx * d, p.z + dz * d));
+            const n = 2 + Math.floor(rand() * 3); Object.assign(p, { dx, dz, hy: top + 10 + rand() * 8, speed: 11 + rand() * 3 });
+            p.items = Array.from({ length: n }, (_, i) => ({ m: 'toucan', x: p.x, y: p.hy, z: p.z, s: 1.6, yaw: Math.atan2(dx, -dz), ink: [.45, .5, 1], step: rand(), show: false, lag: i * 5 + rand() * 4, wide: (rand() - .5) * 10, up: (rand() - .5) * 4 })); },
+        tick(p, k, dt) { const gap = p.s - way.at; for (const a of p.items) { const L = (150 - gap) * p.speed / 26 - a.lag - 60, u = a.step, bob = u < .5 ? -1.1 + 2.2 * smooth(0, .5, u) : 1.1 - 2.2 * (u - .5) * 2;      // up on the flaps, down through the glide
+            Object.assign(a, { x: p.x + p.dx * L - p.dz * a.wide, z: p.z + p.dz * L + p.dx * a.wide, y: p.hy + a.up + bob, step: (a.step + dt * .75) % 1, show: true, fade: smooth(0, 1.5, p.t) }); } } };
     // Monkeys: a troop in a row of trees beside the way, sitting about, tails swinging, and one by one leaping on to the next tree and the next.
     const tops = {}, top = m => tops[m] ??= MODELS[m].p[0].reduce((h, v, i) => i % 3 === 1 ? Math.max(h, v) : h, 0);      // the top of a tree's crown, where a monkey sits
     QUIET.monkeys = { off: [18, 34], r: 20, tall: 22, sight: 420, slope: .6, again: 60,

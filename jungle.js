@@ -297,4 +297,18 @@
         for (const [x, y, z] of top) M.line([[x, 0, z], [x, 1.1, z]], 0); M.line(ring(R, 1.1), 0, true);
         for (const [x, , z] of bot) M.line([[x, -.3, z], [x * .25, -2.2, z * .25]], 0); });      // braces down to the trunk
 
+
+    // A toucan in its bounding flight: two quick flaps then a glide, wings held out. Dark body, yellow bib, blue eye ring, and the great orange bill with its red tip.
+    pose('toucan', 16, (M, u) => {
+        const f = u < .5 ? Math.sin(u * 4 * TAU) : 0, up = f * .8, fold = u < .5 ? (1 - Math.cos(u * 4 * TAU)) * .08 : 0;
+        tube(M, [[0, .05, -.95, .26], [0, .08, -.5, .34], [0, 0, .3, .28], [0, -.04, .75, .14]], 0, 6, { hoops: [1] });
+        tube(M, [[0, .14, -.98, .24], [0, .22, -1.2, .26], [0, .16, -1.42, .22]], 0, 6, { hoops: false });
+        tube(M, [[0, .2, -1.4, .2], [0, .12, -1.85, .16], [0, .02, -2.3, .1], [0, -.04, -2.62, .03]], 8, 6, { hoops: false });      // the bill
+        M.line([[0, .32, -1.45], [0, .27, -1.95], [0, .14, -2.4], [0, -.02, -2.64]], 4); M.line([[-.06, -.02, -2.36], [0, -.06, -2.64], [.06, -.02, -2.36]], 2);      // a yellow ridge, a red tip
+        for (const s of [-1, 1]) { M.line(Array.from({ length: 7 }, (_, i) => [s * .2, .26 + Math.sin(i / 6 * TAU) * .08, -1.22 + Math.cos(i / 6 * TAU) * .08]), 7, true);      // the blue eye ring
+            M.line([[s * .2, .1, -1.38], [s * .3, -.08, -1.05], [s * .32, -.12, -.72], [s * .26, .02, -.62], [s * .22, .12, -.9], [s * .2, .1, -1.38]], 4);      // the yellow bib
+            const root0 = [s * .2, .12, -.55], root1 = [s * .18, .06, .25], wrist = [s * (.85 - fold), up * .5 + .14, -.45], tip = [s * (1.55 - fold * 3), up + .1, .15], trail = [s * (1 - fold * 2), up * .55, .5];
+            M.faces([root0, wrist, tip, trail, root1], [0, 1, 4, 1, 3, 4, 1, 2, 3]); M.line([root0, wrist, tip, trail, root1], 0); }
+        M.faces([[-.16, 0, .6], [.16, 0, .6], [.2, -.06, 1.9], [-.2, -.06, 1.9]], [0, 1, 2, 0, 2, 3]); M.line([[-.16, 0, .6], [-.2, -.06, 1.9], [.2, -.06, 1.9], [.16, 0, .6]], 0); M.line([[-.12, -.08, .62], [0, -.12, .9], [.12, -.08, .62]], 2);      // the long square tail, red beneath
+    });
 })();
