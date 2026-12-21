@@ -105,8 +105,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm bergs orcas puffins puffins fjordSeals fishFarm wing';
-    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm boats wing';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fishFarm wing';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm boats wing';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -178,6 +178,20 @@
             if (p.items.length < 4) return false;
             const e = (cols - 1) / 2 * gap + gap * .9, bx = p.x + ax * e + dx * gap * .5, bz = p.z + az * e + dz * gap * .5; if (wet(bx, bz, 7) && fromWay(bx, bz) > 14) p.items.push({ m: 'feedBarge', x: bx, z: bz, y: w, s: 1, yaw: Math.atan2(dx, -dz), ink: [1, 1, 1], ph: 0 }); },
         tick(p) { const T = flight.time; for (const q of p.items) q.y = p.w + Math.sin(T * .7 + q.ph) * .06; } };
+    // A cable car across the fjord from cliff top to cliff top: a station at each lip, the cable slung high over the water, two red cabins passing each other, there and back.
+    QUIET.cableCar = { off: [0, 0], r: 3, tall: 2, sight: 1100, wet: true, blind: true, again: 260,
+        make(p) { const W = flight.world, [cx, cz, h] = onWay(p.s), [ax, az] = ahead(h), ends = []; p.items = []; if (nearIce(W, p)) return false;
+            for (const out of [-1, 1]) { const dx = -az * out, dz = ax * out, { top, prof } = across(W, cx, cz, dx, dz); if (top === null) return false; let T = null; for (let i = prof.length - 1; i >= 0 && !T; i--) { const q = prof[i]; if (q[1] > SEA + 55 && q[1] - W.height(q[0] - dx * 8, q[2] - dz * 8) > 22) T = q; } if (!T) return false;
+                const x = T[0] + dx * 5, z = T[2] + dz * 5; ends.push({ x, z, y: W.height(x, z), yaw: Math.atan2(-dx, dz) }); }
+            const [E0, E1] = ends; p.items = ends.map(e => ({ m: 'cableStation', x: e.x, z: e.z, y: e.y - .2, s: 1, yaw: e.yaw, ink: [.75, .78, .85] }));
+            const A = onModel(p.items[0], 0, 4.6, -2.2), C = onModel(p.items[1], 0, 4.6, -2.2), L = Math.hypot(C[0] - A[0], C[2] - A[2]); if (L > 260 || L < 30) return false;
+            p.lo = A; p.hi = C; p.L = L; p.yaw = Math.atan2(C[0] - A[0], -(C[2] - A[2])) + Math.PI / 2;
+            for (let i = 1; i < 20; i++) { const u = i / 20, x = A[0] + (C[0] - A[0]) * u, z = A[2] + (C[2] - A[2]) * u, y = A[1] + (C[1] - A[1]) * u - L * .05 * 4 * u * (1 - u) - 4.5; if (y < W.height(x, z) + 1.5 || y < SEA + 42) return false; }      // the cabins swing clear of the rock, and high over the way
+            p.items.push({ m: 'gondola', x: 0, y: -999, z: 0, s: 1, yaw: p.yaw, ink: [1, .15, .1] }, { m: 'gondola', x: 0, y: -999, z: 0, s: 1, yaw: p.yaw, ink: [1, .15, .1] }); },
+        tick(p, k) { const A = p.lo, C = p.hi, sag = p.L * .05, cy = Math.cos(p.yaw), sy = Math.sin(p.yaw), at = (u, side) => { const s4 = 4 * u * (1 - u); return [A[0] + (C[0] - A[0]) * u + cy * side, A[1] + (C[1] - A[1]) * u - sag * s4, A[2] + (C[2] - A[2]) * u + sy * side]; };
+            for (const side of [-1.1, 1.1]) { let prev = at(0, side); for (let i = 1; i <= 30; i++) { const q = at(i / 30, side); loose.line(prev, q, INK.w, k * .8, 1.2); prev = q; } }
+            const t = (flight.time / 50) % 1, u = .5 - .5 * Math.cos(t * TAU), pos = [u * .9 + .05, (1 - u) * .9 + .05];      // there and back, slowing at the stations
+            p.items.slice(2).forEach((g, i) => { const P = at(pos[i], i ? 1.1 : -1.1); Object.assign(g, { x: P[0], y: P[1], z: P[2] }); }); } };
     QUIET.goats = { off: [18, 30], r: 3, tall: 2, sight: 900, wet: true, blind: true, again: 120,
         make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, { top, prof } = across(W, p.x, p.z, dx, dz); p.items = []; if (nearIce(W, p) || top === null) return false;
             const lip = P => { for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; if (q[1] > SEA + 40 && q[1] - W.height(q[0] - dx * 6, q[2] - dz * 6) > 14) return q; } return null; };

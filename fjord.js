@@ -139,6 +139,14 @@
     make('feedBarge', M => { M.box(0, -.4, 0, 6, 1.8, 11, 0); M.box(0, 1.4, 2.6, 5, 2.6, 4.6, 0); M.box(0, 1.4, -2.4, 3.6, 4.8, 3.6, 2);
         for (let k = 0; k < 3; k++) pane(M, -1.5 + k * 1.5, 2.4, .3 - .01, .9, .8, 'z', 4); for (const x of [-2.51, 2.51]) for (let k = 0; k < 2; k++) pane(M, x, 2.4, 1.6 + k * 2, .9, .8, 'x', 4);
         M.line([[1.6, 4, 3.6], [1.6, 7.5, 3.6]], 0); M.line([[1, 6.8, 3.6], [2.2, 6.8, 3.6]], 0); M.line([[-2.9, 1.4, -5.4], [2.9, 1.4, -5.4]], 2); });
+    // A cable-car station: a squat house with a big open front where the cable comes in round its wheel.
+    make('cableStation', M => { M.box(0, 0, 1.5, 7, 4.2, 6, 0); gable(M, 7, 6, 4.2, 1.4, .4, 0, 0, 1.5); M.box(0, 3, -2.2, 6, 3.4, 1.6, 2);
+        M.line(Array.from({ length: 12 }, (_, k) => { const a = k / 12 * TAU; return [Math.cos(a) * 2.2, 4.6 + Math.sin(a) * .1, -2.2 + Math.sin(a) * 2.2]; }), 1, true);      // the bull wheel
+        for (let k = 0; k < 3; k++) pane(M, -2 + k * 2, 1.4, -1.51, 1.2, 1.2, 'z', 4); pane(M, 0, 0, 4.51, 1.4, 2.2, 'z', 4); });
+    // A cable-car cabin: a box with big windows all round, hung from its arm.
+    make('gondola', M => { M.box(0, -4.2, 0, 3, 2.6, 4, 0); M.box(0, -1.6, 0, 3.2, .25, 4.2, 2);
+        for (const x of [-1.51, 1.51]) for (let k = 0; k < 2; k++) pane(M, x, -3.4, -.9 + k * 1.8, 1.3, 1.3, 'x', 4); for (const z of [-2.01, 2.01]) pane(M, 0, -3.4, z, 2, 1.3, 'z', 4);
+        M.line([[0, -1.35, 0], [0, 0, 0]], 1); M.line([[-.6, 0, 0], [.6, 0, 0]], 1); });
     // ---------- High on the cliffs ----------
     // A tiny figure standing on the edge, arms up: someone has climbed all that way.
     const figure = (M, x, y, z, ink, up) => { M.line([[x, y, z], [x - .25, y + .9, z], [x, y + 1.7, z], [x + .25, y + .9, z], [x, y, z]], ink); M.line([[x - .55, y + (up ? 2.3 : 1), z], [x, y + 1.55, z], [x + .55, y + (up ? 2.3 : 1), z]], ink); M.line(Array.from({ length: 7 }, (_, k) => { const a = k / 6 * TAU; return [x + Math.cos(a) * .22, y + 2 + Math.sin(a) * .22, z]; }), ink); };
