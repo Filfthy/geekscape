@@ -51,6 +51,18 @@
             ...[[-1.15, 31], [1.2, 30], [-.6, 42], [.7, 40]].map(([u, d]) => put(L, 'rock' + Math.floor(r() * 8), front(Y) + Math.PI + u, d, 2 + r() * 1.5, r() * 6, INK.d)), ...trees(L, r, 46, 60, 9)]; }
     });
 
+    // Lightning in the Jungle's storms: while the rain is heavy, now and then a forked bolt flickers down the sky ahead, flashes twice and is gone.
+    const BOLTS = [];
+    FRAME.push((dt, light) => { const f = flight, [A, B, t] = f.world.country(f.x, f.z), K = t < .5 ? A : B; if (!light) return;
+        if ((K === COUNTRY.rainforest || K === COUNTRY.junglehills) && f.airName === 'rain' && f.air > .65 && rand() < dt / 8) {
+            const az = f.heading + (rand() - .5) * 1.5, pts = [[az, .42 + rand() * .12]], forks = [];
+            for (let i = 0; i < 14; i++) { const [a, e] = pts[pts.length - 1]; pts.push([a + (rand() - .5) * .035, e - .03 - rand() * .012]); if (i > 2 && i < 10 && rand() < .22) forks.push(i); }
+            const branches = forks.map(i => { const b = [pts[i]], dir = rand() < .5 ? -1 : 1; for (let j = 0; j < 4 + Math.floor(rand() * 3); j++) { const [a, e] = b[b.length - 1]; b.push([a + dir * (.01 + rand() * .02), e - .02 - rand() * .01]); } return b; });
+            BOLTS.push({ t: 0, paths: [pts, ...branches] }); }
+        for (let n = BOLTS.length - 1; n >= 0; n--) { const L = BOLTS[n]; L.t += dt; if (L.t > .45) { BOLTS.splice(n, 1); continue; }
+            const g = L.t < .07 ? 1 : L.t < .13 ? .25 : L.t < .3 ? .9 : .9 * (1 - (L.t - .3) / .15), { lines } = sky.front();
+            L.paths.forEach((P, w) => { for (let i = 1; i < P.length; i++) { if (P[i][1] < -.01) break; lines.line(direction(...P[i - 1]), direction(...P[i]), w ? [.75, .85, 1] : [1, 1, 1], light * g * (w ? .7 : 1.2), w ? 1.4 : 2.4); } }); } });
+
     // ---------- Things going on ----------
     // Macaws: a few crossing low over the canopy, wings beating, scarlet, blue and gold, and green.
     QUIET.macaws = { off: [0, 10], r: 2, tall: 2, sight: 700, slope: 99, blind: true, again: 50,
