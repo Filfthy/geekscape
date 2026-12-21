@@ -118,7 +118,7 @@ p { position: fixed; inset: 40% 0 auto; text-align: center; color: white; font: 
   for (const d of all) d.addEventListener('toggle', () => { const i = order.indexOf(d); if (i >= 0) order.splice(i, 1); if (d.open) { order.push(d); fit(d); } });
   addEventListener('resize', () => fit(order[order.length - 1])); }
 // The track list: every track of the music chosen, by name; picking one plays it, and it follows along as the tracks change.
-const NAMES = { doppler: 'Doppler', eventHorizon: 'Event Horizon', bossFight: 'Boss Fight', tidalStrings: 'Tidal Strings', engineVoid: 'Engine of the Void', ironWaltz: 'Iron Waltz', ionDrift: 'Ion Drift', pixelMachine: 'Pixel Machine', octaveRun: 'Octave Run', sandWarp: 'Sand Warp',
+const NAMES = { elvira: 'Elvira', doppler: 'Doppler', eventHorizon: 'Event Horizon', bossFight: 'Boss Fight', tidalStrings: 'Tidal Strings', engineVoid: 'Engine of the Void', ironWaltz: 'Iron Waltz', ionDrift: 'Ion Drift', pixelMachine: 'Pixel Machine', octaveRun: 'Octave Run', sandWarp: 'Sand Warp',
     satie: 'Satie: Gymnopédie No. 1', pachelbel: 'Pachelbel: Canon', morningmood: 'Grieg: Morning Mood', mozart: 'Mozart: Piano Concerto 21, Andante', aquarium: 'Saint-Saëns: Aquarium', alhambra: 'Tárrega: Recuerdos de la Alhambra', sarabande: 'Handel: Sarabande', waltzflowers: 'Tchaikovsky: Waltz of the Flowers' };
 const trackList = document.getElementById('track'); let listed = '';
 function fillTracks() { const set = music.from === 'synth' ? SYNTH : TUNES; trackList.hidden = music.from === 'spotify'; if (listed !== music.from) { listed = music.from; trackList.innerHTML = set.map(t => `<option value="${t}">${NAMES[t] || t}</option>`).join(''); } if (set.includes(music.now)) trackList.value = music.now; }

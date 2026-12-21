@@ -133,10 +133,10 @@ function show() {
 
 // ---------- The music ----------
 // Our own synth pieces, made by tools/synth: sequencers, brass and space rock in the old analogue way.
-const SYNTH = ['doppler', 'eventHorizon', 'bossFight', 'tidalStrings', 'engineVoid', 'ironWaltz', 'ionDrift', 'pixelMachine', 'octaveRun', 'sandWarp'];
+const SYNTH = ['elvira', 'doppler', 'eventHorizon', 'bossFight', 'tidalStrings', 'engineVoid', 'ironWaltz', 'ionDrift', 'pixelMachine', 'octaveRun', 'sandWarp'];
 const TUNES = ['satie', 'pachelbel', 'morningmood', 'mozart', 'aquarium', 'alhambra', 'sarabande', 'waltzflowers'];
 // Two players, so each track fades into the next over its last few seconds, with no silence between.
-const OWN_ENDING = new Set(['doppler', 'eventHorizon', 'bossFight', 'pixelMachine', 'ionDrift', 'ironWaltz', 'engineVoid', 'tidalStrings']);      // tracks with an ending of their own: no crossfade, the next waits until they finish
+const OWN_ENDING = new Set(['elvira', 'doppler', 'eventHorizon', 'bossFight', 'pixelMachine', 'ionDrift', 'ironWaltz', 'engineVoid', 'tidalStrings']);      // tracks with an ending of their own: no crossfade, the next waits until they finish
 const XFADE = 8, music = { on: kept('musicOn') !== '0', decks: [new Audio(), new Audio()], list: [], gap: 0, level: .7 }; music.player = music.decks[0]; music.player.volume = music.level;
 const SPEAKER = on => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/>' + (on ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>') + '</svg>';
 function label() { $('music').textContent = !music.on ? 'Music off' : music.started ? 'Music on' : 'Click for music'; $('speaker').innerHTML = SPEAKER(music.on && (music.started || music.from === 'spotify')); }
