@@ -105,8 +105,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm bergs orcas puffins puffins fjordSeals wing';
-    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm bergs orcas puffins puffins fjordSeals fjordSeals boats wing';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm bergs orcas puffins puffins fjordSeals fishFarm wing';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm boats wing';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -170,6 +170,14 @@
         const el = -.3, A = direction(BOW.az, el), U = direction(BOW.az, el + Math.PI / 2), V = [-Math.cos(BOW.az), 0, -Math.sin(BOW.az)], { lines } = sky.front(), N = 90;
         BANDS.forEach((ink, b) => { const r = .735 - b * .009, c = Math.cos(r), sn = Math.sin(r); let prev = null;
             for (let i = 0; i <= N; i++) { const t = i / N * TAU, p = [0, 1, 2].map(n => A[n] * c + sn * (Math.cos(t) * U[n] + Math.sin(t) * V[n])); if (prev && p[1] > -.02 && prev[1] > -.02) lines.line(prev, p, ink, k * smooth(-.02, .12, Math.min(p[1], prev[1])), 1.8); prev = p; } }); });
+    // A salmon farm in the fjord: two rows of floating pen rings out from the shore, rocking a little, a feed barge moored at the end of the rows.
+    QUIET.fishFarm = { off: [24, 34], r: 10, tall: 3, sight: 520, wet: true, again: 220,
+        make(p) { const W = flight.world, w = W.water(p.x, p.z), [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, cols = 3 + Math.floor(rand() * 2), S = 1.1, gap = 18 * S; p.items = []; p.w = w;
+            const wet = (x, z, r) => [0, 1, 2, 3, 4, 5, 6, 7].every(k => { const a = k / 8 * TAU; return W.height(x + Math.cos(a) * r, z + Math.sin(a) * r) < w - 1; }) && W.height(x, z) < w - 1;
+            for (let row = 0; row < 2; row++) for (let c = 0; c < cols; c++) { const u = (c - (cols - 1) / 2) * gap, v = row * gap, x = p.x + ax * u + dx * v, z = p.z + az * u + dz * v; if (!wet(x, z, 8.5 * S) || fromWay(x, z) < 11 + 8 * S) continue; p.items.push({ m: 'fishPen', x, z, y: w, s: S, yaw: 0, ink: [1, .85, .15], ph: rand() * TAU }); }
+            if (p.items.length < 4) return false;
+            const e = (cols - 1) / 2 * gap + gap * .9, bx = p.x + ax * e + dx * gap * .5, bz = p.z + az * e + dz * gap * .5; if (wet(bx, bz, 7) && fromWay(bx, bz) > 14) p.items.push({ m: 'feedBarge', x: bx, z: bz, y: w, s: 1, yaw: Math.atan2(dx, -dz), ink: [1, 1, 1], ph: 0 }); },
+        tick(p) { const T = flight.time; for (const q of p.items) q.y = p.w + Math.sin(T * .7 + q.ph) * .06; } };
     QUIET.goats = { off: [18, 30], r: 3, tall: 2, sight: 900, wet: true, blind: true, again: 120,
         make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, { top, prof } = across(W, p.x, p.z, dx, dz); p.items = []; if (nearIce(W, p) || top === null) return false;
             const lip = P => { for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; if (q[1] > SEA + 40 && q[1] - W.height(q[0] - dx * 6, q[2] - dz * 6) > 14) return q; } return null; };

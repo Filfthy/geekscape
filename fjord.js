@@ -130,6 +130,15 @@
         for (let i = 0; i < 7; i++) { const x = -8 + i * 2.6; M.line([[x, .3, -6.6 - (i % 2) * .3], [x, 1.3, -6.6 - (i % 2) * .3]], 10); } M.line([[-8, 1.1, -6.6], [7.6, 1.1, -6.9]], 10);      // a fence along the edge
         const J = [[.3, 0], [-1.5, .6], [-6, 2.5], [-14, 6]], face = y => { for (let i = 1; i < J.length; i++) if (y >= J[i][0]) { const t = (y - J[i - 1][0]) / (J[i][0] - J[i - 1][0]); return -8.2 + (J[i - 1][1] + (J[i][1] - J[i - 1][1]) * t) * 1.08 - .15; } return -8.2 + 6 * 1.08 - .15; };
         for (const x of [-6.4, -5.6]) M.line(Array.from({ length: 12 }, (_, k) => { const y = .3 - k * 1.3; return [x, y, face(y)]; }), 10); for (let y = -.5; y > -14; y -= .9) M.line([[-6.4, y, face(y)], [-5.6, y, face(y)]], 10); });      // and the ladder down the face, the only way up
+    // A fish-farm pen: a floating ring with a handrail on posts round it, the net hanging down inside.
+    make('fishPen', M => { const n = 28, R = 7, ring = (r, y) => Array.from({ length: n }, (_, k) => { const a = k / n * TAU; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
+        M.line(ring(R, .15), 0, true); M.line(ring(R + .5, .15), 0, true); M.line(ring(R + .25, 1.1), 0, true);
+        for (let k = 0; k < 14; k++) { const a = k / 14 * TAU; M.line([[Math.cos(a) * (R + .25), .15, Math.sin(a) * (R + .25)], [Math.cos(a) * (R + .25), 1.1, Math.sin(a) * (R + .25)]], 0); }
+        M.line([[0, .15, 0], [0, 2.4, 0]], 0); M.line(ring(.25, 2.4), 2, true); });      // and a little marker post in the middle
+    // The farm's feed barge: a squat hull with a cabin, a tall feed silo and a mast.
+    make('feedBarge', M => { M.box(0, -.4, 0, 6, 1.8, 11, 0); M.box(0, 1.4, 2.6, 5, 2.6, 4.6, 0); M.box(0, 1.4, -2.4, 3.6, 4.8, 3.6, 2);
+        for (let k = 0; k < 3; k++) pane(M, -1.5 + k * 1.5, 2.4, .3 - .01, .9, .8, 'z', 4); for (const x of [-2.51, 2.51]) for (let k = 0; k < 2; k++) pane(M, x, 2.4, 1.6 + k * 2, .9, .8, 'x', 4);
+        M.line([[1.6, 4, 3.6], [1.6, 7.5, 3.6]], 0); M.line([[1, 6.8, 3.6], [2.2, 6.8, 3.6]], 0); M.line([[-2.9, 1.4, -5.4], [2.9, 1.4, -5.4]], 2); });
     // ---------- High on the cliffs ----------
     // A tiny figure standing on the edge, arms up: someone has climbed all that way.
     const figure = (M, x, y, z, ink, up) => { M.line([[x, y, z], [x - .25, y + .9, z], [x, y + 1.7, z], [x + .25, y + .9, z], [x, y, z]], ink); M.line([[x - .55, y + (up ? 2.3 : 1), z], [x, y + 1.55, z], [x + .55, y + (up ? 2.3 : 1), z]], ink); M.line(Array.from({ length: 7 }, (_, k) => { const a = k / 6 * TAU; return [x + Math.cos(a) * .22, y + 2 + Math.sin(a) * .22, z]; }), ink); };
