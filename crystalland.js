@@ -1,0 +1,36 @@
+'use strict';
+// The crystal lands' wonders placed: the crystal spire as the land's monument, split geodes and crystal henges along the way,
+// shards floating overhead and prisms throwing rainbows across the ground.
+(() => {
+    const put = (L, m, a, d, s, yaw, ink) => ({ m, x: L.x + Math.cos(a) * d, z: L.z + Math.sin(a) * d, y: L.y - .25, yaw, s, ink });
+    const STONE_V = [.8, .6, 1], live = q => { if (q) q.step = -(rand() + .01); return q; };
+    TITANS.crystal = ['crystalSpire', 3.4, 125, 150];
+    Object.assign(LANDMARK, { geode: [1, 75, 92, 'w'], crystalHenge: [1, 52, 72, 'c'], crystalVillage: [1, 115, 135, 'c'] });
+    Object.assign(VILLAGES, {
+        geode: (L, r) => { const a = L.yaw, s = 2 + r() * .4; return [live(put(L, 'geodeSlice', 0, 0, s, a + (r() - .5) * .4, STONE_V)), live(put(L, 'geodeSlice', a + Math.PI / 2 * (r() < .5 ? 1 : -1), 30 * s, s * .55, a + .9, STONE_V))]; },
+        // huts in a loose ring round the tower, doors turned to face it, lamps between them
+        crystalVillage: (L, r) => { const out = [live(put(L, 'crystalTower', 0, 0, 2.3, r() * 6, INK.w))], n = 7 + Math.floor(r() * 3), HUT = [INK.c, INK.m, INK.w];
+            for (let i = 0; i < n; i++) { const a = i / n * TAU + (r() - .5) * .3, d = 50 + r() * 30; out.push(put(L, 'crystalHut', a, d, 1.8 + r() * .6, a + Math.PI / 2, HUT[i % 3])); if (i % 2 === 0) out.push(live(put(L, 'crystalLamp', a + Math.PI / n, d - 10, 1.9, 0, INK.c))); } return out; },
+        crystalHenge: (L, r) => [live(put(L, 'crystalHenge', 0, 0, 1 + r() * .2, r() * 6, INK.c))]
+    });
+    QUIET.floatShards = { off: [20, 46], r: 10, tall: 30, sight: 520, again: 60, make(p) { p.items = Array.from({ length: 4 }, (_, i) => ({ m: 'shardFloat', x: p.x + (rand() - .5) * 34, z: p.z + (rand() - .5) * 34, up: 18 + rand() * 26, y: 0, s: 1.2 + rand() * 1.4, yaw: rand() * 6, ink: INK['cmwy'[i % 4]], step: 0, q: rand() * 9 })); }, tick(p) { for (const q of p.items) { q.y = p.y + q.up + Math.sin(p.t * .4 + q.q) * 2.5; q.yaw = q.q + p.t * .25; } } };
+    QUIET.prismBeam = { off: [26, 44], r: 14, tall: 12, sight: 480, slope: .35, again: 80, make(p) { p.items = about(p, [['prismBeam', 0, 0, 1.3, p.h + Math.PI / 2 * Math.sign(p.off || 1), INK.c]]); if (p.items[0]) p.items[0].step = -(rand() + .01); } };
+})();
+
+// Crystal lightning: a few tall pylons on a rise, arcs crackling from tip to tip in bursts, a flash and a ring of light on the ground at each strike.
+// Crystal eruptions: crystals burst up out of the ground, glint a while, then crack and shatter, shards flying, and the ground rings out.
+(() => {
+    const HOT = [1, 1, 1], GLOW = [.4, .9, 1], PINK = [1, .4, 1];
+    const bolt = (a, b, k, seed) => { const n = 14, pts = [], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), J = L * .09; for (let i = 0; i <= n; i++) { const t = i / n, j = i && i < n ? 1 : 0, s = Math.sin(seed * 91.7 + i * 13.3), c = Math.cos(seed * 47.1 + i * 7.9); pts.push([a[0] + (b[0] - a[0]) * t + s * J * j, a[1] + (b[1] - a[1]) * t + c * J * .8 * j + Math.sin(t * Math.PI) * L * .12, a[2] + (b[2] - a[2]) * t + c * J * j]); }
+        for (let i = 0; i < n; i++) { loose.line(pts[i], pts[i + 1], HOT, k, 3.2); loose.line(pts[i], pts[i + 1], GLOW, k * .7, 7); if (i % 3 === 1) { const f = pts[i], e = [f[0] + Math.sin(seed + i) * 7, f[1] - 3 - Math.abs(Math.cos(seed * 3 + i)) * 5, f[2] + Math.cos(seed + i) * 7]; loose.line(f, e, GLOW, k * .8, 2.2); } } return pts; };
+    QUIET.sparks = { off: [50, 80], r: 50, tall: 80, sight: 900, slope: .4, again: 50, make(p) { const n = 3 + Math.floor(rand() * 2); p.items = []; p.tips = [];
+            for (let i = 0; i < n; i++) { const a = i / n * TAU + rand() * .6, d = 28 + rand() * 14, s = 2.1 + rand() * .7, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, y = flight.world.surface(x, z) - .4; p.items.push({ m: 'crystalPylon', x, z, y, s, yaw: rand() * 6, ink: INK['cmw'[i % 3]], step: 0 }); p.tips.push([x, y + 33 * s, z]); } p.next = 0; },
+        tick(p, k, dt) { if (!p.tips) return; const T = p.t % 3.4; if (T < 1.4) { const seed = Math.floor(p.t * 14); for (let i = 0; i < p.tips.length; i++) { if ((seed + i) % 3 === 0) continue; const a = p.tips[i], b = p.tips[(i + 1) % p.tips.length]; bolt(a, b, k * (.7 + .3 * Math.sin(seed)), seed + i); }
+            if ((seed % 5) === 0) { const a = p.tips[seed % p.tips.length], g = [a[0] + Math.sin(seed) * 10, flight.world.surface(a[0], a[2]), a[2] + Math.cos(seed) * 10]; bolt(a, g, k, seed * 3); for (let i = 0; i < 14; i++) { const q = i / 14 * TAU, q2 = (i + 1) / 14 * TAU, r = 5 + (T % .3) * 60; loose.line([g[0] + Math.cos(q) * r, g[1] + .4, g[2] + Math.sin(q) * r], [g[0] + Math.cos(q2) * r, g[1] + .4, g[2] + Math.sin(q2) * r], GLOW, k * .8, 1.6); } } } } };
+    QUIET.crystalBurst = { off: [22, 44], r: 14, tall: 20, sight: 520, slope: .5, again: 40, make(p) { p.items = []; p.burst = Array.from({ length: 7 }, (_, i) => { const a = i / 7 * TAU + rand() * .5, d = i ? 7 + rand() * 11 : 0; return { x: p.x + Math.cos(a) * d, z: p.z + Math.sin(a) * d, s: (i ? 1.4 + rand() * 1.2 : 3) * 1.6, lean: (rand() - .5) * .5, yaw: rand() * 6, ink: INK['cmw'[i % 3]], at: i * .12 }; }); p.shards = Array.from({ length: 40 }, () => { const a = rand() * TAU, h = 10 + rand() * 22; return { vx: Math.cos(a) * h, vz: Math.sin(a) * h, vy: 20 + rand() * 24, c: [GLOW, PINK, HOT][Math.floor(rand() * 3)] }; }); },
+        tick(p, k, dt) { const W = flight.world, g0 = W.surface(p.x, p.z); if (p.c0 === undefined && Math.hypot(p.x - flight.x, p.z - flight.z) < 330) p.c0 = p.t; const C = p.c0 === undefined ? 8.9 : (p.t - p.c0) % 9;
+            if (C < 6.5 || true) { const gone = C >= 4.2 || p.c0 === undefined; p.items = p.burst.map(b => { const g = Math.min(1, Math.max(0, (C - b.at) / .7)), e = g < 1 ? 1 - Math.pow(1 - g, 3) * (1 + 2.5 * (1 - g) * Math.sin(g * 9)) * 0 - (1 - g) * (1 - g) : 1, sh = C > 3.6 ? Math.sin((C - 3.6) * 60) * .3 : 0; return { m: 'crystalPylon', x: b.x + sh, z: b.z, y: W.surface(b.x, b.z) - .4 - (gone ? 400 : (1 - e) * 30 * b.s), s: b.s * .5, yaw: b.yaw, ink: b.ink, step: 0 }; });
+                if (!gone && C < 1.2) for (let i = 0; i < 12; i++) { const q = i / 12 * TAU, q2 = (i + 1) / 12 * TAU, r = 2 + C * 22; loose.line([p.x + Math.cos(q) * r, g0 + .4, p.z + Math.sin(q) * r], [p.x + Math.cos(q2) * r, g0 + .4, p.z + Math.sin(q2) * r], GLOW, k * (1 - C / 1.2), 1.4); }
+                if (!gone && C > 3.2) { const f = (C - 3.2) / 1; for (const b of p.burst) { const top = [b.x, W.surface(b.x, b.z) + 33 * b.s * .5, b.z]; for (let j = 0; j < 3; j++) { const a = j * 2.1 + b.yaw; loose.line(top, [top[0] + Math.cos(a) * 4 * f * b.s, top[1] - 6 * f * b.s, top[2] + Math.sin(a) * 4 * f * b.s], HOT, k * f, 1.2); } } } }
+            if (C >= 4.2 && p.c0 !== undefined) { const t = C - 4.2; if (t < 2.6) { for (const s of p.shards) { const P = u => [p.x + s.vx * u, g0 + 6 + s.vy * u - 16 * u * u, p.z + s.vz * u], u0 = Math.max(0, t - .1), A = P(u0), B = P(t); if (B[1] > W.surface(B[0], B[2])) loose.line(A, B, s.c, k * (1 - t / 2.6), 1.8); } for (let i = 0; i < 16; i++) { const q = i / 16 * TAU, q2 = (i + 1) / 16 * TAU, r = 4 + t * 18; loose.line([p.x + Math.cos(q) * r, g0 + .4, p.z + Math.sin(q) * r], [p.x + Math.cos(q2) * r, g0 + .4, p.z + Math.sin(q2) * r], HOT, k * Math.max(0, 1 - t / 1.4), 1.6); } } } } };
+})();

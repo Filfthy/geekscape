@@ -1,0 +1,9 @@
+# Snapshots, backups and test output stay on this machine
+stored-*/
+old*/
+shots/
+tools/
+# Work-in-progress music and the dev jukeboxes
+music/synth-preview/
+jukebox.html
+loops.html

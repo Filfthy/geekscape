@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Geekscape by BugVictim</title>
+<style>
+html, body { margin: 0; height: 100%; background: black; overflow: hidden; }
+canvas { display: block; width: 100vw; height: 100vh; }
+#panel { position: fixed; left: 14px; top: 14px; max-height: calc(100vh - 28px); width: 272px; overflow-y: auto; box-sizing: border-box; padding: 8px; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; background: rgba(0,0,0,.72); color: white; font: 14px Arial, sans-serif; scrollbar-width: thin; }
+#panel { scrollbar-width: thin; scrollbar-color: rgba(26,242,255,.35) transparent; }
+#panel::-webkit-scrollbar { width: 6px; }
+#panel::-webkit-scrollbar-track { background: transparent; }
+#panel::-webkit-scrollbar-thumb { background: rgba(26,242,255,.35); border-radius: 3px; }
+#panel::-webkit-scrollbar-thumb:hover { background: rgba(26,242,255,.6); }
+#panel details { border-bottom: 1px solid rgba(255,255,255,.12); }
+#panel details:last-of-type { border-bottom: 0; }
+#panel summary { padding: 9px 6px; cursor: pointer; font-weight: 600; font-size: 13px; letter-spacing: .05em; color: #1af2ff; list-style: none; display: flex; justify-content: space-between; }
+#panel summary::after { content: '+'; color: #1af2ff; }
+#panel details[open] summary::after { content: '\2212'; }
+#panel .body { display: flex; flex-direction: column; gap: 8px; padding: 2px 6px 12px; }
+#panel .top { display: flex; gap: 6px; padding: 4px 4px 10px; border-bottom: 1px solid rgba(255,255,255,.12); }
+#panel .top button { flex: 1; }
+#panel .top #speaker { flex: 0 0 44px; padding: 0; display: flex; align-items: center; justify-content: center; }
+#speaker svg { width: 20px; height: 20px; }
+#track { width: 100%; }
+#panel .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#panel .help { position: static; text-align: left; font: 12.5px Arial, sans-serif; color: rgba(255,255,255,.6); line-height: 1.45; margin: 0; }
+#panel .help b { color: rgba(255,255,255,.85); font-weight: normal; }
+#planets { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+#planets button { padding: 5px 6px; text-align: left; }
+#panel button, #panel select { padding: 6px 9px; border: 1px solid rgba(255,255,255,.22); border-radius: 6px; background: black; color: white; font: inherit; white-space: nowrap; cursor: pointer; }
+#panel button:hover, #panel select:hover { border-color: white; }
+#planets button { color: var(--ink); }
+#planets button.here { border-color: var(--ink); background: rgba(255,255,255,.12); }
+#planets button.next { border-style: dashed; border-color: var(--ink); }
+#upnext { color: rgba(255,255,255,.6); }
+#fps, #reachOut { color: rgba(255,255,255,.6); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#reachOut { min-width: 3.2em; }
+#panel label { display: flex; align-items: center; gap: 6px; }
+#reach { flex: 1; min-width: 0; accent-color: #ccc; }
+#about { position: fixed; inset: 0; margin: auto; width: min(520px, calc(100vw - 40px)); height: max-content; max-height: calc(100vh - 60px); overflow-y: auto; padding: 22px 26px; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; background: rgba(0,0,0,.92); color: white; font: 15px/1.55 Arial, sans-serif; }
+#about::backdrop { background: rgba(0,0,0,.5); }
+#about h3 { margin: 16px 0 6px; font-size: 15px; letter-spacing: .05em; color: white; }
+#about b { color: white; font-weight: normal; }
+#about h2 { margin: 0 0 8px; font-size: 20px; letter-spacing: .06em; }
+#about p { position: static; text-align: left; font: inherit; margin: 0 0 10px; color: rgba(255,255,255,.82); }
+#about button { margin-top: 6px; padding: 6px 14px; border: 1px solid rgba(255,255,255,.3); border-radius: 6px; background: black; color: white; font: inherit; cursor: pointer; }
+#volume { width: 80px; accent-color: #ccc; cursor: pointer; }
+.still, .still * { cursor: none !important; }
+.still #panel, .still #spot { opacity: 0; pointer-events: none; }
+#spot { position: fixed; right: 18px; top: 18px; width: 320px; transition: opacity .6s; }
+#spot iframe { display: block; width: 100%; height: 152px; border: 0; border-radius: 12px; }
+#panel { transition: opacity .6s; }
+p { position: fixed; inset: 40% 0 auto; text-align: center; color: white; font: 18px Arial, sans-serif; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="panel">
+<div class="top"><button id="full" type="button">Full screen</button><button id="aboutBtn" type="button">About</button><button id="speaker" type="button" title="Music on or off"></button></div>
+<details open><summary>Lands</summary><div class="body">
+<p class="help"><b>Left-click</b> a land: warp there by stargate<br><b>Right-click</b>: fly there the long way</p>
+<span id="planets"></span>
+<div class="row"><span id="upnext"></span></div>
+<div class="row"><button id="next" type="button">Next land</button><button id="pause" type="button">Pause</button></div>
+</div></details>
+<details><summary>Journey</summary><div class="body">
+<label>Stay in each land <select id="stay"><option value="90">1&frac12; minutes</option><option value="180" selected>3 minutes</option><option value="480">8 minutes</option><option value="0">For good</option></select></label>
+<label>Speed <select id="pace"><option value="0.65">Slow</option><option value="1">Medium</option><option value="1.4" selected>Fast</option><option value="2">Faster</option></select></label>
+<label>Distance <input id="reach" type="range" min="50" max="400" step="10" value="100"><span id="reachOut">100%</span></label>
+<div class="row"><span id="fps"></span></div>
+</div></details>
+<details><summary>Music</summary><div class="body">
+<div class="row"><select id="source" aria-label="Music from"><option value="classical">Classical</option><option value="synth">Synth</option><option value="spotify">Spotify</option></select><button id="music" type="button">Click for music</button><button id="tune" type="button">Next tune</button><input id="volume" type="range" min="0" max="100" value="70" aria-label="Volume"><button id="playlist" type="button" hidden>Playlist</button></div>
+<select id="track" aria-label="Track"></select>
+</div></details>
+</div>
+<dialog id="about">
+<h2>GEEKSCAPE</h2>
+<p>A very lazy game: you don't play it. Sit back and cruise over an endless wireframe world, always something to see and nothing much happening at the same time.</p>
+<p>The lands drift into one another as you go: meadows and autumn woods, snow, deserts, islands, a giant chessboard, the deep sea and more, with herds, monsters, ships in the sky and the odd surprise.</p>
+<p>Everything is drawn from lines in your browser, and the synth soundtrack was made in code too.</p>
+<h3>How to use it</h3>
+<p><b>Lands:</b> click a land to warp there at once through a stargate. Right-click it (or Shift-click) to fly there the long way, the ground changing as you go. The dashed one is where you're heading next; Next land goes there now.</p>
+<p><b>Journey:</b> how long to stay in each land, how fast to fly, and Distance, how far out trees, rocks and landmarks are drawn (turn it down if the frame rate drops).</p>
+<p><b>Music:</b> Synth is the game's own soundtrack. Pick a track from the list, or Next tune to skip on.</p>
+<p>The panel fades away when the mouse is still; move the mouse to bring it back. Click a section's heading to open it.</p>
+<p>Made by BugVictim. Work in progress.</p>
+<form method="dialog"><button>Close</button></form>
+</dialog>
+<div id="spot" hidden></div>
+<script src="models.js"></script>
+<script src="built.js"></script>
+<script src="wonders.js"></script>
+<script src="bones.js"></script>
+<script src="kaiju.js"></script>
+<script src="autumn.js"></script>
+<script src="sea.js"></script>
+<script src="deep.js"></script>
+<script src="circuit.js"></script>
+<script src="planes.js"></script>
+<script src="transy.js"></script>
+<script src="steam.js"></script><script src="mine.js"></script><script src="fire.js"></script><script src="crystal.js"></script>
+<script src="world.js"></script>
+<script src="draw.js"></script>
+<script src="route.js"></script>
+<script src="stage.js"></script>
+<script src="under.js"></script>
+<script src="board.js"></script>
+<script src="flying.js"></script>
+<script src="night.js"></script>
+<script src="steamland.js"></script><script src="mineland.js"></script><script src="fireland.js"></script><script src="crystalland.js"></script><script src="boneland.js"></script>
+<script src="flight.js"></script>
+<script>
+// The panel's sections open one at a time, and the About box.
+{ const panel = document.getElementById('panel'), all = [...document.querySelectorAll('#panel details')], order = all.filter(d => d.open);
+  const fit = keep => { for (const o of order.slice()) { if (panel.scrollHeight <= panel.clientHeight + 1) break; if (o !== keep && o.open) o.open = false; } };
+  for (const d of all) d.addEventListener('toggle', () => { const i = order.indexOf(d); if (i >= 0) order.splice(i, 1); if (d.open) { order.push(d); fit(d); } });
+  addEventListener('resize', () => fit(order[order.length - 1])); }
+// The track list: every track of the music chosen, by name; picking one plays it, and it follows along as the tracks change.
+const NAMES = { doppler: 'Doppler', eventHorizon: 'Event Horizon', bossFight: 'Boss Fight', tidalStrings: 'Tidal Strings', engineVoid: 'Engine of the Void', ironWaltz: 'Iron Waltz', ionDrift: 'Ion Drift', pixelMachine: 'Pixel Machine', octaveRun: 'Octave Run', sandWarp: 'Sand Warp',
+    satie: 'Satie: Gymnopédie No. 1', pachelbel: 'Pachelbel: Canon', morningmood: 'Grieg: Morning Mood', mozart: 'Mozart: Piano Concerto 21, Andante', aquarium: 'Saint-Saëns: Aquarium', alhambra: 'Tárrega: Recuerdos de la Alhambra', sarabande: 'Handel: Sarabande', waltzflowers: 'Tchaikovsky: Waltz of the Flowers' };
+const trackList = document.getElementById('track'); let listed = '';
+function fillTracks() { const set = music.from === 'synth' ? SYNTH : TUNES; trackList.hidden = music.from === 'spotify'; if (listed !== music.from) { listed = music.from; trackList.innerHTML = set.map(t => `<option value="${t}">${NAMES[t] || t}</option>`).join(''); } if (set.includes(music.now)) trackList.value = music.now; }
+trackList.onchange = e => { e.stopPropagation(); const t = trackList.value; clearTimeout(music.gap); music.list = [t, ...music.list.filter(x => x !== t)]; const was = music.on; music.on = true; nextTune(was && music.started); label(); };
+const nextTuneWas = nextTune; nextTune = fade => { nextTuneWas(fade); fillTracks(); }; const sourceWas = source; source = from => { sourceWas(from); fillTracks(); }; fillTracks(); setInterval(fillTracks, 1000);
+document.getElementById('aboutBtn').onclick = e => { e.stopPropagation(); document.getElementById('about').showModal(); };
+</script>
+</body>
+</html>
