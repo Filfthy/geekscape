@@ -105,8 +105,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fishFarm wing';
-    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm boats wing';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fishFarm skerryLight wing';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight boats wing';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -192,6 +192,14 @@
             for (const side of [-1.1, 1.1]) { let prev = at(0, side); for (let i = 1; i <= 30; i++) { const q = at(i / 30, side); loose.line(prev, q, INK.w, k * .8, 1.2); prev = q; } }
             const t = (flight.time / 50) % 1, u = .5 - .5 * Math.cos(t * TAU), pos = [u * .9 + .05, (1 - u) * .9 + .05];      // there and back, slowing at the stations
             p.items.slice(2).forEach((g, i) => { const P = at(pos[i], i ? 1.1 : -1.1); Object.assign(g, { x: P[0], y: P[1], z: P[2] }); }); } };
+    // A skerry light out in the fjord: the little red lighthouse on its rock, its two beams sweeping round over the water.
+    QUIET.skerryLight = { off: [22, 36], r: 12, tall: 15, sight: 800, wet: true, again: 180,
+        make(p) { const W = flight.world, w = W.water(p.x, p.z), S = 1.3; if (nearIce(W, p)) return false;
+            if (![0, 1, 2, 3, 4, 5, 6, 7].every(k => { const a = k / 8 * TAU; return W.height(p.x + Math.cos(a) * 11 * S, p.z + Math.sin(a) * 11 * S) < w - 1.5; }) || W.height(p.x, p.z) > w - 2.5 || fromWay(p.x, p.z) < 12 * S + 6) return false;
+            p.items = [{ m: 'skerryLight', x: p.x, z: p.z, y: w - .3, s: S, yaw: p.h + Math.PI + (rand() - .5), ink: [.72, .76, .85] }]; p.top = w - .3 + 9.9 * S; p.turn = rand() * TAU; },
+        tick(p, k) { const g0 = flight.time * .6 + p.turn, y = p.top;
+            for (const turn of [0, Math.PI]) for (let n = -2; n <= 2; n++) { const g = g0 + turn + n * .025, c = Math.cos(g), sn = Math.sin(g);
+                for (let i = 0; i < 6; i++) loose.line([p.x + c * (1.4 + i * 13), y - i * .5, p.z + sn * (1.4 + i * 13)], [p.x + c * (1.4 + i * 13 + 13), y - (i + 1) * .5, p.z + sn * (1.4 + i * 13 + 13)], [1, .95, .6], k * .85 * Math.pow(1 - i / 6, 1.2) * (1 - Math.abs(n) * .2), 1.5); } } };
     QUIET.goats = { off: [18, 30], r: 3, tall: 2, sight: 900, wet: true, blind: true, again: 120,
         make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, { top, prof } = across(W, p.x, p.z, dx, dz); p.items = []; if (nearIce(W, p) || top === null) return false;
             const lip = P => { for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; if (q[1] > SEA + 40 && q[1] - W.height(q[0] - dx * 6, q[2] - dz * 6) > 14) return q; } return null; };

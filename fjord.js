@@ -147,6 +147,14 @@
     make('gondola', M => { M.box(0, -4.2, 0, 3, 2.6, 4, 0); M.box(0, -1.6, 0, 3.2, .25, 4.2, 2);
         for (const x of [-1.51, 1.51]) for (let k = 0; k < 2; k++) pane(M, x, -3.4, -.9 + k * 1.8, 1.3, 1.3, 'x', 4); for (const z of [-2.01, 2.01]) pane(M, 0, -3.4, z, 2, 1.3, 'z', 4);
         M.line([[0, -1.35, 0], [0, 0, 0]], 1); M.line([[-.6, 0, 0], [.6, 0, 0]], 1); });
+    // A skerry light: a little red iron tower with a white band on its rock, the lantern on top, and the keeper's white cottage beside it.
+    make('skerryLight', M => { const r = stream(57), rock = (w, y) => M.ring(0, y, 0, w, 9).map(([x, v, z]) => [x * (.85 + r() * .3), v, z * (.85 + r() * .3)]);
+      M.loft([rock(9, -3), rock(8, .6), rock(6, 1.6), rock(3, 2.1)], 0);
+      M.loft([[2, 1.3], [5, 1.15], [8.5, 1]].map(([y, w]) => M.ring(0, y, 0, w, 8)), 2); M.line(M.ring(0, 4.6, 0, 1.17, 8), 1, true); M.line(M.ring(0, 5.6, 0, 1.13, 8), 1, true);      // the red tower, its white band
+      M.loft([M.ring(0, 8.5, 0, 1.6, 10), M.ring(0, 8.75, 0, 1.6, 10)], 0); M.line(M.ring(0, 9.5, 0, 1.6, 10), 0, true); for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; M.line([[Math.cos(a) * 1.6, 8.75, Math.sin(a) * 1.6], [Math.cos(a) * 1.6, 9.5, Math.sin(a) * 1.6]], 0); }      // the gallery and its rail
+      M.loft([M.ring(0, 8.75, 0, .75, 8), M.ring(0, 10.2, 0, .75, 8)], 4); M.loft([M.ring(0, 10.2, 0, 1, 8), M.ring(0, 10.8, 0, .5, 8), M.ring(0, 11.1, 0, .04, 8)], 2);      // the lantern, the red cap
+      M.box(4.2, 1.6, 1.2, 3.4, 2.2, 3, 1); gable(M, 3.4, 3, 3.8, 1.3, .25, 2, 4.2, 1.2); pane(M, 4.2, 2.3, -.31, .8, .8, 'z', 4); pane(M, 2.49, 2.3, 1.2, .8, .8, 'x', 4);
+    });
     // ---------- High on the cliffs ----------
     // A tiny figure standing on the edge, arms up: someone has climbed all that way.
     const figure = (M, x, y, z, ink, up) => { M.line([[x, y, z], [x - .25, y + .9, z], [x, y + 1.7, z], [x + .25, y + .9, z], [x, y, z]], ink); M.line([[x - .55, y + (up ? 2.3 : 1), z], [x, y + 1.55, z], [x + .55, y + (up ? 2.3 : 1), z]], ink); M.line(Array.from({ length: 7 }, (_, k) => { const a = k / 6 * TAU; return [x + Math.cos(a) * .22, y + 2 + Math.sin(a) * .22, z]; }), ink); };
