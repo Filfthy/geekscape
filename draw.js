@@ -74,8 +74,9 @@ const draw = (() => {
         uniform vec3 uLand;         // the colour of all the land just now
         uniform vec4 uSlip, uTear; uniform float uSlipBy;      // a strip of ground slipped sideways, and a square torn out, in The Board
         bool torn(vec3 p) { return abs(p.x - uTear.x) < uTear.z && abs(p.z - uTear.y) < uTear.w; }
-        const int GRID = ${GRID}; uniform int uSpan;
+        const int GRID = ${GRID}; uniform int uSpan; uniform float uRoof;
         ivec2 wrap(ivec2 g) { return g & (GRID - 1); }
+        bool open(ivec2 g) { return uRoof > 0.5 && texelFetch(uHeights, wrap(g), 0).r > 9000.0; }      // no cave roof here
         vec4 paintAt(ivec2 g) { vec4 c = texelFetch(uColours, wrap(g), 0); return c.a > 0.1 && c.a < 0.4 ? vec4(mix(uLand, vec3(1.0, 0.7, 0.1), c.r), 0.0) : c; }
         vec3 spot(ivec2 g) {
             vec3 p = vec3(float(g.x - uBase.x) * uCell, texelFetch(uHeights, wrap(g), 0).r, float(g.y - uBase.y) * uCell); vec2 o = vec2(g) * uCell;
@@ -88,6 +89,7 @@ const draw = (() => {
         void main() {
             int q = gl_VertexID / 6, c = gl_VertexID % 6;
             ivec2 g = uCorner + ivec2(q % uSpan, q / uSpan) + (c == 0 ? ivec2(0, 0) : c == 1 || c == 4 ? ivec2(0, 1) : c == 2 || c == 3 ? ivec2(1, 0) : ivec2(1, 1));
+            ivec2 g0 = uCorner + ivec2(q % uSpan, q / uSpan); if (open(g0) || open(g0 + ivec2(1, 0)) || open(g0 + ivec2(0, 1)) || open(g0 + ivec2(1, 1))) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
             vec3 p = spot(g);
             gl_Position = seen(p);
         }`, BLACK);
@@ -112,7 +114,7 @@ const draw = (() => {
                 if (s * t < 0.0) keep = max(keep, smoothstep(0.0, 0.012, min(abs(s), abs(t))));
             }
             keep *= mix(1.0, 0.55, smoothstep(80.0, 600.0, d)) * (1.0 - smoothstep(uSettle.x * 0.96, uSettle.y, across)) * uGround;
-            if (torn(a) && torn(b)) keep = 0.0;
+            if (torn(a) && torn(b) || open(g) || open(h)) keep = 0.0;
             bool slipped = abs(a.z - uSlip.y) < uSlip.w && abs(a.x - uSlip.x) < uSlip.z + 12.0 && abs(b.z - uSlip.y) < uSlip.w;      // the strip that slipped flares up
             if (slipped) keep = max(keep, 0.85);
             if (keep < 0.012) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
@@ -313,22 +315,22 @@ const draw = (() => {
 
     // One layer of ground: a square of heights that rolls along under the camera.
     class Ground {
-        constructor(cell) { this.cell = cell; this.span = SPAN; this.heights = texture(gl.R32F, GRID, GRID); this.colours = texture(gl.RGBA8, GRID, GRID); this.at = null; }
+        constructor(cell, roof) { this.cell = cell; this.roof = !!roof; this.span = SPAN; this.heights = texture(gl.R32F, GRID, GRID); this.colours = texture(gl.RGBA8, GRID, GRID); this.at = null; }
         forget() { this.at = null; }
         follow(world, x, z) {
             // Only as much ground is worked out as the Distance slider draws, plus a margin, so a full rebuild stays quick.
             const N = this.size = Math.min(GRID, this.span + 24), gx = Math.round(x / this.cell) - N / 2, gz = Math.round(z / this.cell) - N / 2;
-            if (!this.at || this.at[2] !== N || Math.abs(gx - this.at[0]) >= N || Math.abs(gz - this.at[1]) >= N) { this.load(world, gx, gz, N, N); this.at = [gx, gz, N]; if (world.dirty) world.dirty.length = 0; return; }
+            if (!this.at || this.at[2] !== N || Math.abs(gx - this.at[0]) >= N || Math.abs(gz - this.at[1]) >= N) { this.load(world, gx, gz, N, N); this.at = [gx, gz, N]; if (world.dirty && !this.roof) world.dirty.length = 0; return; }
             const [ox, oz] = this.at;
             if (gx > ox) this.load(world, ox + N, gz, gx - ox, N); else if (gx < ox) this.load(world, gx, gz, ox - gx, N);
             if (gz > oz) this.load(world, gx, oz + N, N, gz - oz); else if (gz < oz) this.load(world, gx, gz, N, oz - gz);
             this.at = [gx, gz, N];
             // Ground levelled since it was drawn (for an avenue or a tunnel) is drawn again, just the squares that changed.
-            if (world.dirty?.length) { const c = this.cell; for (const [x0, z0, x1, z1] of world.dirty) { const a = Math.max(gx, Math.floor(x0 / c) - 1), b = Math.max(gz, Math.floor(z0 / c) - 1), A = Math.min(gx + N - 1, Math.ceil(x1 / c) + 1), B = Math.min(gz + N - 1, Math.ceil(z1 / c) + 1); if (A >= a && B >= b) this.load(world, a, b, A - a + 1, B - b + 1); } world.dirty.length = 0; }
+            if (!this.roof && world.dirty?.length) { const c = this.cell; for (const [x0, z0, x1, z1] of world.dirty) { const a = Math.max(gx, Math.floor(x0 / c) - 1), b = Math.max(gz, Math.floor(z0 / c) - 1), A = Math.min(gx + N - 1, Math.ceil(x1 / c) + 1), B = Math.min(gz + N - 1, Math.ceil(z1 / c) + 1); if (A >= a && B >= b) this.load(world, a, b, A - a + 1, B - b + 1); } world.dirty.length = 0; }
         }
         load(world, gx, gz, w, h) {
             const H = new Float32Array(w * h), K = new Uint8Array(w * h * 4), c = [0, 0, 0, 0];
-            for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i++) { const x = (gx + k) * this.cell, z = (gz + j) * this.cell; H[i] = world.paint(x, z, world.height(x, z), c, this.cell); for (let q = 0; q < 4; q++) K[i * 4 + q] = clamp(c[q], 0, 1) * 255; }
+            for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i++) { const x = (gx + k) * this.cell, z = (gz + j) * this.cell; H[i] = this.roof ? world.ceiling(x, z, c) : world.paint(x, z, world.height(x, z), c, this.cell); for (let q = 0; q < 4; q++) K[i * 4 + q] = clamp(c[q], 0, 1) * 255; }
             // It wraps round in the texture, so it may need up to four pieces.
             for (const [x0, pw, sx] of pieces(gx, w)) for (const [z0, ph, sz] of pieces(gz, h)) {
                 gl.pixelStorei(gl.UNPACK_ROW_LENGTH, w); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, sx); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, sz);
@@ -339,7 +341,7 @@ const draw = (() => {
         }
         set(at) {
             gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heights); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.colours);
-            gl.uniform1i(at.uHeights, 0); gl.uniform1i(at.uColours, 1); gl.uniform1f(at.uCell, this.cell); gl.uniform2i(at.uBase, base[0] / this.cell, base[1] / this.cell); gl.uniform2i(at.uCorner, this.at[0] + (this.at[2] - this.span) / 2, this.at[1] + (this.at[2] - this.span) / 2); gl.uniform1i(at.uSpan, this.span); gl.bindVertexArray(bare);
+            gl.uniform1i(at.uHeights, 0); gl.uniform1i(at.uColours, 1); gl.uniform1f(at.uCell, this.cell); gl.uniform2i(at.uBase, base[0] / this.cell, base[1] / this.cell); gl.uniform2i(at.uCorner, this.at[0] + (this.at[2] - this.span) / 2, this.at[1] + (this.at[2] - this.span) / 2); gl.uniform1i(at.uSpan, this.span); if (at.uRoof) gl.uniform1f(at.uRoof, this.roof ? 1 : 0); gl.bindVertexArray(bare);
         }
     }
     function pieces(from, n) { const out = []; let done = 0; while (done < n) { const at = (from + done) & (GRID - 1), len = Math.min(n - done, GRID - at); out.push([at, len, done]); done += len; } return out; }
@@ -371,11 +373,13 @@ const draw = (() => {
         // Black faces first: they hide the sky and everything behind.
         gl.disable(gl.BLEND); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); let at;
         if (showGround) { at = use(groundFaces); s.near.set(at); gl.drawArrays(gl.TRIANGLES, 0, s.near.span * s.near.span * 6); }
+        if (showGround && s.roof) { at = use(groundFaces); s.roof.set(at); gl.drawArrays(gl.TRIANGLES, 0, s.roof.span * s.roof.span * 6); }
         const sheet = showGround && s.sheet.n; if (sheet) { at = use(sheetFaces); s.sheet.paint(at, 6); }
         const models = p => { const a = use(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pointTexture); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, linkTexture); gl.uniform1i(a.uPoints, 0); gl.uniform1i(a.uLinks, 1); return a; };
         at = models(modelFaces); for (const g of s.groups) { gl.uniform3fv(at.uFade, g.fade); gl.uniform1f(at.uKeep, g.keep ? 1 : 0); g.group.paint(at, true); }
         gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.BLEND); gl.depthMask(false);
         if (showGround) { at = use(groundLines); s.near.set(at); gl.uniform3fv(at.uLand, s.land); gl.drawArrays(gl.TRIANGLES, 0, s.near.span * s.near.span * 18); }
+        if (showGround && s.roof) { at = use(groundLines); s.roof.set(at); gl.uniform3fv(at.uLand, s.land); gl.drawArrays(gl.TRIANGLES, 0, s.roof.span * s.roof.span * 18); }
         if (sheet) { at = use(sheetLines); s.sheet.paint(at, 18, s.below); }
         at = models(modelLines); for (const g of s.groups) { gl.uniform3fv(at.uFade, g.fade); gl.uniform1f(at.uKeep, g.keep ? 1 : 0); gl.uniform1f(at.uLit, g.lit ?? 1); g.group.paint(at, false); }
         s.loose.paint(false); if (s.weather) dot(flakes, false, s.weather);

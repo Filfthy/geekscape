@@ -36,7 +36,8 @@ function startWay(x, z, h) {
     way.points = [[x, z, h]]; way.first = 0; way.heading = h; way.bend = 0; way.at = 0; way.last = 'city'; way.items = []; way.places = []; way.next = 150 + Math.floor(rand() * 350); way.in = null; layWay(); }
 function layWay() {
     const f = flight;
-    while ((way.first + way.points.length) * STEP < way.at + AHEAD) {
+    const reach = Math.max(AHEAD, (near.span + 24) * CELL * .72 + 300);      // always laid beyond the far corner of the ground, so a cave roof is cut along it
+    while ((way.first + way.points.length) * STEP < way.at + reach) {
         const n = way.first + way.points.length, [x, z] = way.points[way.points.length - 1];
         let want = noise(n * STEP / 190, 3.3, f.world.seed) * .0045 + noise(n * STEP / 600, 7.7, f.world.seed) * .002;
         // Keep to the lower ground, so the hills rise on either side.
@@ -131,6 +132,8 @@ function gather(pi, pj) { // everything within sight, but nothing standing on th
     const W = flight.world, x0 = (pi + .5) * PATCH, z0 = (pj + .5) * PATCH;
     for (const q of way.items) {
         if (Math.abs(q.x - x0) > 540 || Math.abs(q.z - z0) > 540) continue;
+        if (window.CAVE_MODELS && W.caved(q.x, q.z) >= .02 && (!CAVE_MODELS.has(q.m) || !caveTint(W, q))) { q.dry = false; continue; }      // nothing from outside comes in under the roof
+        if (q.y === undefined && /^stalactite/.test(q.m)) { q.y = W.ceiling(q.x, q.z) + .4; q.dry = q.y < 9000; }
         if (q.y === undefined && FOOTED.test(q.m)) { q.y = footY(W, q.m, q.x, q.z, q.s, q.yaw); q.dry = footDry(W, q.m, q.x, q.z, q.s, q.yaw); }
         if (q.y === undefined) { const g = Math.min(...[[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].map(([a, b]) => W.height(q.x + a, q.z + b))); q.dry = g > W.water(q.x, q.z) - (/gnarl|stack/.test(q.m) ? 20 : /serac|crystal/.test(q.m) ? 2 : -.2); if (q.sea) { q.dry = true; q.y = /^(karst|cave|seaArch|iceberg|iceArch|floe)/.test(q.m) ? W.water(q.x, q.z) + (/^floe/.test(q.m) ? .05 : 0) : g - MODELS[q.m].low * q.s - .3; } else if (/gnarl|stack/.test(q.m)) q.y = Math.max(g, W.water(q.x, q.z) - 1) - .4; else q.y = g - MODELS[q.m].low * q.s - .1; }
         if (q.dry && W.depth(q.x, q.z) > .05 && (q.deep ? q.y + MODELS[q.m].high * q.s > SEA - 2 : q.y < SEA + .3)) q.dry = false;
@@ -215,13 +218,14 @@ const GIANTS = {
 // Now and then, instead of the land's own giant, one of the wanderers: never the same one twice running, and the ape and the lizard keep out of the sea.
 function roamer(K) { const f = flight; if (rand() > .32) return null; const l = ['bigApe', 'megaLizard', 'cthulhu', 'skyInvader'].filter(k => k !== f.lastRoam && !(GIANTS[k].dry && K.sea)); return f.lastRoam = l[Math.floor(rand() * l.length)]; }
 function callGiant(want) {
-    const f = flight, W = f.world; for (const d of [0, 400, 1000]) { const [x, z] = onWay(way.at + d); if (W.depth(x, z) > 0) return false; }      // nothing great comes by where the sea is near
+    const f = flight, W = f.world; for (const d of [0, 400, 1000]) { const [x, z] = onWay(way.at + d); if (W.depth(x, z) > 0 || W.caved(x, z) > 0) return false; }      // nothing great comes by where the sea is near, nor under a roof
     for (let tries = 0; tries < 8; tries++) {
         const [qx, qz] = onWay(way.at + 400), [a, b, t] = W.country(qx, qz), K = t < .5 ? a : b, list = (K.giant || []).filter(k => !GIANTS[k].escort), kind = want === 'dragon' && K.bat ? (K.bat === true ? 'bigbat' : K.bat) : want === 'dragon' && rand() < ((K.giant || []).includes('lung') ? .7 : .25) ? 'lung' : want || roamer(K) || (list.includes(f.giantTurn) ? f.giantTurn : f.giantTurn = list[Math.floor(rand() * list.length)]), G = GIANTS[kind]; if (!G) return false;
         if (G.escort) { let shut = 0; for (let d = 60; d <= 420; d += 45) { const [x, z] = onWay(way.at + d); if (roof(x, z, 24) > W.surface(x, z) + 30) shut++; } if (shut > 2) return false; }      // a dragon waits for open country, or we would never see it over the treetops
         const s = way.at + (G.start || 130 + f.speed * G.lead + tries * 12), [px, pz, h] = onWay(s), side = rand() < .5 ? -1 : 1, off = side * mix(G.off[0], G.off[1], rand()), [ax, az] = ahead(h), x = px - az * off, z = pz + ax * off; if (G.escort ? within(way.at + 60, way.at + 720) : within(s - (G.start ? 420 : 110), s + (G.start ? 0 : 110))) return false;
         const L = W.landmark(Math.floor(x / LAND_CELL), Math.floor(z / LAND_CELL)); if (L && Math.hypot(x - L.x, z - L.z) < L.flat + 110) return false;
         if (G.wet && K.sea) { const R = { whale: 52, turtleIsle: 74, kraken: 56 }[kind] || 50; let shut = false; for (let i = 0; i < 14 && !shut; i++) shut = W.height(x + Math.cos(i / 14 * TAU) * R, z + Math.sin(i / 14 * TAU) * R) > W.water(x, z) - 1; for (let a = Math.floor((x - R) / PATCH); a <= Math.floor((x + R) / PATCH) && !shut; a++) for (let b = Math.floor((z - R) / PATCH); b <= Math.floor((z + R) / PATCH) && !shut; b++) shut = W.patch(a, b).some(q => q.m.startsWith('karst') && Math.hypot(q.x - x, q.z - z) < R + 6); if (shut) continue; }      // out at sea, clear water all round
+        if (G.wet) { const [c1, c2, ct] = W.country(x, z), C = ct < .5 ? c1 : c2; if (C.wet === 'o' && !(C.giant || []).includes(kind)) continue; }      // no whale swims in lava
         if (G.wet) { let wet = 0; for (const [u, v] of [[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16], [28, 0], [-28, 0]].concat(G.long ? [-1, -.5, .5, 1].map(k => [ax * k * G.long, az * k * G.long]) : [])) wet += W.height(x + u, z + v) < W.water(x + u, z + v) - .4 ? 1 : 0; if (wet < (G.long ? 10 : 6)) continue; }
         if (G.start && !G.escort && !G.high) { const top = W.surface(x, z) + 24; if ([380, 220, 120].some(on => { const [ex, ez] = onWay(s - on), ey = W.surface(ex, ez) + 6; for (let u = .1; u < .95; u += .08) if (W.surface(mix(ex, x, u), mix(ez, z, u)) > mix(ey, top, u)) return true; })) continue; }      // clear of the hills
         if (G.leap || G.wet) { // only where nothing stands in the way of seeing it
@@ -375,6 +379,7 @@ function flock(K) {
     const f = flight; if (K.birds === "none" || K.birds === "geese" && rand() < .6) return; const [ax, az] = ahead(f.heading), q = rand(), side = rand() < .5 ? -1 : 1, vulture = K.birds === 'vulture', ptero = K.birds === 'ptero' || vulture, bat = K.birds === 'bats', n = ptero ? 1 + Math.floor(rand() * 4) : bat ? 7 + Math.floor(rand() * 14) : q < .3 ? 2 + Math.floor(rand() * 4) : q < .85 ? 6 + Math.floor(rand() * 10) : 20 + Math.floor(rand() * 18), size = vulture ? 2.1 : ptero ? 3.4 : .85 + rand() * .5, birds = [];
     for (let i = 0; i < n; i++) { const row = Math.ceil(i / 2) * (i % 2 ? 1 : -1); birds.push(n > 18 || bat ? { a: (rand() - .5) * 34, b: (rand() - .5) * 26, c: (rand() - .5) * 8, beat: rand() * TAU } : { a: row * 2.4 * size + rand(), b: -Math.abs(row) * 2 * size + rand(), c: rand(), beat: rand() * TAU }); }
     const low = rand() < .5, cross = rand() < .45, off = side * (cross ? 60 + rand() * 40 : 22 + rand() * 60), up = low ? 5 + rand() * 7 : 14 + rand() * 18;
+    if (bat && f.world.caved && f.world.caved(f.x, f.z) > .3) { f.flocks.push({ cave: true, along: way.at + 230, side: (rand() - .5) * 12, lift: rand(), x: f.x, z: f.z, y: f.y, size, speed: 11 + rand() * 6, ink: INK.v, bat, heading: f.heading, birds, life: 0 }); return; }      // in a cave they pour down the passage towards us
     f.flocks.push({ x: f.x + ax * 200 - az * off, z: f.z + az * 200 + ax * off, y: f.y + up, size, speed: ptero ? 13 : bat ? 8 : 9 + rand() * 4, ink: vulture ? [.95, .42, .3] : ptero ? INK.o : bat ? INK.v : INK.w, bat, heading: f.heading - side * (cross ? 1.2 + rand() * .9 : rand() * .8 + (rand() < .4 ? Math.PI - .4 : 0)), birds, life: 0 });
 }
 // A bat: each one flits about its place in the swarm, wings beating fast, scalloped at the trailing edge.
@@ -387,7 +392,9 @@ function bat(k, b, ax, az, light) {
 function moveFlocks(dt) {
     const f = flight;
     for (const k of f.flocks) {
-        k.life += dt; k.heading += noise(f.time / 9, k.y, 8) * .12 * dt; const [ax, az] = ahead(k.heading); k.x += ax * k.speed * dt; k.z += az * k.speed * dt; const z0 = k.size; k.y = Math.max(k.y, f.world.top(k.x + ax * 12, k.z + az * 12) + 5 * z0, Math.hypot(k.x - f.x, k.z - f.z) < 22 ? f.y + 5 : -1e9);
+        if (k.cave) { k.life += dt; k.along -= k.speed * dt; const [px, pz, ph] = onWay(k.along), [bx, bz] = ahead(ph), ox = px - bz * k.side, oz = pz + bx * k.side, fl = f.world.height(ox, oz), top = Math.min(f.world.drawnRoof(ox, oz), fl + 60); k.heading = ph + Math.PI; k.x = ox; k.z = oz; k.y = mix(k.y, fl + (top - fl) * (.35 + .35 * k.lift) + Math.sin(f.time * .7 + k.lift * 9) * 1.5, Math.min(1, dt * 2)); }
+        else { k.life += dt; k.heading += noise(f.time / 9, k.y, 8) * .12 * dt; }
+        const [ax, az] = ahead(k.heading); if (!k.cave) { k.x += ax * k.speed * dt; k.z += az * k.speed * dt; } const z0 = k.size; if (!k.cave) k.y = Math.max(k.y, f.world.top(k.x + ax * 12, k.z + az * 12) + 5 * z0, Math.hypot(k.x - f.x, k.z - f.z) < 22 ? f.y + 5 : -1e9);
         const light = smooth(0, 4, k.life) * smooth(300, 180, Math.hypot(k.x - f.x, k.z - f.z)) * .85 * (f.phase === 'lift' ? 1 - smooth(1.5, 3, f.since) : 1);
         if (k.bat) { for (const b of k.birds) bat(k, b, ax, az, light); continue; }
         for (const b of k.birds) {

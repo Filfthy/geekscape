@@ -4,7 +4,7 @@
 (() => {
     const put = (L, m, a, d, s, yaw, ink) => ({ m, x: L.x + Math.cos(a) * d, z: L.z + Math.sin(a) * d, y: L.y - .25, yaw, s, ink });
     const STONE_V = [.8, .6, 1], live = q => { if (q) q.step = -(rand() + .01); return q; };
-    TITANS.crystal = ['crystalSpire', 3.4, 125, 150];
+    TITANS.crystal = ['crystalSpire', 3.4, 125, 195];
     Object.assign(LANDMARK, { geode: [1, 75, 92, 'w'], crystalHenge: [1, 52, 72, 'c'], crystalVillage: [1, 115, 135, 'c'] });
     Object.assign(VILLAGES, {
         geode: (L, r) => { const a = L.yaw, s = 2 + r() * .4; return [live(put(L, 'geodeSlice', 0, 0, s, a + (r() - .5) * .4, STONE_V)), live(put(L, 'geodeSlice', a + Math.PI / 2 * (r() < .5 ? 1 : -1), 30 * s, s * .55, a + .9, STONE_V))]; },
