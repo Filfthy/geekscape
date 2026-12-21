@@ -146,9 +146,9 @@
     // High on the cliff top, something standing out over the drop: a square pulpit of rock, or a thin tongue jutting straight out, with someone standing on it.
     QUIET.cliffTop = { off: [20, 30], r: 3, tall: 2, sight: 1300, wet: true, blind: true, again: 240,
         make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, { top, prof } = across(W, p.x, p.z, dx, dz); p.items = []; if (nearIce(W, p)) return false;
-            if (top === null || prof.length < 4) { p.dead = true; return; } let T = null; for (let i = prof.length - 1; i >= 0 && !T; i--) { const q = prof[i]; if (q[1] > SEA + 60 && q[1] - W.height(q[0] - dx * 8, q[2] - dz * 8) > 22) T = q; }      // the highest point with a sheer drop just in front of it
-            if (!T) { p.dead = true; return; } const m = rand() < .5 ? 'rockPulpit' : 'rockTongue', back = m === 'rockPulpit' ? -7 : 0;      // the pulpit stands out proud of the face
-            p.items = [{ m, x: T[0] + dx * back, y: T[1] + (m === 'rockPulpit' ? 1.2 : .6), z: T[2] + dz * back, s: m === 'rockPulpit' ? 1.8 : 1.5, yaw: Math.atan2(-dx, dz), ink: ROCK, step: 0 }]; } };
+            if (top === null || prof.length < 4) return false; let T = null; for (let i = prof.length - 1; i >= 0 && !T; i--) { const q = prof[i]; if (q[1] > SEA + 60 && q[1] - W.height(q[0] - dx * 8, q[2] - dz * 8) > 22) T = q; }      // the highest point with a sheer drop just in front of it
+            if (!T) return false; const q = rand(), m = q < .37 ? 'rockPulpit' : q < .72 ? 'rockTongue' : 'wedgedBoulder', back = m === 'rockTongue' ? 0 : -7;      // the pulpit stands out proud of the face
+            p.items = [{ m, x: T[0] + dx * back, y: T[1] + (m === 'rockTongue' ? .6 : 1.2), z: T[2] + dz * back, s: m === 'rockTongue' ? 1.5 : 1.8, yaw: Math.atan2(-dx, dz), ink: ROCK, step: 0 }]; } };
     // Mountain goats on the very edge of the cliff top, small against the sky, grazing.
     QUIET.goats = { off: [18, 30], r: 3, tall: 2, sight: 900, wet: true, blind: true, again: 120,
         make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, { top, prof } = across(W, p.x, p.z, dx, dz); p.items = []; if (nearIce(W, p) || top === null) return false;

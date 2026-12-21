@@ -125,6 +125,14 @@
         for (let i = 0; i < 6; i++) { const x = -5 + r() * 10, y0 = -4 - r() * 26; M.line([[x, y0, -5.3], [x + (r() - .5) * 1.5, y0 - 3 - r() * 4, -5.3], [x + (r() - .5) * 2, y0 - 8 - r() * 4, -5.2]], 0); }      // cracks down the face
         M.line([[-6.2, .32, -5], [6.1, .32, -4.8]], 1); figure(M, .8, .3, -3.6, 2, true);
     });
+    // A boulder wedged in a crack at the cliff top, hanging over the drop, with someone standing on it.
+    make('wedgedBoulder', M => { const r = stream(7450);
+        for (const s of [-1, 1]) { const ring = (y, j) => { const a = s * (1.55 + (y + 34) / 34 * .25 + j * .3), b = s * (6.5 + j); return [[a, y, -4.2 + j * .3], [(a + b) / 2, y, -4.6 + j * .4 + r() * .4], [b, y, -4 + j * .2], [b, y, 8], [a, y, 8]]; };
+            M.loft([ring(-34, 1.6), ring(-20, .9), ring(-8, .3), ring(.3, 0)], 0, { caps: [false, true] });
+            for (let i = 0; i < 3; i++) { const x = s * (3 + r() * 3), y0 = -5 - r() * 22; M.line([[x, y0, -4.5], [x + (r() - .5) * 1.4, y0 - 4 - r() * 4, -4.4]], 0); } }      // cracks down each face
+        const R = 2, cy = -2.3, cz = -2.8, lat = [-.8, -.4, 0, .4, .8].map(t => t * Math.PI / 2);
+        M.loft(lat.map(f => Array.from({ length: 9 }, (_, k) => { const a = k / 9 * TAU; return [Math.cos(a) * Math.cos(f) * R * (1 + .08 * Math.sin(3 * a)), cy + Math.sin(f) * R, cz + Math.sin(a) * Math.cos(f) * R]; })), 0, { caps: [true, true] });      // the boulder, a little lumpy
+        figure(M, 0, cy + R * .95, cz, 2, true); });
     // A tongue of rock jutting straight out from the cliff top over the drop, thin and level, tipped up a little at the end.
     make('rockTongue', M => {
         const sec = (z, w, t, y) => [[-w, y, z], [-w * .8, y + t * .5, z], [0, y + t * .62, z], [w * .8, y + t * .5, z], [w, y, z], [w * .7, y - t * .5, z], [0, y - t * .6, z], [-w * .7, y - t * .5, z]];
