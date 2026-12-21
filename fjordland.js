@@ -105,8 +105,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fishFarm skerryLight wing';
-    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight boats wing';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fishFarm skerryLight calving wing';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving boats wing';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -138,10 +138,25 @@
     FRAME.push((dt, light) => { const f = flight; for (const G of glaciers) { if (G.W !== f.world) continue; const d = Math.hypot(G.x - f.x, G.z - f.z); if (d > 1300) continue; const k = light * smooth(1300, 900, d);
         for (let i = 0; i < 7; i++) { let last = null; for (let j = 0; j <= 14; j++) { const across = (j / 14 * 2 - 1) * G.w * .8, along = G.cw + 22 + i * 34 - 16 * (1 - (across / G.w) ** 2), x = G.x + G.ox * along + G.tx * across, z = G.z + G.oz * along + G.tz * across, q = [x, f.world.height(x, z) + 1.2, z]; if (last) loose.line(last, q, INK.w, k * (1 - i / 9), 1.6); last = q; } } } });
     // Ice calved from the glacier front, floating in the fjord before it.
+    // A glacier calving: every so often a chunk breaks from the ice cliff, topples into the fjord with a splash and spray, bobs a while and melts away.
+    QUIET.calving = { off: [10, 24], r: 4, tall: 4, sight: 900, wet: true, blind: true, again: 200,
+        make(p) { const W = flight.world, G = glaciers.find(G => G.W === W && Math.hypot(G.x - p.x, G.z - p.z) < 240); p.items = []; if (!G) return false;
+            Object.assign(p, { G, next: 1.5 + rand() * 3, splash: [], x: G.x, z: G.z, to: Math.max(p.s, G.n * STEP + 70) });      // kept until the glacier is passed, not just the spot it was found from
+            p.items = [0, 1, 2].map(() => ({ m: 'iceberg' + Math.floor(rand() * 6), x: G.x, z: G.z, y: -999, s: 1, yaw: 0, ink: ICE, step: 0, tip: 0, st: 'wait' })); },
+        tick(p, k, dt) { const G = p.G, at = (a, c) => [G.x + G.ox * a + G.tx * c, G.z + G.oz * a + G.tz * c]; p.next -= dt;
+            if (p.next < 0) { const c = p.items.find(q => q.st === 'wait'); if (c) { const across = (rand() - .5) * G.w * 1.3; Object.assign(c, { st: 'fall', t: 0, across, along: G.cw + .5, y0: iceTop(G, G.cw, across) - 1.2, s: 2.2 + rand() * 1.2, yaw: rand() * TAU, spin: (rand() < .5 ? -1 : 1) * (.9 + rand() * .5), fade: 1 }); } p.next = 6 + rand() * 9; }
+            for (const c of p.items) { if (c.st === 'wait') { c.y = -999; continue; } c.t += dt;
+                if (c.st === 'fall') { const y = c.y0 - 11 * c.t * c.t, a = c.along - 3 * c.t; [c.x, c.z] = at(a, c.across); c.y = Math.max(y, SEA - .4); c.tip = Math.min(1.4, c.t * 1.6) * c.spin;
+                    if (y <= SEA - .4) { c.st = 'float'; c.t = 0; c.along = a; p.splash.push({ x: c.x, z: c.z, t: 0, s: c.s, spray: Array.from({ length: 16 }, () => { const g = rand() * TAU, o = 3 + rand() * 4; return [Math.cos(g), Math.sin(g), o, 9 + rand() * 7]; }) }); } }
+                else { [c.x, c.z] = at(c.along - c.t * .3, c.across); c.y = SEA - .4 + Math.sin(c.t * 1.4) * .18; c.tip = c.spin * (1.4 - 1.1 * smooth(0, 2.5, c.t)) + Math.sin(c.t * 1.1) * .05; c.fade = 1 - smooth(22, 30, c.t); if (c.t > 30) c.st = 'wait'; } }
+            for (let n = p.splash.length - 1; n >= 0; n--) { const S = p.splash[n]; S.t += dt; if (S.t > 3) { p.splash.splice(n, 1); continue; } const y = SEA + .1, f = 1 - S.t / 3;
+                for (const [r0, v] of [[2.3, 3.2], [2.1, 1.9]]) { const r = (r0 + S.t * v) * S.s;      // rings from the chunk's rim outward
+                    let prev = null; for (let i = 0; i <= 18; i++) { const g = i / 18 * TAU, q = [S.x + Math.cos(g) * r, y, S.z + Math.sin(g) * r]; if (prev) loose.line(prev, q, [.75, .95, 1], k * f * .8, 1.2); prev = q; } }
+                if (S.t < 2) for (const [cx, cz, o, vy] of S.spray) { const R0 = 2.1 * S.s, pos = t => [S.x + cx * (R0 + o * t), y + vy * t - 9 * t * t, S.z + cz * (R0 + o * t)], a = pos(S.t), b = pos(S.t + .1); if (a[1] > y && b[1] > y) loose.line(a, b, [.9, 1, 1], k * (1 - S.t / 2), 2.2); } } } };      // spray thrown up all round it
     QUIET.bergs = { off: [10, 24], r: 4, tall: 4, sight: 900, wet: true, blind: true, again: 30,
         make(p) { const W = flight.world, G = glaciers.find(G => G.W === W && Math.hypot(G.x - p.x, G.z - p.z) < 240); p.items = []; if (!G) return false; const n = 3 + Math.floor(rand() * 4);
             for (let i = 0; i < n * 3 && p.items.length < n; i++) { const along = G.cw - 9 - rand() * 22, across = (rand() - .5) * G.w * 2.4, x = G.x + G.ox * along + G.tx * across, z = G.z + G.oz * along + G.tz * across; if (Math.abs(along) < 10 || W.height(x, z) > SEA - 1.5 || p.items.some(q => Math.hypot(q.x - x, q.z - z) < 7)) continue;
-                p.items.push({ m: 'iceberg' + Math.floor(rand() * 6), x, z, y: SEA - .4, s: 1.6 + rand() * 2.2, yaw: rand() * TAU, ink: ICE, step: 0, b: rand() * TAU }); } if (!p.items.length) return false; p.x = G.x; p.z = G.z; },
+                p.items.push({ m: 'iceberg' + Math.floor(rand() * 6), x, z, y: SEA - .4, s: 1.6 + rand() * 2.2, yaw: rand() * TAU, ink: ICE, step: 0, b: rand() * TAU }); } if (!p.items.length) return false; p.x = G.x; p.z = G.z; p.to = Math.max(p.s, G.n * STEP + 70); },
         tick(p, k, dt) { for (const q of p.items) q.y = SEA - .4 + Math.sin(flight.time * .5 + q.b) * .15; } };
     // High on the cliff top, something standing out over the drop: a square pulpit of rock, or a thin tongue jutting straight out, with someone standing on it.
     QUIET.cliffTop = { off: [20, 30], r: 3, tall: 2, sight: 1300, wet: true, blind: true, again: 240,
