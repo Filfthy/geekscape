@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs butterflies gorillas lone';
+    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs botos botos sloths sloths riverBridge canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs botos sloths sloths riverBridge butterflies gorillas lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -82,6 +82,39 @@
     QUIET.jungleRuin = { off: [30, 56], r: 16, tall: 14, sight: 420, slope: .4, again: 200, make(p) { p.items = about(p, [['ruinTemple' + Math.floor(rand() * 2), 0, 0, 1.9, Math.PI + (rand() - .5) * .8, INK.L, 1]]); } };
     QUIET.stoneHead = { off: [16, 34], r: 6, tall: 9, sight: 340, slope: .5, again: 150, make(p) { p.items = about(p, [['stoneHead', 0, 0, 1.5 + rand() * .5, Math.PI + (rand() - .5) * 1.4, INK.L, 1.8 + rand() * 1.4]]); } };
 
+    const fromWay = (x, z) => { let d = 1e9; for (const q of way.points) d = Math.min(d, (q[0] - x) ** 2 + (q[1] - z) ** 2); return Math.sqrt(d); };
+    // Pink river dolphins: two or three, rolling up out of the river now and then, beak, forehead and back, and down again, rings spreading where they went.
+    QUIET.botos = { off: [12, 30], r: 6, tall: 2, sight: 300, wet: true, again: 50,
+        make(p) { const W = flight.world, w = W.water(p.x, p.z); p.items = []; p.pods = []; p.w = w;
+            for (let i = 0; i < 12 && p.items.length < 3; i++) { const x = p.x + (rand() - .5) * 30, z = p.z + (rand() - .5) * 30; if (W.height(x, z) > w - 1.8 || fromWay(x, z) < 8) continue; const q = { m: 'boto', x, z, y: -999, s: 1.6, yaw: rand() * TAU, ink: [1, .35, .65], step: rand() }; p.items.push(q); p.pods.push({ q, period: 6 + rand() * 4, phase: rand(), turn: (rand() - .5) * .25 }); }
+            if (p.items.length < 2) return false; },
+        tick(p, k, dt) { const W = flight.world, T = flight.time;
+            for (const b of p.pods) { const q = b.q, t = (T / b.period + b.phase) % 1, up = t < .3, a = t / .3, [fx, fz] = ahead(q.yaw), sp = up ? 1.6 : 1.1, nx = q.x + fx * dt * sp, nz = q.z + fz * dt * sp;
+                if (W.height(nx, nz) < p.w - 1.8 && fromWay(nx, nz) > 6) { q.x = nx; q.z = nz; q.yaw += b.turn * dt; } else q.yaw += 1.2 * dt;
+                if (up) { q.y = p.w - 1.3 + Math.sin(a * Math.PI) * 1.05; q.tip = Math.cos(a * Math.PI) * .32; q.step = (q.step + dt * .6) % 1; } else q.y = -999;
+                const ring = (u, x, z) => { if (u < 0 || u > 1) return; const rr = .8 + u * 5; for (let i = 0; i < 14; i++) { const a0 = i / 14 * TAU, a1 = (i + 1) / 14 * TAU; loose.line([x + Math.cos(a0) * rr, p.w + .08, z + Math.sin(a0) * rr], [x + Math.cos(a1) * rr, p.w + .08, z + Math.sin(a1) * rr], INK.w, k * (1 - u) * .8, 1.1); } };
+                if (up && a < .15) b.at = [q.x, q.z]; if (b.at) ring((t - .02) / .3 * 1.2, b.at[0], b.at[1]); if (up && a > .85) b.out = [q.x, q.z]; if (b.out && !up) ring((t - .3) / .2, b.out[0], b.out[1]); } } };
+    // A sloth hanging under a branch of one of the big trees beside the way, creeping along it one hooked hand at a time.
+    const LEAN = [0, 1, 2, 3].map(k => { const r = BUILD.stream(5100 + k); r(); return [(r() - .5) * 1.6, (r() - .5) * 1.6, [15, 18, 13, 20][k]]; });
+    QUIET.sloths = { off: [12, 24], r: 4, tall: 10, sight: 260, again: 60,
+        make(p) { const W = flight.world; let best = null;
+            for (let i = Math.floor((p.x - 40) / PATCH); i <= (p.x + 40) / PATCH; i++) for (let j = Math.floor((p.z - 40) / PATCH); j <= (p.z + 40) / PATCH; j++) for (const t of W.patch(i, j)) { const m = /^canopyTree(\d)$/.exec(t.m); if (!m) continue; const d = fromWay(t.x, t.z), e = Math.hypot(t.x - p.x, t.z - p.z); if (d > 13 && d < 24 && W.height(t.x, t.z) > W.water(t.x, t.z) + .5 && (!best || e < best.e)) best = { t, k: +m[1], e }; }
+            if (!best) return false; const { t, k } = best, [lx, lz, H] = LEAN[k], s = t.s || 1, yt = t.yaw || 0, g = .68, ox = lx * g * s, oz = lz * g * s, x = t.x + ox * Math.cos(yt) - oz * Math.sin(yt), z = t.z + ox * Math.sin(yt) + oz * Math.cos(yt);
+            let nx = 0, nz = 0, nd = 1e9; for (const q of way.points) { const d = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (d < nd) { nd = d; nx = q[0]; nz = q[1]; } } const yaw = Math.atan2(nz - z, nx - x) + (rand() - .5) * .8;
+            p.items = [{ m: 'sloth', x, z, y: W.height(t.x, t.z) + H * .55 * s, s: 1.35, yaw, ink: [.95, .7, .35], step: rand() }]; },
+        tick(p, k, dt) { for (const q of p.items) q.step = (q.step + dt * .045) % 1; } };
+    // A rope bridge slung across the river where it narrows, from bank to bank, a post either side at each end, swaying a little.
+    QUIET.riverBridge = { off: [16, 34], r: 6, tall: 4, sight: 420, wet: true, again: 90,
+        make(p) { const W = flight.world, w = W.water(p.x, p.z); if (W.height(p.x, p.z) > w - 1) return false; let best = null;
+            for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI, dx = Math.cos(a), dz = Math.sin(a), out = s => { for (let d = 1; d < 30; d += .75) if (W.height(p.x + dx * s * d, p.z + dz * s * d) > w + .8) return d; return null; }, d1 = out(1), d2 = out(-1); if (d1 === null || d2 === null) continue; const span = d1 + d2; if (span > 7 && span < 30 && (!best || span < best.span)) best = { dx, dz, d1, d2, span }; }
+            if (!best) return false; const { dx, dz, d1, d2 } = best, A = [p.x + dx * (d1 + 2.5), p.z + dz * (d1 + 2.5)], B = [p.x - dx * (d2 + 2.5), p.z - dz * (d2 + 2.5)];
+            for (let i = 0; i <= 10; i++) { const x = mix(A[0], B[0], i / 10), z = mix(A[1], B[1], i / 10); if (fromWay(x, z) < 14) return false; }
+            Object.assign(p, { A: [A[0], W.height(A[0], A[1]), A[1]], B: [B[0], W.height(B[0], B[1]), B[1]], ux: -dz, uz: dx, items: [] }); },
+        tick(p, k, dt) { const { A, B, ux, uz } = p, L = Math.hypot(B[0] - A[0], B[2] - A[2]), n = Math.max(8, Math.round(L / 1.3)), sag = L * .07, sway = Math.sin(flight.time * .9) * .25, rope = [.9, .62, .3], wood = [.75, .48, .22];
+            const at = (u, side, up) => { const s = 4 * u * (1 - u); return [mix(A[0], B[0], u) + ux * (side * .85 + sway * s), mix(A[1], B[1], u) + .7 + up - sag * s * (up ? .7 : 1), mix(A[2], B[2], u) + uz * (side * .85 + sway * s)]; };
+            for (const E of [A, B]) for (const side of [-1, 1]) loose.line([E[0] + ux * side * .95, E[1] - .3, E[2] + uz * side * .95], [E[0] + ux * side * .95, E[1] + 2.6, E[2] + uz * side * .95], wood, k, 2);
+            for (const side of [-1, 1]) { let a = null, h = null; for (let i = 0; i <= n; i++) { const u = i / n, d = at(u, side, 0), t = at(u, side, 1.7); if (a) { loose.line(a, d, rope, k, 1.3); loose.line(h, t, rope, k, 1.3); } if (i % 2 === 0) loose.line(d, t, rope, k * .8, 1); a = d; h = t; } }
+            for (let i = 1; i < n; i++) loose.line(at(i / n, -1, 0), at(i / n, 1, 0), wood, k, 1.6); } };
     // The giant snake, sliding through the forest.
     GIANTS.anaconda = { lasts: 75, off: [70, 100], start: 900, size: 3.8, speed: 9, ink: [.2, .92, .25] };
 })();

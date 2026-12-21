@@ -223,4 +223,27 @@
         });
         MODELS.anaconda.stride = LAM;
     }
+    // ---------- River and trees ----------
+    const body = (M, rows, n = 8, ink = 0) => M.loft(rows.map(([z, w, lo, hi]) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU + .2; return [Math.cos(a) * w, (lo + hi) / 2 + Math.sin(a) * (hi - lo) / 2, z]; })), ink);
+    const flat = (M, pts, ink = 0) => { const t = []; for (let i = 1; i < pts.length - 1; i++) t.push(0, i, i + 1); M.faces(pts, t); M.line(pts, ink, true); };
+    // The pink river dolphin: a long thin beak, a round bulging forehead, no fin but a low ridge along the back, and big paddle flippers.
+    pose('boto', 8, (M, u) => { const s = t => .22 * t * t * Math.sin(u * TAU - t * 2);
+        body(M, [[-2.45, .04, -.1, 0], [-2, .07, -.15, .04], [-1.62, .1, -.17, .08], [-1.45, .27, -.3, .28], [-1.15, .37, -.38, .52], [-.6, .43, -.48, .47], [.2, .45, -.5, .43], [1, .3, -.32, .3], [1.75, .11, -.12, .12]].map(([z, w, lo, hi]) => { const k = s((z + 2.45) / 4.2); return [z, w, lo + k, hi + k]; }));
+        const t = s(1.05), tl = s(1.3) - t; flat(M, [[0, t, 1.7], [.5, t + tl * .4, 1.95], [.95, t + tl, 2.4], [.35, t + tl * .7, 2.25], [0, t + tl * .4, 2.08], [-.35, t + tl * .7, 2.25], [-.95, t + tl, 2.4], [-.5, t + tl * .4, 1.95]]);      // tail flukes
+        flat(M, [[0, .44 + s(.6), -.2], [0, .6 + s(.75), .3], [0, .55 + s(.9), .7], [0, .38 + s(.95), .95]]);      // the low ridge on its back
+        for (const q of [-1, 1]) flat(M, [[q * .38, -.28, -.85], [q * 1.05, -.6, -.2], [q * .95, -.55, .15], [q * .4, -.32, -.2]]);
+        for (const q of [-1, 1]) M.line(Array.from({ length: 5 }, (_, i) => [q * .26, .14 + Math.sin(i / 5 * TAU) * .04, -1.5 + Math.cos(i / 5 * TAU) * .04]), 10, true); });
+    // A three-toed sloth hanging under a branch that grows out of a tree trunk (the trunk stands at x = 0); it creeps one hooked hand at a time, its round masked face turned to look at you.
+    pose('sloth', 16, (M, u) => { const r = stream(5900);
+        tube(M, [[-.6, -.2, 0, .34], [1.6, .05, .05, .26], [3.4, .15, -.05, .2], [5.4, .4, .05, .13]], 10, 5, { hoops: false });
+        { const e = [6.1, 1.05, .3]; tube(M, [[5.4, .4, .05, .1], [...e, .05]], 10, 4, { hoops: false }); leaves(M, r, e[0], e[1] + .1, e[2], .8, 0, 5, .45); }
+        const sw = .04 * Math.sin(u * TAU), cx = 2.9 + sw, cy = -.72, y = x => .05 + (x - 1.6) * .056;      // the body's middle, and the branch's height along it
+        placed(M, { x: cx, y: cy, yaw: -Math.PI / 2 }, () => body(M, [[-.8, .16, -.14, .16], [-.55, .34, -.3, .3], [0, .4, -.36, .34], [.5, .36, -.3, .3], [.75, .24, -.2, .22]], 8));
+        const limb = (a, h, out) => { const m = [(a[0] + h[0]) / 2, (a[1] + h[1]) / 2 - .12, (a[2] + h[2]) / 2 + out]; tube(M, [[...a, .14], [...m, .11], [...h, .08]], 0, 5, { hoops: false }); for (const c of [-.06, 0, .06]) M.line([[h[0] + c, h[1] - .05, h[2]], [h[0] + c, h[1] + .2, h[2] + .03], [h[0] + c + .02, h[1] + .26, h[2] - .1]], 1); };      // three hooked claws over the branch
+        const step = (ph, x0) => { const w = (u + ph) % 1, g = w < .25 ? w / .25 : 0, e = g * g * (3 - 2 * g), x = x0 + (w < .25 ? -.3 + e * .6 : .3 - (w - .25) / .75 * .6); return [x, y(x) - .02 + Math.sin(g * Math.PI) * .25]; };
+        for (const [s, ph, x0, ax] of [[-1, 0, 3.75, .55], [1, .5, 3.75, .55], [-1, .25, 2.05, -.55], [1, .75, 2.05, -.55]]) { const [hx, hy] = step(ph, x0); limb([cx + ax, cy + .22, s * .3], [hx, hy, s * .13], s * .2); }
+        placed(M, { x: cx + 1.05, y: cy - .12, z: 0, yaw: Math.PI / 2 + .2 * Math.sin(u * TAU * .5) }, () => { body(M, [[.22, .2, -.22, .22], [0, .3, -.3, .3], [-.22, .26, -.26, .26], [-.3, .14, -.14, .14]], 8);
+            M.line(Array.from({ length: 9 }, (_, i) => { const a = i / 9 * TAU; return [Math.cos(a) * .25, Math.sin(a) * .25, -.27]; }), 1, true);      // the pale face
+            for (const q of [-1, 1]) { M.line([[q * .04, .08, -.31], [q * .12, .01, -.32], [q * .22, -.05, -.3]], 10); M.line(Array.from({ length: 5 }, (_, i) => [q * .11 + Math.cos(i / 5 * TAU) * .035, .02 + Math.sin(i / 5 * TAU) * .035, -.33]), 1, true); }      // the dark mask through the eyes
+            M.line([[-.07, -.12, -.31], [0, -.15, -.32], [.07, -.12, -.31]], 10); }); });
 })();
