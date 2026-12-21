@@ -253,4 +253,14 @@
         placed(M, { y: .86, z: -.72, tip: -nod }, () => { body(M, [[.05, .27, -.12, .3], [-.35, .29, -.18, .32], [-.7, .26, -.2 + chew, .3], [-.92, .2, -.16 + chew, .22]], 8);
             M.line([[-.1, -.2 + chew, -.93], [.1, -.2 + chew, -.93]], 10); for (const q of [-1, 1]) { M.line([[q * .07, .1, -.94], [q * .11, .06, -.94]], 10); M.line(Array.from({ length: 5 }, (_, i) => [q * .27, .2 + Math.sin(i / 5 * TAU) * .05, -.3 + Math.cos(i / 5 * TAU) * .05]), 10, true); M.line([[q * .17, .3, .02], [q * .22, .44, .06], [q * .27, .3, .1]], 0); } }); });      // nose, nostrils, eyes high up, little round ears
 
+    // A giant water lily pad: a great flat disc with its rim turned up all round like a tray, veins running out from the middle.
+    make('lilyPad', M => { const R = 1, n = 20, ring = (r, y) => Array.from({ length: n }, (_, k) => { const a = k / n * TAU; return [Math.cos(a) * r, y, Math.sin(a) * r]; }), base = ring(R, .02);
+        const pts = [[0, .02, 0], ...base], t = []; for (let k = 0; k < n; k++) t.push(0, 1 + k, 1 + (k + 1) % n); M.faces(pts, t);
+        M.loft([ring(R, .02), ring(R * 1.04, .16)], 0, { caps: [false, false] });
+        for (let k = 0; k < 8; k++) { const a = (k + .5) / 8 * TAU; M.line([[0, .03, 0], [Math.cos(a) * R * .92, .03, Math.sin(a) * R * .92]], 0); }
+        M.line([[Math.cos(.15) * R * .4, .03, Math.sin(.15) * R * .4], [Math.cos(.15) * R * 1.04, .16, Math.sin(.15) * R * 1.04]], 0); });      // and the notch in the rim
+    // Its flower: a white cup of pointed petals with a pink heart, sitting on the water.
+    make('lilyFlower', M => { for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, b = a + TAU / 16, c = a - TAU / 16; M.line([[Math.cos(c) * .12, .05, Math.sin(c) * .12], [Math.cos(a) * .4, .38, Math.sin(a) * .4], [Math.cos(b) * .12, .05, Math.sin(b) * .12]], 1); }
+        M.line(Array.from({ length: 6 }, (_, i) => [Math.cos(i / 6 * TAU) * .11, .2, Math.sin(i / 6 * TAU) * .11]), 6, true); M.line([[0, .05, 0], [0, .26, 0]], 6); });
+
 })();

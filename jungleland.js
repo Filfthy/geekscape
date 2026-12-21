@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs botos botos capybaras capybaras sloths sloths riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras sloths sloths riverBridge fireflies butterflies gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies sloths sloths riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies sloths sloths riverBridge fireflies butterflies gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -106,6 +106,13 @@
         tick(p, k, dt) { const W = flight.world; for (const q of p.items) if (q.speed) q.step = (q.step + dt * q.speed) % 1;
             for (const b of p.swim) { const q = b.q, [fx, fz] = ahead(q.yaw), nx = q.x + fx * dt * .9, nz = q.z + fz * dt * .9; if (W.height(nx, nz) < p.w - 1.2 && fromWay(nx, nz) > 5) { q.x = nx; q.z = nz; q.yaw += b.turn * dt; } else q.yaw += dt;
                 const back = [q.x - fx * 1.4, q.z - fz * 1.4], side = [-fz, fx]; for (const sd of [-1, 1]) loose.line([q.x + side[0] * sd * .5 - fx * .3, p.w + .06, q.z + side[1] * sd * .5 - fz * .3], [back[0] + side[0] * sd * 1.3, p.w + .06, back[1] + side[1] * sd * 1.3], INK.w, k * .7, 1.1); } } };      // a V of ripples behind each swimmer
+    // Giant water lilies: a raft of great round pads on the river, big and small, with a few white flowers among them, rocking gently on the water.
+    QUIET.lilies = { off: [9, 22], r: 10, tall: 1, sight: 240, wet: true, again: 40,
+        make(p) { const W = flight.world, w = W.water(p.x, p.z); p.items = []; p.w = w;
+            for (let i = 0; i < 60 && p.items.length < 14; i++) { const x = p.x + (rand() - .5) * 26, z = p.z + (rand() - .5) * 26, s = 1.4 + rand() * rand() * 3.2; if (W.height(x, z) > w - .8 || fromWay(x, z) < 5 + s || p.items.some(q => Math.hypot(q.x - x, q.z - z) < q.s + s + .2)) continue; p.items.push({ m: 'lilyPad', x, z, y: w - .03, s, yaw: rand() * TAU, ink: [.25, 1, .3], ph: rand() * TAU }); }
+            if (p.items.length < 5) return false;
+            for (const q of p.items.slice(0, 3)) { const a = rand() * TAU, d = q.s + .5; if (W.height(q.x + Math.cos(a) * d, q.z + Math.sin(a) * d) < w - .5) p.items.push({ m: 'lilyFlower', x: q.x + Math.cos(a) * d, z: q.z + Math.sin(a) * d, y: w - .03, s: 1.3, yaw: rand() * TAU, ink: INK.w, ph: rand() * TAU }); } },
+        tick(p, k, dt) { const T = flight.time; for (const q of p.items) { q.y = p.w - .03 + Math.sin(T * .9 + q.ph) * .04; q.yaw += Math.sin(T * .2 + q.ph) * dt * .02; } } };
     // A sloth hanging under a branch of one of the big trees beside the way, creeping along it one hooked hand at a time.
     const LEAN = [0, 1, 2, 3].map(k => { const r = BUILD.stream(5100 + k); r(); return [(r() - .5) * 1.6, (r() - .5) * 1.6, [15, 18, 13, 20][k]]; });
     QUIET.sloths = { off: [12, 24], r: 4, tall: 10, sight: 260, again: 60,
