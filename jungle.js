@@ -4,7 +4,7 @@
 // smaller ruined temples, colossal stone heads and carved stelae; a cliff with its waterfall; macaws, monkeys, crocodiles and the giant snake.
 // Models stand on y = 0 and face -z. Line colours: 0 the thing's own, 1 white, 2 red, 3 green, 4 yellow, 5 cyan, 6 magenta, 7 blue, 8 orange, 9 teal, 10 bark, 11 violet.
 (() => {
-    const TAU = Math.PI * 2, { stream, pose, make, placed, tube, stack, leaves, pane } = BUILD, mix = (a, b, t) => a + (b - a) * t;
+    const TAU = Math.PI * 2, { stream, pose, make, placed, tube, stack, leaves, pane, gable } = BUILD, mix = (a, b, t) => a + (b - a) * t;
     const limb = (M, a, b, w0, w1) => tube(M, [[...a, w0], [mix(a[0], b[0], .45), mix(a[1], b[1], .6), mix(a[2], b[2], .45), (w0 + w1) / 2], [...b, w1]], 10, 4, { hoops: false });
     const vine = (M, r, x, y, z, l, ink = 3) => M.line([[x, y, z], [x + (r() - .5) * .5, y - l * .5, z + (r() - .5) * .5], [x + (r() - .5) * .8, y - l, z + (r() - .5) * .8]], ink);
     const bloom = (M, x, y, z, w, ink) => { M.line([[x - w, y, z], [x + w, y, z]], ink); M.line([[x, y - w, z], [x, y + w, z]], ink); M.line([[x, y, z - w], [x, y, z + w]], ink); };      // a flower: a small bright star of three strokes
@@ -278,5 +278,17 @@
         const cy = 1.7, cz = 8.2, R = 2.3, th = u * TAU / 8;
         for (const x of [-2.1, 2.1]) { M.line(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU; return [x, cy + Math.sin(a) * R, cz + Math.cos(a) * R]; }), 2, true); M.line([[x, 1.3, 6.4], [x, cy, cz]], 0); }
         for (let k = 0; k < 8; k++) { const a = th + k / 8 * TAU, y = cy + Math.sin(a) * R, z = cz + Math.cos(a) * R; M.line([[-2.1, y, z], [2.1, y, z]], 2); M.line([[-2.1, cy, cz], [-2.1, y, z]], 2); M.line([[2.1, cy, cz], [2.1, y, z]], 2); } });      // the paddle wheel: rims, spokes and paddles
+
+    // Stilt houses standing in the shallows: a plank floor on tall poles, wooden walls, a steep thatched roof, a ladder down to the water.
+    const stiltHouse = (M, w, d, h) => { const F = 2.2;
+        M.box(0, F - .2, 0, w + 1.8, .2, d + 1.6, 0); M.box(0, F, 0, w, h, d, 0); gable(M, w, d, F + h, h * 1.05, .8, 4);
+        pane(M, 0, F, -d / 2, 1, 1.6, 'z', 10); for (const sx of [-1, 1]) pane(M, sx * w / 2, F + h * .4, 0, .9, .7, 'x', 4);
+        for (const x of [-(w + 1.8) / 2, 0, (w + 1.8) / 2]) for (const z of [-(d + 1.6) / 2, (d + 1.6) / 2]) M.line([[x, F - .2, z], [x, -6, z]], 10);      // the stilts
+        for (const x of [-(w + 1.8) / 2, (w + 1.8) / 2]) for (const z of [-(d + 1.6) / 2, (d + 1.6) / 2]) M.line([[x, F, z], [x, F + .9, z]], 10);
+        M.line([[-(w + 1.8) / 2, F + .9, -(d + 1.6) / 2], [(w + 1.8) / 2, F + .9, -(d + 1.6) / 2]], 10);      // a porch rail
+        const lz = -(d + 1.6) / 2 - .1; for (const x of [-.4, .4]) M.line([[x, F - .2, lz], [x, -.6, lz - .9]], 10); for (let k = 1; k < 5; k++) { const t = k / 5; M.line([[-.4, F - .2 - t * (F + .4), lz - t * .9], [.4, F - .2 - t * (F + .4), lz - t * .9]], 10); } };      // the ladder
+    make('stiltHouse0', M => stiltHouse(M, 4, 5, 2.2));
+    make('stiltHouse1', M => stiltHouse(M, 5, 6.5, 2.4));
+    make('stiltHouse2', M => stiltHouse(M, 3.4, 4, 2));
 
 })();

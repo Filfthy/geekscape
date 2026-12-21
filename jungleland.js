@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer sloths sloths riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer sloths sloths riverBridge fireflies butterflies gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths riverBridge fireflies butterflies gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -124,6 +124,25 @@
             if (bow(q.yaw, 10)) { q.x += fx * dt * 2.4; q.z += fz * dt * 2.4; } else q.yaw += (bow(q.yaw - .5, 9) ? -1 : 1) * dt * .5;
             puffs(...onModel(q, 0, 10.9, .6), T, k, { n: 4, rise: 9, size: 2.4, q: .3 });
             const st = onModel(q, 0, 0, 10.6); for (const sd of [-1, 1]) { const sx = -fz * sd, sz = fx * sd; loose.line([st[0] + sx * 1.6, p.w + .07, st[2] + sz * 1.6], [st[0] - fx * 9 + sx * 5, p.w + .07, st[2] - fz * 9 + sz * 5], INK.w, k * .7, 1.2); loose.line([st[0] - fx * 3 + sx * .4, p.w + .07, st[2] - fz * 3 + sz * .4], [st[0] - fx * 8 + sx * 1.2, p.w + .07, st[2] - fz * 8 + sz * 1.2], INK.w, k * .45, 1); } } };      // smoke, and a wake behind the wheel
+    // A stilt village in the shallows by the bank: houses on poles joined by plank walks, one walk running ashore, canoes tied up below.
+    QUIET.stiltVillage = { off: [16, 34], r: 16, tall: 9, sight: 380, wet: true, again: 160,
+        make(p) { const W = flight.world, w = W.water(p.x, p.z), S = 1.3, ok = (x, z) => { const h = W.height(x, z); return h < w - .6 && h > w - 6.5 && fromWay(x, z) > 15; }; p.items = []; p.walks = []; p.w = w;
+            const spots = []; for (let i = 0; i < 160; i++) { const x = p.x + (rand() - .5) * 60, z = p.z + (rand() - .5) * 60; if (ok(x, z)) spots.push([x, z]); } if (spots.length < 6) return false;
+            const near = (x, z) => { let best = null, d = 1e12; for (const q of way.points) { const e = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (e < d) { d = e; best = q; } } return best; };
+            const start = spots.sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.z) - Math.hypot(b[0] - p.x, b[1] - p.z))[0], houses = [start];
+            for (const q of spots.sort(() => rand() - .5)) { if (houses.length >= 5) break; const d = Math.min(...houses.map(h => Math.hypot(h[0] - q[0], h[1] - q[1]))); if (d > 13 && d < 20) houses.push(q); }
+            if (houses.length < 3) return false;
+            for (const [x, z] of houses) { const P = near(x, z); p.items.push({ m: 'stiltHouse' + Math.floor(rand() * 3), x, z, y: w - .2, s: S, yaw: Math.atan2(P[0] - x, -(P[1] - z)) + (rand() - .5) * .5, ink: [.75, .48, .22] }); }
+            const R = 3.6 * S, Y = w - .2 + 2.05 * S; for (let i = 1; i < houses.length; i++) { const a = houses[i]; let b = houses[0]; for (const h of houses.slice(0, i)) if (Math.hypot(h[0] - a[0], h[1] - a[1]) < Math.hypot(b[0] - a[0], b[1] - a[1])) b = h; p.walks.push([a, b]); }
+            let shore = null, sd = 1e9; for (const h of houses) for (let k = 0; k < 16; k++) { const ang = k / 16 * TAU; for (let d = 6; d < 22; d += 2) { const x = h[0] + Math.cos(ang) * d, z = h[1] + Math.sin(ang) * d; if (W.height(x, z) > w + .3) { if (d < sd && fromWay(x, z) > 12) { sd = d; shore = [h, [x, z]]; } break; } } }
+            if (shore) p.walks.push(shore); p.R = R; p.Y = Y;
+            for (const h of houses.slice(0, 3)) { const q = p.items.find(o => o.x === h[0]), [fx, fz] = ahead(q.yaw), x = h[0] + fx * (R + 2), z = h[1] + fz * (R + 2); if (W.height(x, z) < w - .5) p.items.push({ m: 'canoe', x, z, y: w + .1, s: 1.35, yaw: q.yaw + Math.PI / 2 + (rand() - .5) * .4, ink: INK.b, q: rand() * 9 }); } },
+        tick(p, k) { const W = flight.world, T = flight.time, wood = [.75, .48, .22];
+            for (const q of p.items) if (q.m === 'canoe') q.y = p.w + .1 + Math.sin(T * .8 + q.q) * .08;
+            for (const [a, b] of p.walks) { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, sx = -uz * .7, sz = ux * .7, t0 = p.R / L, t1 = b === a ? 1 : (W.height(b[0], b[1]) > p.w ? 1 : 1 - p.R / L); if (t1 <= t0) continue;
+                const P = t => [a[0] + dx * t, a[1] + dz * t], yb = W.height(b[0], b[1]) > p.w ? W.height(b[0], b[1]) + .3 : p.Y, Yt = t => p.Y + (yb - p.Y) * Math.max(0, (t - t0) / (t1 - t0)) ** 3;
+                for (const sd of [-1, 1]) { const A = P(t0), B = P(t1); loose.line([A[0] + sx * sd, p.Y, A[1] + sz * sd], [B[0] + sx * sd, Yt(t1), B[1] + sz * sd], wood, k, 1.4); }
+                const n = Math.max(2, Math.floor(L * (t1 - t0) / 1.1)); for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n, Q = P(t), y = Yt(t); loose.line([Q[0] - sx, y, Q[1] - sz], [Q[0] + sx, y, Q[1] + sz], wood, k * .8, 1); if (i % 3 === 0) loose.line([Q[0], y, Q[1]], [Q[0], Math.max(W.height(Q[0], Q[1]), p.w - 6), Q[1]], wood, k * .6, 1); } } } };      // the walks: two rails, planks across, posts down to the bed
     // A sloth hanging under a branch of one of the big trees beside the way, creeping along it one hooked hand at a time.
     const LEAN = [0, 1, 2, 3].map(k => { const r = BUILD.stream(5100 + k); r(); return [(r() - .5) * 1.6, (r() - .5) * 1.6, [15, 18, 13, 20][k]]; });
     QUIET.sloths = { off: [12, 24], r: 4, tall: 10, sight: 260, again: 60,
@@ -131,8 +150,10 @@
             for (let i = Math.floor((p.x - 40) / PATCH); i <= (p.x + 40) / PATCH; i++) for (let j = Math.floor((p.z - 40) / PATCH); j <= (p.z + 40) / PATCH; j++) for (const t of W.patch(i, j)) { const m = /^canopyTree(\d)$/.exec(t.m); if (!m) continue; const d = fromWay(t.x, t.z), e = Math.hypot(t.x - p.x, t.z - p.z); if (d > 13 && d < 24 && W.height(t.x, t.z) > W.water(t.x, t.z) + .5 && (!best || e < best.e)) best = { t, k: +m[1], e }; }
             if (!best) return false; const { t, k } = best, [lx, lz, H] = LEAN[k], s = t.s || 1, yt = t.yaw || 0, g = .68, ox = lx * g * s, oz = lz * g * s, x = t.x + ox * Math.cos(yt) - oz * Math.sin(yt), z = t.z + ox * Math.sin(yt) + oz * Math.cos(yt);
             let nx = 0, nz = 0, nd = 1e9; for (const q of way.points) { const d = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (d < nd) { nd = d; nx = q[0]; nz = q[1]; } } const yaw = Math.atan2(nz - z, nx - x) + (rand() - .5) * .8;
-            p.items = [{ m: 'sloth', x, z, y: W.height(t.x, t.z) + H * .55 * s, s: 1.35, yaw, ink: [.95, .7, .35], step: rand() }]; },
-        tick(p, k, dt) { for (const q of p.items) q.step = (q.step + dt * .045) % 1; } };
+            p.items = [{ m: 'sloth', x, z, y: W.height(t.x, t.z) + H * .55 * s, s: 1.35, yaw, ink: [.95, .7, .35], step: rand() }]; p.tree = t; p.r = 0; },      // r 0: it must not clear away its own tree
+        tick(p, k, dt) { const f = flight, q = p.items[0]; q.step = (q.step + dt * .045) % 1;
+            if (!(p.check > 0)) { p.check = .4; p.there = !!(f.seen && f.seen.includes(p.tree)); } p.check -= dt;      // only while its tree is drawn
+            const R = REACH.v * (f.reach || 1), d = Math.hypot(q.x - f.x, q.z - f.z); q.fade = p.there ? 1 - smooth(330 * R, 480 * R, d) : 0; } };      // and fading in with it
     // A rope bridge slung across the river where it narrows, from bank to bank, a post either side at each end, swaying a little.
     QUIET.riverBridge = { off: [16, 34], r: 6, tall: 4, sight: 420, wet: true, again: 90,
         make(p) { const W = flight.world, w = W.water(p.x, p.z); if (W.height(p.x, p.z) > w - 1) return false; let best = null;
