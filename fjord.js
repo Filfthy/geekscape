@@ -95,6 +95,32 @@
         for (const s of [-1, 1]) for (let k = 0; k < 8; k++) { const z = -4.2 + k * 1.2, w = 1.95 - Math.abs(z) * .03, piv = [s * w, 1.65, z + .6], d = [s * Math.cos(sweep) * Math.cos(dip), -Math.sin(dip), Math.sin(sweep) * Math.cos(dip)], tip = piv.map((v, i) => v + d[i] * L), mid = piv.map((v, i) => v + d[i] * (L - 1.3));
             M.line([[piv[0] - d[0] * 1.2, piv[1] - d[1] * 1.2 + .3, piv[2] - d[2] * 1.2], tip], 10); M.line([[mid[0], mid[1] + .22, mid[2]], [tip[0], tip[1] + .22, tip[2]], [tip[0], tip[1] - .22, tip[2]], [mid[0], mid[1] - .22, mid[2]]], 10); }      // oars, and their blades
     });
+    // ---------- High on the cliffs ----------
+    // A tiny figure standing on the edge, arms up: someone has climbed all that way.
+    const figure = (M, x, y, z, ink, up) => { M.line([[x, y, z], [x - .25, y + .9, z], [x, y + 1.7, z], [x + .25, y + .9, z], [x, y, z]], ink); M.line([[x - .55, y + (up ? 2.3 : 1), z], [x, y + 1.55, z], [x + .55, y + (up ? 2.3 : 1), z]], ink); M.line(Array.from({ length: 7 }, (_, k) => { const a = k / 6 * TAU; return [x + Math.cos(a) * .22, y + 2 + Math.sin(a) * .22, z]; }), ink); };
+    // A pulpit of rock: a great square block standing out from the cliff top, its flat top level with the lip, a sheer face dropping far below.
+    make('rockPulpit', M => {
+        const r = stream(7400), ring = (y, j) => [[-6.2 + j, y, -5 + j * .4], [-2, y, -5.4 + j * .3], [2.4, y, -5.2 + j * .5], [6.1 - j, y, -4.8 + j * .4], [6.4 - j * .5, y, 2], [6, y, 9], [-6, y, 9], [-6.5 + j * .5, y, 1.5]];
+        M.loft([ring(-36, 2.4), ring(-22, 1.2), ring(-9, .4), ring(.3, 0)], 0, { caps: [false, true] });
+        for (let i = 0; i < 6; i++) { const x = -5 + r() * 10, y0 = -4 - r() * 26; M.line([[x, y0, -5.3], [x + (r() - .5) * 1.5, y0 - 3 - r() * 4, -5.3], [x + (r() - .5) * 2, y0 - 8 - r() * 4, -5.2]], 0); }      // cracks down the face
+        M.line([[-6.2, .32, -5], [6.1, .32, -4.8]], 1); figure(M, .8, .3, -3.6, 2, true);
+    });
+    // A tongue of rock jutting straight out from the cliff top over the drop, thin and level, tipped up a little at the end.
+    make('rockTongue', M => {
+        const sec = (z, w, t, y) => [[-w, y, z], [-w * .8, y + t * .5, z], [0, y + t * .62, z], [w * .8, y + t * .5, z], [w, y, z], [w * .7, y - t * .5, z], [0, y - t * .6, z], [-w * .7, y - t * .5, z]];
+        M.loft([sec(8, 3.4, 3.2, -1.6), sec(0, 2.6, 2.6, -1.3), sec(-6, 2.1, 1.9, -1), sec(-11, 1.7, 1.4, -.6), sec(-14.5, 1.3, 1, .1)], 0, { caps: [false, true] });
+        M.loft([[[-3.4, -1.6, 8], [3.4, -1.6, 8], [2.6, -2.6, 0], [-2.6, -2.6, 0]], [[-4.5, -20, 9], [4.5, -20, 9], [3.8, -20, 1.5], [-3.8, -20, 1.5]]], 0, { caps: [false, false] });      // the rock it grows from, back into the cliff
+        figure(M, 0, .65, -13.6, 4, true);
+    });
+    // A sea eagle: broad fingered wings held out flat, white head and tail, a yellow hooked beak; a slow beat now and then.
+    pose('seaEagle', 12, (M, u) => {
+        const beat = Math.sin(u * TAU) * .22, body = [[0, 0, -1.1], [.32, 0, -.5], [.36, 0, .3], [.2, 0, 1], [-.2, 0, 1], [-.36, 0, .3], [-.32, 0, -.5]];
+        M.faces(body, [0, 1, 6, 1, 2, 5, 1, 5, 6, 2, 3, 4, 2, 4, 5]); M.line(body, 0, true);
+        M.line([[0, .05, -1.1], [.2, .08, -1.5], [0, .1, -1.8], [-.2, .08, -1.5], [0, .05, -1.1]], 1); M.line([[0, .08, -1.8], [0, -.05, -2.05], [0, -.15, -1.9]], 4);      // white head, yellow beak
+        M.line([[.2, 0, 1], [.5, 0, 1.9], [0, 0, 2.05], [-.5, 0, 1.9], [-.2, 0, 1]], 1);      // white tail, fanned
+        for (const s of [-1, 1]) { const y = k => Math.sin(beat * (k / 3)) * k * s * s, W = [[.3, 0, -.6], [1.6, y(1.6) * .5, -.75], [3, y(3) * .5, -.55], [3.9, y(3.9) * .5, -.2], [3.6, y(3.6) * .5, .5], [2.2, y(2.2) * .5, .55], [.35, 0, .5]].map(([x, yy, z]) => [s * x, yy, z]);
+            M.faces(W, [0, 1, 6, 1, 5, 6, 1, 2, 5, 2, 4, 5, 2, 3, 4]); M.line(W, 0, true); for (let f = 0; f < 4; f++) { const b = [s * (3.3 + f * .12), y(3.4) * .5, -.35 + f * .22], t = [s * (4.4 + f * .05), y(4.4) * .5, -.45 + f * .35]; M.line([b, t], 0); } }      // the fingered tips
+    });
     MODELS.fjordWhale = MODELS.whale;      // the whale that breaches in the fjord: the same beast, its own name so it can keep closer in
 
     // ---------- The troll ----------

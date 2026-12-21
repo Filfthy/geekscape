@@ -87,8 +87,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge orcas wing wing';
-    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge orcas boats wing';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles orcas wing';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles orcas boats wing';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -99,15 +99,30 @@
         for (let d = 0; d < 140; d += 1.5) { const px = x + dx * d, pz = z + dz * d, h = W.height(px, pz); if (foot === null && h > water + .5) foot = d; if (foot !== null) { prof.push([px, Math.max(h, water), pz]); if (h < prev + 1.2 && h > water + 30) { top = d; break; } } prev = h; }
         return { foot, top, prof }; };      // prof runs from the foot up to the top
     // A waterfall: a veil of water down the cliff face from the top, streaks running down it, spray where it meets the fjord.
+    // A waterfall: a veil of water down the cliff face from the top, streaks running down it, spray where it meets the fjord.
+    // Now and then a row of them, four to six narrow falls side by side down the same wall.
     QUIET.veilFalls = { off: [18, 30], r: 3, tall: 2, sight: 900, wet: true, blind: true, again: 22,
-        make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, { foot, top, prof } = across(W, p.x, p.z, dx, dz); p.items = [];
-            if (foot === null || top === null || prof.length < 4) { p.dead = true; return; }
-            const wide = 4 + rand() * 7, strands = 4 + Math.floor(wide / 1.3); Object.assign(p, { prof, dx, dz, ax, az, wide, strands, top: prof[prof.length - 1][1], foot: prof[0], lean: rand() < .5 ? -1 : 1, phase: rand() }); },
-        tick(p, k, dt) { if (p.dead) return; const T = flight.time, P = p.prof, n = P.length, ink = [.3, .92, 1], at = (u, side) => { const f = u * (n - 1), i = Math.min(n - 2, Math.floor(f)), t = f - i, a = P[n - 1 - i], b = P[Math.max(0, n - 2 - i)], q = [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]; return [q[0] - p.dx * .9 - p.az * side * 0 + p.ax * side, q[1], q[2] - p.dz * .9 - p.ax * side * 0 + p.az * side]; };
-            for (let j = 0; j < p.strands; j++) { const side = (j / (p.strands - 1) - .5) * p.wide; let last = null;
-                for (let i = 0; i <= 14; i++) { const u = i / 14, q = at(u, side * (1 + u * .35)); if (last) { const run = ((u * 3 - T * 1.6 + j * .37 + p.phase) % 1 + 1) % 1; if (run < .6 || run > .62 && run < .95) loose.line(last, q, ink, k * (.8 + .5 * (1 - u)), 1.8); } last = q; } }      // streaks running down
-            const f = p.foot, [cx, cz] = [f[0] - p.dx * 2, f[2] - p.dz * 2]; for (let i = 0; i < 3; i++) { const rr = 2 + ((T * .5 + i / 3) % 1) * p.wide * 1.4, a0 = (T * .5 + i / 3) % 1; for (let s = 0; s < 12; s++) { const a = s / 12 * Math.PI, b = (s + 1) / 12 * Math.PI; loose.line([cx + (p.ax * Math.cos(a) - p.dx * Math.sin(a)) * rr, SEA + .15, cz + (p.az * Math.cos(a) - p.dz * Math.sin(a)) * rr], [cx + (p.ax * Math.cos(b) - p.dx * Math.sin(b)) * rr, SEA + .15, cz + (p.az * Math.cos(b) - p.dz * Math.sin(b)) * rr], INK.w, k * (1 - a0) * .8, 1.1); } }      // rings spreading from the foot
-            const t0 = at(0, 0); loose.line([t0[0] - p.ax * p.wide * .5, t0[1] + .2, t0[2] - p.az * p.wide * .5], [t0[0] + p.ax * p.wide * .5, t0[1] + .2, t0[2] + p.az * p.wide * .5], ink, k, 1.4); } };      // the lip it pours over
+        make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, many = rand() < .3 ? 4 + Math.floor(rand() * 3) : 1; p.items = []; p.falls = [];
+            for (let j = 0; j < many; j++) { const o = (j - (many - 1) / 2) * 13, { foot, top, prof } = across(W, p.x + ax * o, p.z + az * o, dx, dz); if (foot === null || top === null || prof.length < 4) continue;
+                const wide = many > 1 ? 1.6 + rand() * 1.8 : 4 + rand() * 7; p.falls.push({ prof, foot: prof[0], wide, strands: many > 1 ? 3 : 4 + Math.floor(wide / 1.3), phase: rand(), speed: 1.4 + rand() * .5 }); }
+            if (!p.falls.length) { p.dead = true; return; } const F = p.falls[0]; Object.assign(p, { dx, dz, ax, az, foot: F.foot, top: F.prof[F.prof.length - 1][1] }); },
+        tick(p, k, dt) { if (p.dead) return; const T = flight.time, ink = [.3, .92, 1];
+            for (const F of p.falls) { const P = F.prof, n = P.length, at = (u, side) => { const f = u * (n - 1), i = Math.min(n - 2, Math.floor(f)), t = f - i, a = P[n - 1 - i], b = P[Math.max(0, n - 2 - i)]; return [mix(a[0], b[0], t) - p.dx * .9 + p.ax * side, mix(a[1], b[1], t), mix(a[2], b[2], t) - p.dz * .9 + p.az * side]; };
+                for (let j = 0; j < F.strands; j++) { const side = (j / (F.strands - 1) - .5) * F.wide; let last = null;
+                    for (let i = 0; i <= 14; i++) { const u = i / 14, q = at(u, side * (1 + u * .35)); if (last) { const run = ((u * 3 - T * F.speed + j * .37 + F.phase) % 1 + 1) % 1; if (run < .6 || run > .62 && run < .95) loose.line(last, q, ink, k * (.8 + .5 * (1 - u)), 1.8); } last = q; } }
+                const f = F.foot, cx = f[0] - p.dx * 2, cz = f[2] - p.dz * 2, rings = p.falls.length > 1 ? 2 : 3;
+                for (let i = 0; i < rings; i++) { const a0 = (T * .5 + i / rings + F.phase) % 1, rr = 2 + a0 * F.wide * 1.4; for (let s = 0; s < 12; s++) { const a = s / 12 * Math.PI, b = (s + 1) / 12 * Math.PI; loose.line([cx + (p.ax * Math.cos(a) - p.dx * Math.sin(a)) * rr, SEA + .15, cz + (p.az * Math.cos(a) - p.dz * Math.sin(a)) * rr], [cx + (p.ax * Math.cos(b) - p.dx * Math.sin(b)) * rr, SEA + .15, cz + (p.az * Math.cos(b) - p.dz * Math.sin(b)) * rr], INK.w, k * (1 - a0) * .8, 1.1); } }
+                const t0 = at(0, 0); loose.line([t0[0] - p.ax * F.wide * .5, t0[1] + .2, t0[2] - p.az * F.wide * .5], [t0[0] + p.ax * F.wide * .5, t0[1] + .2, t0[2] + p.az * F.wide * .5], ink, k, 1.4); } } };
+    // High on the cliff top, something standing out over the drop: a square pulpit of rock, or a thin tongue jutting straight out, with someone standing on it.
+    QUIET.cliffTop = { off: [20, 30], r: 3, tall: 2, sight: 1300, wet: true, blind: true, again: 240,
+        make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, { top, prof } = across(W, p.x, p.z, dx, dz); p.items = [];
+            if (top === null || prof.length < 4) { p.dead = true; return; } let T = null; for (let i = prof.length - 1; i >= 0 && !T; i--) { const q = prof[i]; if (q[1] > SEA + 60 && q[1] - W.height(q[0] - dx * 8, q[2] - dz * 8) > 22) T = q; }      // the highest point with a sheer drop just in front of it
+            if (!T) { p.dead = true; return; } const m = rand() < .5 ? 'rockPulpit' : 'rockTongue', back = m === 'rockPulpit' ? -7 : 0;      // the pulpit stands out proud of the face
+            p.items = [{ m, x: T[0] + dx * back, y: T[1] + (m === 'rockPulpit' ? 1.2 : .6), z: T[2] + dz * back, s: m === 'rockPulpit' ? 1.8 : 1.5, yaw: Math.atan2(-dx, dz), ink: ROCK, step: 0 }]; } };
+    // Sea eagles, one or two, wheeling slowly high up between the walls.
+    QUIET.eagles = { off: [0, 0], r: 3, tall: 2, sight: 800, wet: true, blind: true, again: 100,
+        make(p) { const n = rand() < .4 ? 2 : 1; p.c = [p.x, p.z]; p.items = Array.from({ length: n }, (_, i) => ({ m: 'seaEagle', x: p.x, y: SEA + 70, z: p.z, s: 1.8, yaw: 0, ink: [.62, .42, .25], step: rand(), a: rand() * TAU, R: 13 + rand() * 9, w: (.2 + rand() * .1) * (i ? -1 : 1), h: 68 + rand() * 24 })); },
+        tick(p, k, dt) { for (const q of p.items) { q.a += q.w * dt; q.step = (q.step + dt * .35) % 1; const fx = -Math.sin(q.a) * Math.sign(q.w), fz = Math.cos(q.a) * Math.sign(q.w); Object.assign(q, { x: p.c[0] + Math.cos(q.a) * q.R, z: p.c[1] + Math.sin(q.a) * q.R, y: SEA + q.h + Math.sin(flight.time * .3 + q.a) * 2, yaw: Math.atan2(fx, -fz) }); } } };
     // The coastal ship coming up the fjord towards us, or going our way, its windows lit.
     QUIET.coastShip = { off: [8, 14], r: 8, tall: 14, sight: 1100, wet: true, blind: true, again: 140,
         make(p) { p.toward = rand() < .65; p.along = p.s + (p.toward ? 260 : -40); p.v = p.toward ? 9 : flight.speed * .6; p.side = Math.sign(p.off) * 16; p.items = [{ m: 'coastShip', x: p.x, y: SEA - .2, z: p.z, s: 1, yaw: 0, ink: [.3, .38, .55], step: 0 }]; },
