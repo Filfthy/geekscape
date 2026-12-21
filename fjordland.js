@@ -1,0 +1,131 @@
+'use strict';
+// The Fjords: a long channel of deep water winding between towering mountains, sheer cliffs on both sides all the way.
+// The channel is cut along the way we fly, as the caves' passages are, so the cliffs never stand across it:
+// the mountains are the land's own, and wherever the way is laid the water is let in, with a narrow shore and then the cliff.
+// Waterfalls pour down the cliffs, villages of wooden houses sit in the coves, a coastal ship comes up the fjord, kayaks,
+// a bridge hung high across. The stone troll stands wading where the fjord opens out. Snow showers, mist, the aurora by night.
+// It adds to the tables in world.js, route.js and stage.js, so it comes after them.
+(() => {
+    INK.N = [.55, .72, 1];      // the Fjords on the globe and the far mountains: pale ice blue
+    const GRASS = [.2, .9, .35], ROCK = [.62, .68, .82], SNOW = [.95, .98, 1];
+    // The mountains: high everywhere, ridged, with snow on the tops.
+    const mount = (base, amp) => (x, z, s) => SEA + base + amp * (1 - Math.abs(noise(x / 330, z / 330, s + 46))) ** 1.6 + 22 * noise(x / 110, z / 110, s + 44) + 6 * noise(x / 26, z / 26, s + 45);
+    const pines = much => PINES.slice(0, 3).map(p => [p[0], p[1] * much, p[2] * 1.1, p[3], 'g']);
+    COUNTRY.fjord = { water: SEA, wet: 'u', clump: .55, density: 6, fjord: [36, 54], height: mount(120, 95), air: 'snow', showers: true, aurora: true,
+        scenery: [...pines(.6), ...rocks(2.5, 1.2)], animals: [], landmarks: ['fjordVillage', 'staveCove', 'fjordVillage'], giant: ['dragon', 'fjordWhale'] };
+    COUNTRY.sound = { water: SEA, wet: 'u', clump: .4, density: 10, fjord: [52, 80], height: mount(92, 70), air: 'rain', showers: true, mist: true, aurora: true,
+        scenery: [...pines(1.4), ...rocks(1.2, 1.1)], animals: [], landmarks: ['fjordVillage', 'fjordVillage', 'staveCove'], giant: ['fjordWhale', 'fjordWhale', 'dragon'] };
+    for (const k of ['fjord', 'sound']) COUNTRY[k].name = k;
+    PLANETS.push({ name: 'Fjords', ink: 'N', country: ['fjord', 'sound'], edge: 0 });
+
+    // ---------- The channel ----------
+    // How far a spot is from the way, from a coarse index of the way's points, rebuilt whenever the way changes.
+    const CW = 64; let index = new Map(), mark = '';
+    const fromWay = (x, z) => {
+        const P = way.points, key = way.first + ':' + P.length + ':' + (P.length ? P[0][0] : 0); if (key !== mark) { mark = key; index = new Map(); for (let i = 0; i < P.length; i++) { const k = Math.floor(P[i][0] / CW) * 65536 + Math.floor(P[i][1] / CW); (index.get(k) || index.set(k, []).get(k)).push(P[i]); } }
+        const ci = Math.floor(x / CW), cj = Math.floor(z / CW); let d2 = 1e12; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const L = index.get((ci + a) * 65536 + cj + b); if (L) for (const q of L) { const e = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (e < d2) d2 = e; } }
+        return Math.sqrt(d2);
+    };
+    const share = (W, x, z) => { const [a, b, t] = W.country(x, z); return (a.fjord ? 1 - t : 0) + (b.fjord ? t : 0); };
+    // How wide the water is here, either side of the way: each kind of fjord its own range, wandering along it.
+    const width = (W, x, z) => { const [a, b, t] = W.country(x, z), A = a.fjord || b.fjord, B = b.fjord || a.fjord; return mix(mix(A[0], B[0], t), mix(A[1], B[1], t), smooth(-.45, .45, noise(x / 650, z / 650, W.seed + 41))); };
+    // The cut, given the ground's own height h: the bed of the fjord, a short shelving shore (wider here and there), then the cliff.
+    const cut = (W, x, z, h) => {
+        const sh = share(W, x, z); if (sh < .01) return h; const s = W.seed, d = fromWay(x, z), w = width(W, x, z), toe = 10 * smooth(.15, .6, noise(x / 240, z / 240, s + 42)), cliff = 8 + 7 * (noise(x / 90, z / 90, s + 43) * .5 + .5);
+        if (d > w + 2 + toe + cliff) return h;
+        const shore = SEA + .8 + toe * .12, p = d < w ? SEA - 15 + 9 * (d / w) ** 2 : d < w + 2 ? mix(SEA - 6, SEA + .8, (d - w) / 2) : d < w + 2 + toe ? SEA + .8 + (d - w - 2) * .12 : mix(shore, h, Math.pow((d - w - 2 - toe) / cliff, .55));
+        return mix(h, Math.min(h, p), smooth(.04, .3, sh));
+    };
+    const shape = World.prototype.shape; World.prototype.shape = function (x, z) { return cut(this, x, z, shape.call(this, x, z)); };
+    World.prototype.fjordWidth = function (x, z) { return width(this, x, z); };
+    World.prototype.fjordFrom = fromWay;
+    // As the way is laid, the ground along it is worked out again: whatever was asked of it before the water was let in is forgotten.
+    const R = 115, forget = (W, x, z) => { for (let i = Math.floor((x - R) / CELL); i <= (x + R) / CELL + 1; i++) for (let j = Math.floor((z - R) / CELL); j <= (z + R) / CELL + 1; j++) W.nodes.delete(i * 67108864 + j); };
+    const lay = layWay; layWay = function () {
+        const W = flight.world, n0 = way.first + way.points.length; lay(); if (!W) return;
+        for (let n = Math.max(way.first, n0 - 1); n < way.first + way.points.length; n++) { const p = way.points[n - way.first]; if (share(W, p[0], p[1]) > .005) forget(W, p[0], p[1]); }
+        for (const L of W.landmarks.values()) if (L && L.fjord && !L.built) { const P = way.points[way.points.length - 1], ahead = Math.hypot(P[0] - L.x, P[1] - L.z); if (ahead > 320 && fromWay(L.x, L.z) + 200 < ahead) { L.built = true; build(W, L); } }      // once the way has gone on past it
+    };
+    // The colours: grass low down, bare rock up the cliffs and the steep places, snow on the tops.
+    const paint = World.prototype.paint; World.prototype.paint = function (x, z, h, out, cell) {
+        const r = paint.call(this, x, z, h, out, cell); if (out[3] < .1 || out[3] > .4 || share(this, x, z) < .3) return r;
+        const s = this.seed, up = h - SEA, e = 6, steep = Math.abs(this.height(x + e, z) - this.height(x - e, z)) + Math.abs(this.height(x, z + e) - this.height(x, z - e));
+        const c = up > 118 + 16 * noise(x / 140, z / 140, s + 47) ? SNOW : up > 30 + 14 * noise(x / 90, z / 90, s + 48) || steep > 24 ? ROCK : GRASS;
+        for (let i = 0; i < 3; i++) out[i] = c[i] * .88; out[3] = .45; return r;
+    };
+
+    // ---------- The coves ----------
+    // A village, or a stave church, in a cove: flat ground by the water where a valley comes down. Its things are put down
+    // only once the way past it is laid, so the houses stand on the shore and the boathouses at the water's edge.
+    Object.assign(LANDMARK, { fjordVillage: [1, 46, 70, 'w'], staveCove: [1, 34, 60, 'b'] });
+    Object.assign(VILLAGES, { fjordVillage: L => { L.fjord = 'village'; return []; }, staveCove: L => { L.fjord = 'stave'; return []; } });
+    const landmark = World.prototype.landmark; World.prototype.landmark = function (i, j) {
+        const key = i + ',' + j; if (this.landmarks.has(key)) return this.landmarks.get(key); const L = landmark.call(this, i, j); if (L && L.fjord) L.y = SEA + 1.2; return L; };
+    const HOUSE = [[.95, .15, .1], [.95, .15, .1], [1, 1, 1], [1, .85, .2], [.9, .35, .12]];
+    function build(W, L) {
+        const r = randomFrom(hash(Math.round(L.x), Math.round(L.z), W.seed + 77) * 1e9), out = [], near = (x, z, gap) => out.some(q => Math.hypot(q.x - x, q.z - z) < gap);
+        const nearest = (x, z) => { let best = null, d = 1e12; for (const p of way.points) { const e = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (e < d) { d = e; best = p; } } return best; };
+        const facing = (x, z) => { const p = nearest(x, z); return Math.atan2(p[0] - x, -(p[1] - z)); };
+        const spots = []; for (let k = 0; k < 500; k++) { const a = r() * TAU, d = Math.sqrt(r()) * L.flat * .95, x = L.x + Math.cos(a) * d, z = L.z + Math.sin(a) * d, dp = fromWay(x, z), w = width(W, x, z); spots.push({ x, z, dp, w, dl: d }); }
+        const shore = spots.filter(q => q.dp > q.w + 2.5 && q.dp < q.w + 5.5), land = spots.filter(q => q.dp > q.w + 10 && Math.abs(W.height(q.x, q.z) - L.y) < 1.2);
+        if (L.fjord === 'village') {
+            const church = land.sort((a, b) => b.dp - a.dp)[0]; if (church) out.push({ m: 'fjordChurch', x: church.x, z: church.z, y: L.y - .25, yaw: facing(church.x, church.z), s: 1.3, ink: INK.w });
+            for (const q of shore) { if (out.filter(o => o.m === 'boathouse').length >= 4) break; if (near(q.x, q.z, 8)) continue; out.push({ m: 'boathouse', x: q.x, z: q.z, y: SEA + 1.2, yaw: facing(q.x, q.z) + (r() - .5) * .2, s: 1.2, ink: [.95, .15, .1] }); }
+            const j = shore.find(q => !near(q.x, q.z, 9)); if (j) out.push({ m: 'jetty', x: j.x, z: j.z, y: SEA + .2, yaw: facing(j.x, j.z), s: 1.2, ink: [.62, .4, .22] });
+            for (const q of land.sort(() => r() - .5)) { if (out.length > 17) break; if (near(q.x, q.z, 10)) continue; out.push({ m: 'fjordHouse' + Math.floor(r() * 3), x: q.x, z: q.z, y: L.y - .25, yaw: facing(q.x, q.z) + (r() - .5) * .5, s: 1.2, ink: HOUSE[Math.floor(r() * HOUSE.length)] }); }
+        } else {
+            const c = land.filter(q => q.dp > q.w + 12 && q.dp < q.w + 24).sort((a, b) => a.dl - b.dl)[0] || land.sort((a, b) => a.dp - b.dp)[0]; if (c) {      // near the front of the cove, where it can be seen from the water
+             out.push({ m: 'staveChurch', x: c.x, z: c.z, y: L.y - .25, yaw: facing(c.x, c.z), s: 1.5, ink: [.62, .4, .22] });
+                for (let i = 0; i < 7; i++) { const a = facing(c.x, c.z) + Math.PI + (i - 3) * .28, d = 13 + r() * 4, x = c.x + Math.sin(a) * d, z = c.z - Math.cos(a) * d; const h = W.height(x, z); if (fromWay(x, z) > width(W, x, z) + 4 && Math.abs(h - L.y) < 1.5) out.push({ m: 'runeStone', x, z, y: h - .3, yaw: a, s: .45 + r() * .2, ink: ROCK }); } }
+            const j = shore[0]; if (j) out.push({ m: 'jetty', x: j.x, z: j.z, y: SEA + .2, yaw: facing(j.x, j.z), s: 1.1, ink: [.62, .4, .22] });
+        }
+        for (let k = 0; k < 40 && out.length < 34; k++) { const a = r() * TAU, d = L.flat * (1 + r() * .7), x = L.x + Math.cos(a) * d, z = L.z + Math.sin(a) * d, h = W.height(x, z); if (h > L.y + 3 && h < L.y + 40 && fromWay(x, z) > width(W, x, z) + 12 && !near(x, z, 5)) out.push({ m: PINES[Math.floor(r() * 3)][0], x, z, y: h - .4, yaw: r() * TAU, s: 1.6 + r(), ink: INK.g }); }      // pines on the slopes behind
+        L.items = out;
+    }
+
+    // ---------- The way through ----------
+    // Pines standing along the slopes above the cliffs on either side.
+    PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
+    THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip kayaks fjordBridge orcas wing wing';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip kayaks kayaks fjordBridge orcas boats wing';
+    TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
+    // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
+    GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
+
+    // ---------- Things going on ----------
+    // Out from a spot, across the way, find the foot of the cliff and its top, and the slope between, sampled.
+    const across = (W, x, z, dx, dz) => { const water = SEA; let foot = null, top = null, prev = -1e9; const prof = [];
+        for (let d = 0; d < 140; d += 1.5) { const px = x + dx * d, pz = z + dz * d, h = W.height(px, pz); if (foot === null && h > water + .5) foot = d; if (foot !== null) { prof.push([px, Math.max(h, water), pz]); if (h < prev + 1.2 && h > water + 30) { top = d; break; } } prev = h; }
+        return { foot, top, prof }; };      // prof runs from the foot up to the top
+    // A waterfall: a veil of water down the cliff face from the top, streaks running down it, spray where it meets the fjord.
+    QUIET.veilFalls = { off: [18, 30], r: 3, tall: 2, sight: 900, wet: true, blind: true, again: 22,
+        make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, { foot, top, prof } = across(W, p.x, p.z, dx, dz); p.items = [];
+            if (foot === null || top === null || prof.length < 4) { p.dead = true; return; }
+            const wide = 4 + rand() * 7, strands = 4 + Math.floor(wide / 1.3); Object.assign(p, { prof, dx, dz, ax, az, wide, strands, top: prof[prof.length - 1][1], foot: prof[0], lean: rand() < .5 ? -1 : 1, phase: rand() }); },
+        tick(p, k, dt) { if (p.dead) return; const T = flight.time, P = p.prof, n = P.length, ink = [.3, .92, 1], at = (u, side) => { const f = u * (n - 1), i = Math.min(n - 2, Math.floor(f)), t = f - i, a = P[n - 1 - i], b = P[Math.max(0, n - 2 - i)], q = [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]; return [q[0] - p.dx * .9 - p.az * side * 0 + p.ax * side, q[1], q[2] - p.dz * .9 - p.ax * side * 0 + p.az * side]; };
+            for (let j = 0; j < p.strands; j++) { const side = (j / (p.strands - 1) - .5) * p.wide; let last = null;
+                for (let i = 0; i <= 14; i++) { const u = i / 14, q = at(u, side * (1 + u * .35)); if (last) { const run = ((u * 3 - T * 1.6 + j * .37 + p.phase) % 1 + 1) % 1; if (run < .6 || run > .62 && run < .95) loose.line(last, q, ink, k * (.8 + .5 * (1 - u)), 1.8); } last = q; } }      // streaks running down
+            const f = p.foot, [cx, cz] = [f[0] - p.dx * 2, f[2] - p.dz * 2]; for (let i = 0; i < 3; i++) { const rr = 2 + ((T * .5 + i / 3) % 1) * p.wide * 1.4, a0 = (T * .5 + i / 3) % 1; for (let s = 0; s < 12; s++) { const a = s / 12 * Math.PI, b = (s + 1) / 12 * Math.PI; loose.line([cx + (p.ax * Math.cos(a) - p.dx * Math.sin(a)) * rr, SEA + .15, cz + (p.az * Math.cos(a) - p.dz * Math.sin(a)) * rr], [cx + (p.ax * Math.cos(b) - p.dx * Math.sin(b)) * rr, SEA + .15, cz + (p.az * Math.cos(b) - p.dz * Math.sin(b)) * rr], INK.w, k * (1 - a0) * .8, 1.1); } }      // rings spreading from the foot
+            const t0 = at(0, 0); loose.line([t0[0] - p.ax * p.wide * .5, t0[1] + .2, t0[2] - p.az * p.wide * .5], [t0[0] + p.ax * p.wide * .5, t0[1] + .2, t0[2] + p.az * p.wide * .5], ink, k, 1.4); } };      // the lip it pours over
+    // The coastal ship coming up the fjord towards us, or going our way, its windows lit.
+    QUIET.coastShip = { off: [8, 14], r: 8, tall: 14, sight: 1100, wet: true, blind: true, again: 140,
+        make(p) { p.toward = rand() < .65; p.along = p.s + (p.toward ? 260 : -40); p.v = p.toward ? 9 : flight.speed * .6; p.side = Math.sign(p.off) * 16; p.items = [{ m: 'coastShip', x: p.x, y: SEA - .2, z: p.z, s: 1, yaw: 0, ink: [.3, .38, .55], step: 0 }]; },
+        tick(p, k, dt) { p.along += (p.toward ? -1 : 1) * p.v * dt; const [x, z, h] = onWay(p.along), [ax, az] = ahead(h), q = p.items[0]; Object.assign(q, { x: x - az * p.side, z: z + ax * p.side, yaw: h + (p.toward ? Math.PI : 0), y: SEA - .2 + Math.sin(flight.time * .7) * .15 }); } };
+    // Kayaks: a few, strung out along the shore, paddling.
+    QUIET.kayaks = { off: [20, 28], r: 4, tall: 2, sight: 380, wet: true, blind: true, again: 70,
+        make(p) { const n = 2 + Math.floor(rand() * 4), inks = [[1, .85, .2], [.95, .15, .1], [1, .5, .08], [.1, .95, 1]]; p.items = Array.from({ length: n }, (_, i) => ({ m: 'kayak', x: p.x, y: SEA, z: p.z, s: 1.3, yaw: 0, ink: inks[Math.floor(rand() * 4)], step: rand(), at: p.s + i * 7 + rand() * 3, side: p.off + (rand() - .5) * 4 })); p.dir = rand() < .5 ? 1 : -1; },
+        tick(p, k, dt) { for (const q of p.items) { q.at += p.dir * 2.2 * dt; const [x, z, h] = onWay(q.at), [ax, az] = ahead(h); Object.assign(q, { x: x - az * q.side, z: z + ax * q.side, yaw: h + (p.dir > 0 ? 0 : Math.PI), y: SEA + Math.sin(flight.time * 2 + q.step * 6) * .05, step: (q.step + dt * .8) % 1 }); } } };
+    // A suspension bridge hung across the fjord high above the water: two towers at the cliff feet, the deck running into the rock either side.
+    QUIET.fjordBridge = { off: [0, 0], r: 3, tall: 2, sight: 1300, wet: true, blind: true, again: 300,
+        make(p) { const W = flight.world, [ax, az] = ahead(p.h), deck = SEA + 78, sides = [-1, 1].map(s => { const dx = -az * s, dz = ax * s; let foot = null, rock = null; for (let d = 0; d < 160; d += 1) { const h = W.height(p.x + dx * d, p.z + dz * d); if (foot === null && h > SEA + .5) foot = d; if (h > deck) { rock = d; break; } } return { s, foot, rock }; });
+            p.items = []; if (sides.some(q => q.foot === null || q.rock === null)) { p.dead = true; return; } Object.assign(p, { sides, deck, ax, az }); },
+        tick(p, k, dt) { if (p.dead) return; const { ax, az, deck } = p, at = (d, y) => [p.x - az * d, y, p.z + ax * d], ink = [1, .3, .15], grey = [.85, .88, 1], L = (a, b, c = grey, w = 1.3) => loose.line(a, b, c, k, w);
+            const A = p.sides[0], B = p.sides[1], a = -A.rock - 1, b = B.rock + 1, ta = -(A.foot + 1), tb = B.foot + 1, top = deck + 34;
+            for (const o of [-2.2, 2.2]) { const off = (q, oo) => [q[0] + ax * oo, q[1], q[2] + az * oo]; L(off(at(a, deck), o), off(at(b, deck), o)); }      // the deck's two edges
+            for (let d = Math.ceil(a / 5) * 5; d <= b; d += 5) L([p.x - az * d - ax * 2.2, deck, p.z + ax * d - az * 2.2], [p.x - az * d + ax * 2.2, deck, p.z + ax * d + az * 2.2]);
+            for (const t of [ta, tb]) for (const o of [-2.6, 2.6]) { const f = at(t, SEA), u = at(t, top); L([f[0] + ax * o, f[1], f[2] + az * o], [u[0] + ax * o, u[1], u[2] + az * o], ink, 1.8); for (const y of [deck + 1, deck + 18, top]) { const q = at(t, y); L([q[0] - ax * 2.6, y, q[2] - az * 2.6], [q[0] + ax * 2.6, y, q[2] + az * 2.6], ink, 1.8); } }      // the towers, red
+            for (const o of [-2.4, 2.4]) { const pts = []; const sag = d => { if (d < ta) return mix(deck + 8, top, (d - a) / (ta - a)); if (d > tb) return mix(top, deck + 8, (d - tb) / (b - tb)); const u = (d - ta) / (tb - ta); return top - (top - deck - 2) * (1 - (2 * u - 1) ** 2); };
+                for (let d = a; d <= b + .01; d += (b - a) / 30) pts.push(at(d, sag(d))); for (let i = 1; i < pts.length; i++) L([pts[i - 1][0] + ax * o, pts[i - 1][1], pts[i - 1][2] + az * o], [pts[i][0] + ax * o, pts[i][1], pts[i][2] + az * o], grey, 1.2);      // the main cables
+                for (let d = ta + 4; d < tb; d += 4) { const q = at(d, sag(d)); L([q[0] + ax * o, q[1], q[2] + az * o], [q[0] + ax * o, deck, q[2] + az * o], grey, .9); } } } };      // and the hangers
+})();

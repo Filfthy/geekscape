@@ -1,0 +1,103 @@
+'use strict';
+// The Fjords' things: wooden houses and boathouses by the water, a white church and a stave church, a jetty,
+// a coastal ship, kayaks, and the stone troll who stands wading in the fjord.
+(() => {
+    const TAU = Math.PI * 2, { stream, pose, make, gable, pane, placed } = BUILD;
+
+    // ---------- Houses by the water ----------
+    // A wooden house, gable end to the front: white trim at the corners and round the windows, a door, a chimney.
+    // turf: a grass roof, drawn green, as on the old cabins.
+    const house = (M, { w, d, h, up, turf, win }) => {
+        M.box(0, 0, 0, w, h, d, 0); gable(M, w, d, h, up, .45, turf ? 3 : 0);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) M.line([[sx * (w / 2 + .03), 0, sz * (d / 2 + .03)], [sx * (w / 2 + .03), h, sz * (d / 2 + .03)]], 1);      // white corner boards
+        M.line([[-w / 2 - .03, h, -d / 2 - .03], [w / 2 + .03, h, -d / 2 - .03]], 1);
+        pane(M, 0, 0, -d / 2, 1.2, 2.3, 'z', 1);      // the door
+        for (const x of win === 1 ? [-w * .28, w * .28] : [-w * .3, 0, w * .3]) if (Math.abs(x) > .9) pane(M, x, h > 4.5 ? h * .2 : h * .45, -d / 2, .9, 1.1, 'z', 4);
+        if (h > 4.5) for (const x of [-w * .22, w * .22]) pane(M, x, h * .64, -d / 2, .8, 1, 'z', 4);
+        if (h + up > 6.2) pane(M, 0, h + up * .3, -d / 2, .7, .9, 'z', 4);      // a little window up in the gable
+        for (const s of [-1, 1]) for (let i = 0; i < 3; i++) pane(M, s * w / 2, h * .45, (i - 1) * d * .3, .9, 1.1, 'x', 4);
+        M.box(w * .22, h + up * .4, d * .15, .7, up * .75 + .6, .7, 0);      // the chimney
+        if (turf) for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = (i / 3 - .5) * d * .9; M.line([[s * .3, h + up - .05, z], [s * (w / 2 + .3), h - .2, z + .25]], 3); }      // grass on the roof
+    };
+    make('fjordHouse0', M => house(M, { w: 7, d: 9, h: 3.4, up: 2.6, win: 2 }));
+    make('fjordHouse1', M => house(M, { w: 6.5, d: 8, h: 5.4, up: 2.8, win: 2 }));
+    make('fjordHouse2', M => house(M, { w: 5, d: 6, h: 2.8, up: 2.2, turf: true, win: 1 }));
+    // A boathouse: long and low, standing on posts at the water's edge, the big doors facing the water.
+    make('boathouse', M => {
+        const w = 5.5, d = 10, h = 3.2; M.box(0, .8, 0, w, h, d, 0); gable(M, w, d, h + .8, 2.6, .4, 0);
+        for (const sx of [-1, 1]) for (const sz of [-1, 0, 1]) M.line([[sx * w * .45, -2.2, sz * d * .45], [sx * w * .45, .8, sz * d * .45]], 10);      // the posts it stands on
+        M.line([[-1.8, .8, -d / 2 - .04], [-1.8, 3.4, -d / 2 - .04], [1.8, 3.4, -d / 2 - .04], [1.8, .8, -d / 2 - .04]], 1); M.line([[0, .8, -d / 2 - .04], [0, 3.4, -d / 2 - .04]], 1);
+        for (let i = 0; i < 5; i++) M.line([[-w / 2 - .03, .8 + i * .7, -d / 2], [-w / 2 - .03, .8 + i * .7, d / 2]], 0);      // the boards along its side
+    });
+    // A jetty: planks on posts, running out over the water, with a rowing boat tied up.
+    make('jetty', M => {
+        const L = 22, w = 2.6; for (let i = 0; i <= 11; i++) { const z = -i * L / 11; M.line([[-w / 2, 1, z], [w / 2, 1, z]], 0); for (const s of [-1, 1]) if (i % 2 === 0) M.line([[s * w / 2, 1, z], [s * w / 2, -3, z]], 10); }
+        for (const s of [-1, 1]) M.line([[s * w / 2, 1, 0], [s * w / 2, 1, -L]], 0);
+        M.line([[3.1, .3, -8.6], [3.9, .3, -10], [4.1, .3, -14], [3.9, .3, -18], [3.1, .3, -19.4], [2.3, .3, -18], [2.1, .3, -14], [2.3, .3, -10]], 2, true); M.line([[2.2, .3, -12], [4, .3, -12]], 2); M.line([[2.2, .3, -16], [4, .3, -16]], 2); M.line([[3.1, .3, -8.6], [1.3, 1, -9.5]], 1);      // the boat, and its rope
+    });
+    // A white wooden church, its tower and spire at the front.
+    make('fjordChurch', M => {
+        const w = 7, d = 13, h = 4.6; M.box(0, 0, 1.5, w, h, d, 0); gable(M, w, d, h, 3.2, .4, 0, 0, 1.5);
+        M.box(0, 0, -6.2, 3.4, 9, 3.4, 0); const P = [[-1.9, 9, -7.9], [1.9, 9, -7.9], [1.9, 9, -4.5], [-1.9, 9, -4.5]], tip = [0, 17, -6.2]; M.faces([...P, tip], [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4]); for (const p of P) M.line([p, tip], 0); M.line(P, 0, true);
+        M.line([[0, 17, -6.2], [0, 18.6, -6.2]], 4); M.line([[-.5, 18, -6.2], [.5, 18, -6.2]], 4);      // a gold cross on top
+        pane(M, 0, 0, -7.9, 1.3, 2.6, 'z', 4); pane(M, 0, 6.2, -7.9, 1, 1.3, 'z', 4);
+        for (const s of [-1, 1]) for (let i = 0; i < 4; i++) pane(M, s * w / 2, 1.4, -2.5 + i * 2.6, .9, 2, 'x', 4);
+    });
+    // A stave church: roof over roof, dark wood, carved dragon heads reaching out from the gables, a small spire on top.
+    make('staveChurch', M => {
+        const tiers = [[9, 9, 0, 3.2, 2], [6.4, 6.4, 3.2, 3, 2.1], [4, 4, 6.2, 2.6, 2], [2.2, 2.2, 8.8, 2, 1.6]];
+        for (const [w, d, y, h, up] of tiers) { M.box(0, y, 0, w, h, d, 0); gable(M, w + 1, d + 1, y + h, up, .2, 0); placed(M, { yaw: Math.PI / 2 }, () => gable(M, d + 1, w + 1, y + h - .01, up, .2, 0)); }
+        const top = 8.8 + 2 + 1.6, tip = [0, top + 4, 0]; M.line([[0, top, 0], tip], 0);
+        for (const [w, , y, h, up] of tiers.slice(0, 3)) for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const e = (w + 1) / 2 + .2, b = [ax * e, y + h + up, az * e], m = [ax * (e + 1), y + h + up + .9, az * (e + 1)], hd = [ax * (e + 1.5), y + h + up + .7, az * (e + 1.5)]; M.line([b, m, hd], 4); M.line([m, [ax * (e + 1.25), y + h + up + 1.25, az * (e + 1.25)]], 4); }      // the dragon heads, gold
+        pane(M, 0, 0, -4.5, 1.4, 2.4, 'z', 8); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI - Math.PI / 2, r = 4.8; M.line([[Math.sin(a) * r, 0, -4.5 - Math.cos(a) * .01], [Math.sin(a) * r, 1.4, -4.5]], 10); }
+    });
+
+    // ---------- On the water ----------
+    // A coastal ship: black hull, white decks stacked up, a red funnel; lit windows in rows.
+    make('coastShip', M => {
+        const L = 42, B = 8.5, hull = z => { const t = (z + L / 2) / L, w = B / 2 * (t < .18 ? Math.sqrt(t / .18) : t > .9 ? 1 - (t - .9) / .1 * .25 : 1); return w; };
+        const rings = [-3, 1.8, 3.2].map(y => Array.from({ length: 13 }, (_, i) => { const z = -L / 2 + i / 12 * L, w = hull(z) * (y < 0 ? .7 : 1); return [[-w, y, z], [w, y, z]]; }));
+        for (const [k, R] of rings.entries()) { M.line(R.map(p => p[0]), 0); M.line(R.map(p => p[1]), 0); M.line([R[0][0], R[0][1]], 0); M.line([R[12][0], R[12][1]], 0); if (k) for (let i = 0; i < 13; i += 2) for (const s of [0, 1]) M.line([rings[k - 1][i][s], R[i][s]], 0); }
+        const P = [], T = []; for (let i = 0; i < 13; i++) for (const k of [0, 1, 2]) P.push(...rings[k][i]); for (let i = 0; i < 12; i++) for (let k = 0; k < 2; k++) for (const s of [0, 1]) { const a = (i * 3 + k) * 2 + s, b = ((i + 1) * 3 + k) * 2 + s; T.push(a, b, b + 2, a, b + 2, a + 2); } M.faces(P, T);
+        for (const [y, len, z0] of [[3.2, 26, -9], [5.6, 20, -7], [8, 13, -5]]) { M.box(0, y, z0 + len / 2 - 4, B * .82, 2.4, len, 1); for (const s of [-1, 1]) for (let i = 0; i < Math.floor(len / 2); i++) M.line([[s * B * .41 * 1.01, y + 1, z0 - 3.5 + i * 2], [s * B * .41 * 1.01, y + 1.6, z0 - 3.5 + i * 2]], 4); }
+        M.box(0, 10.4, 1, 2.6, 4, 3.6, 2); M.box(0, 14.4, 1, 2.7, .6, 3.7, 0);      // the red funnel with its black top
+        M.line([[0, 3.2, L / 2 - 1], [0, 9, L / 2 - 4]], 0); M.line([[0, 3.2, -L / 2 + 2], [0, 12, -L / 2 + 8]], 0);      // mast and stay
+    });
+    // A kayak and its paddler, the paddle dipping one side and then the other.
+    pose('kayak', 12, (M, u) => {
+        const L = 5.2, hull = Array.from({ length: 9 }, (_, i) => { const z = (i / 8 - .5) * L, w = .38 * Math.sin(Math.PI * i / 8) + .02; return [w, z]; });
+        for (const s of [-1, 1]) M.line(hull.map(([w, z]) => [s * w, .25, z]), 0); M.line(hull.map(([, z]) => [0, .45 - Math.abs(z) * .02, z]), 0);
+        M.line([[0, .45, -.2], [0, 1.5, -.1]], 1); const hd = [0, 1.8, -.1]; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = (i + 1) / 6 * TAU; M.line([[hd[0] + Math.cos(a) * .22, hd[1] + Math.sin(a) * .22, hd[2]], [hd[0] + Math.cos(b) * .22, hd[1] + Math.sin(b) * .22, hd[2]]], 1); }
+        const a = Math.sin(u * TAU) * .9, c = Math.cos(a), s = Math.sin(a), half = 1.3, mid = [0, 1.15, -.45], e = [c * half, s * half * .55, Math.sin(u * TAU * 2) * .15];
+        M.line([[mid[0] - e[0], mid[1] - e[1], mid[2] - e[2]], [mid[0] + e[0], mid[1] + e[1], mid[2] + e[2]]], 4);
+        const sh = [[-.35, 1.45, -.1], [.35, 1.45, -.1]]; M.line(sh, 1); for (const k of [0, 1]) { const g = [mid[0] + (k ? 1 : -1) * e[0] * .4, mid[1] + (k ? 1 : -1) * e[1] * .4, mid[2] + (k ? 1 : -1) * e[2] * .4]; M.line([sh[k], [(sh[k][0] + g[0]) / 2, (sh[k][1] + g[1]) / 2 - .12, (sh[k][2] + g[2]) / 2 - .15], g], 1); }      // shoulders, and arms to the paddle
+        for (const k of [-1, 1]) { const tip = [mid[0] + k * e[0], mid[1] + k * e[1], mid[2] + k * e[2]]; M.line([tip, [tip[0] + k * .25, tip[1] - .08, tip[2] - .1]], 2); }
+    });
+
+    MODELS.fjordWhale = MODELS.whale;      // the whale that breaches in the fjord: the same beast, its own name so it can keep closer in
+
+    // ---------- The troll ----------
+    // A great stone troll standing knee-deep in the fjord: hunched, long-armed, with a huge nose and small eyes,
+    // moss and young pines growing on his head and shoulders. He breathes, slowly, and his eyes glint.
+    {   const rings = (M, list, ink, n = 10) => M.loft(list.map(([y, rx, rz, x = 0, z = 0]) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [x + Math.cos(a) * rx, y, z + Math.sin(a) * rz]; })), ink, { caps: [true, true], hoops: true, posts: true });
+        const limb = (M, pts, ink) => { for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz); const ux = dx / L, uy = dy / L, uz = dz / L, px = Math.abs(uy) < .9 ? [-uz, 0, ux] : [1, 0, 0], pl = Math.hypot(...px), p = px.map(v => v / pl), q = [uy * p[2] - uz * p[1], uz * p[0] - ux * p[2], ux * p[1] - uy * p[0]];
+            M.loft([a, b].map((c, k) => { const r = k ? b[3] : a[3]; return Array.from({ length: 8 }, (_, j) => { const t = j / 8 * TAU; return [c[0] + (p[0] * Math.cos(t) + q[0] * Math.sin(t)) * r, c[1] + (p[1] * Math.cos(t) + q[1] * Math.sin(t)) * r, c[2] + (p[2] * Math.cos(t) + q[2] * Math.sin(t)) * r]; }); }), ink, { caps: [true, true], hoops: true, posts: true }); } };
+        const pine = (M, x, y, z, h) => { M.line([[x, y, z], [x, y + h, z]], 10); for (let i = 0; i < 3; i++) { const yy = y + h * (.3 + i * .22), w = h * (.32 - i * .08); M.line([[x - w, yy, z], [x, yy + h * .24, z], [x + w, yy, z]], 3); M.line([[x, yy, z - w], [x, yy + h * .24, z], [x, yy, z + w]], 3); } };
+        pose('stoneTroll', 8, (M, u) => {
+            const br = Math.sin(u * TAU) * .35, r = stream(7300);
+            for (const s of [-1, 1]) limb(M, [[s * 4.2, -2, 0, 3.4], [s * 4.6, 9, .5, 3.2], [s * 4.4, 15, -.6, 3.6]], 0);      // legs, the water at his knees
+            rings(M, [[14, 6.5, 5], [19, 8.8, 6.8], [25 + br, 10.2, 8, 0, -.8], [30 + br, 9.8, 7.8, 0, -3], [33 + br, 7.6, 6.4, 0, -5.2]], 0, 12);      // the body, hunched far forward
+            const hy = 31.6 + br, hz = -10; rings(M, [[hy - 2.4, 4.4, 4.2, 0, hz + .6], [hy + 1.4, 6.2, 5.6, 0, hz - .4], [hy + 4.6, 5.8, 5.2, 0, hz], [hy + 7, 3.6, 3.4, 0, hz + .4]], 0, 10);      // the head, slung low before the shoulders
+            limb(M, [[0, hy + 2.4, hz - 5.4, 1.5], [0, hy + .2, hz - 9.4, 2.3], [0, hy - 2.8, hz - 10.6, 2.6], [0, hy - 4.6, hz - 9.8, 1.4]], 0);      // the great drooping nose
+            for (const s of [-1, 1]) { pane(M, s * 2.3, hy + 3.1, hz - 5.6, .8, .5, 'z', 5); M.line([[s * 1.1, hy + 4.1, hz - 5.7], [s * 3.6, hy + 4.7, hz - 5.3]], 0); }      // small glinting eyes under heavy brows
+            M.line([[-3.4, hy - 2.2, hz - 4.6], [-1.4, hy - 3.2, hz - 5.6], [1.4, hy - 3.2, hz - 5.6], [3.4, hy - 2.2, hz - 4.6]], 0); for (const s of [-1, 1]) M.line([[s * 2.2, hy - 2.9, hz - 5.2], [s * 2.4, hy - 1.4, hz - 5.3]], 1);      // the mouth, and two tusks
+            for (const s of [-1, 1]) { limb(M, [[s * 5.6, hy + 3.6, hz + .4, 1.1], [s * 8, hy + 6.2, hz + 1.6, .45]], 0); }      // ears like horns
+            for (const s of [-1, 1]) limb(M, [[s * 10.6, 30 + br, -3.6, 2.9], [s * 14, 21 + br * .5, -6.2, 2.4], [s * 13, 10.5, -11.4, 2.2], [s * 12.4, 5.2, -13.2, 3.2]], 0);      // the long bent arms, great fists near the water
+            for (const s of [-1, 1]) for (let i = 0; i < 4; i++) M.line([[s * (10.6 + i * .9), 4.6, -15.4], [s * (10.8 + i * 1), 2.4, -15.8]], 0);
+            for (let i = 0; i < 9; i++) { const a = (r() - .5) * 2.4, d = r(); const x = Math.sin(a) * (4 + d * 4.5), z = -1.5 + Math.cos(a) * 3 * d; pine(M, x, 33 + br + (1 - d) * 1.2, z, 2.6 + r() * 2.4); }      // young pines on his shoulders and back
+            for (let i = 0; i < 5; i++) { const x = (r() - .5) * 6; pine(M, x, hy + 6.6 - Math.abs(x) * .3, hz + (r() - .5) * 2, 1.6 + r() * 1.6); }
+            for (let i = 0; i < 12; i++) { const a = r() * TAU, y = 15 + r() * 16; M.line([[Math.cos(a) * 8.2, y, Math.sin(a) * 6.6 - 1], [Math.cos(a + .25) * 8.4, y + 1.5, Math.sin(a + .25) * 6.8 - 1]], 3); }      // moss on the stone
+            for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const a = (i / 3 + u) * TAU; M.line(Array.from({ length: 13 }, (_, j) => { const t = j / 12 * TAU; return [s * 4.3 + Math.cos(t) * (4 + (i + u) * 2.5), .75, Math.sin(t) * (4 + (i + u) * 2.5)]; }), 1); }      // rings spreading on the water round his legs (he stands a little sunk: the water is here)
+        });
+    }
+})();
