@@ -120,7 +120,7 @@ function onWay(s) { // the place and heading this far along
 }
 const roomAt = n => 3.2 + 3.4 * (noise(n / 60, 5.5, flight.world.seed) + .7);     // how open the way is here
 function gather(pi, pj) { // everything within sight, but nothing standing on the way
-    const R = Math.ceil(8 * Math.max(1, REACH.v)), list = [], by = new Map();
+    const R = Math.ceil(8 * Math.max(.45, REACH.v * (flight.reach || 1))), list = [], by = new Map();      // only as far as the scenery is drawn
     way.points.forEach(([x, z, , p3], i) => {
         const q = [x, z, Math.max(p3, roomAt(way.first + i))];
         for (let a = Math.floor((x - 64) / PATCH); a <= Math.floor((x + 64) / PATCH); a++) for (let b = Math.floor((z - 64) / PATCH); b <= Math.floor((z + 64) / PATCH); b++) { const k = a + ',' + b; let l = by.get(k); if (!l) by.set(k, l = []); l.push(q); }
@@ -496,13 +496,15 @@ function mountains(light) {
 function aurora(light) {
     const f = flight, T = f.time * .5; if (light < .02) return; const { lines } = sky.front(), N = 150;
     for (let band = 0; band < 3; band++) {
+        const inks = [INK.g, INK[band === 1 ? 'm' : 'c'], INK[band === 1 ? 'u' : 'm']], M = 12, cols = [], fades = [];      // each band's colours and fades up the curtain, worked out once
+        for (let q = 0; q < M; q++) { const v = (q + .5) / M; cols.push(v < .55 ? inks[0].map((c, n) => mix(c, inks[1][n], smooth(.2, .55, v))) : inks[1].map((c, n) => mix(c, inks[2][n], smooth(.55, .9, v)))); fades.push(.62 * smooth(-.05, .32, v) * Math.pow(1 - v * .9, .9)); }
         const way = band === 1 ? -1 : 1, spot = u => { const fold = .13 * Math.sin(u * 8 - T * .55 * way + band * 2) + .05 * Math.sin(u * 21 + T * 1.05 * way + band); return [f.sky0 + band * .95 - .9 + u * 2.3 + fold + Math.sin(T * .06 + band * 2) * .25, .14 + band * .055 + .035 * Math.sin(u * 6 + T * .42 + band) + .018 * Math.sin(u * 17 - T * .9 * way)]; };
         for (let i = 0; i <= N; i++) {
             const u = i / N, [az, low] = spot(u), ends = Math.pow(Math.sin(u * Math.PI), .7), run = Math.pow(.5 + .5 * Math.sin(u * 19 - T * 1.5 * way + 3 * noise(u * 5, T * .12, 40 + band)), 2), glow = 1.6 * light * ends * (.2 + .8 * run);
             const tall = .1 + .1 * (noise(u * 7 + T * .25, band + T * .07, 43) * .5 + .5) + .11 * run, lean = .02 * Math.sin(T * .5 + u * 5);
             // One straight line from foot to tip, faded in softly from below and away at the top.
-            const A = direction(az, low), B = direction(az + lean * 1.4, low + tall * 1.15), at = v => { const p = [0, 1, 2].map(q => A[q] + (B[q] - A[q]) * v), l = Math.hypot(...p); return p.map(q => q / l); }, inks = [INK.g, INK[band === 1 ? 'm' : 'c'], INK[band === 1 ? 'u' : 'm']], M = 12;
-            for (let q = 0; q < M; q++) { const v = (q + .5) / M; lines.line(at(q / M), at((q + 1) / M), v < .55 ? inks[0].map((c, n) => mix(c, inks[1][n], smooth(.2, .55, v))) : inks[1].map((c, n) => mix(c, inks[2][n], smooth(.55, .9, v))), glow * .62 * smooth(-.05, .32, v) * Math.pow(1 - v * .9, .9), 1.6); }
+            const A = direction(az, low), B = direction(az + lean * 1.4, low + tall * 1.15), l0 = Math.hypot(A[0], A[1], A[2]); let prev = [A[0] / l0, A[1] / l0, A[2] / l0];
+            for (let q = 0; q < M; q++) { const v = (q + 1) / M, x = A[0] + (B[0] - A[0]) * v, y = A[1] + (B[1] - A[1]) * v, z = A[2] + (B[2] - A[2]) * v, l = Math.hypot(x, y, z), p = [x / l, y / l, z / l]; lines.line(prev, p, cols[q], glow * fades[q], 1.6); prev = p; }
         }
     }
 }

@@ -21,9 +21,9 @@
     for (let k = 0; k < 4; k++) make('canopyTree' + k, M => {
         const r = stream(5100 + k), H = [15, 18, 13, 20][k], n = [5, 6, 4, 6][k], a0 = r() * TAU, lx = (r() - .5) * 1.6, lz = (r() - .5) * 1.6, top = [lx, H * .72, lz], ends = [];
         tube(M, [[0, -.6, 0, .8], [lx * .3, H * .35, lz * .3, .55], [...top, .42]], 10, 6, { hoops: [0] });
-        for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + (r() - .5) * .5, d = 3 + r() * 2.2, e = [lx + Math.cos(a) * d, H + r() * 2, lz + Math.sin(a) * d]; limb(M, top, e, .32, .14); leaves(M, r, e[0], e[1] + .5, e[2], 2.7 + r() * .8, 0, 8, .55); ends.push(e); }
-        leaves(M, r, lx, H + 2.7, lz, 3.3, 0, 8, .6);
-        for (let i = 0; i < 8; i++) { const e = ends[i % n], a = r() * TAU; vine(M, r, e[0] + Math.cos(a) * 2.2, e[1] - .9, e[2] + Math.sin(a) * 2.2, 3 + r() * H * .55); }
+        for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + (r() - .5) * .5, d = 3 + r() * 2.2, e = [lx + Math.cos(a) * d, H + r() * 2, lz + Math.sin(a) * d]; limb(M, top, e, .32, .14); leaves(M, r, e[0], e[1] + .5, e[2], 2.7 + r() * .8, 0, 6, .55); ends.push(e); }
+        leaves(M, r, lx, H + 2.7, lz, 3.3, 0, 7, .6);
+        for (let i = 0; i < 6; i++) { const e = ends[i % n], a = r() * TAU; vine(M, r, e[0] + Math.cos(a) * 2.2, e[1] - .9, e[2] + Math.sin(a) * 2.2, 3 + r() * H * .55); }
         if (k === 1 || k === 3) for (let i = 0; i < 18; i++) { const e = ends[i % n], a = r() * TAU, d = i % 3 ? 2.7 + r() * .3 : r() * .8; bloom(M, e[0] + Math.cos(a) * d, e[1] + (i % 3 ? .8 + r() * .5 : 2.4), e[2] + Math.sin(a) * d, .48, k === 1 ? 2 : 6); }
     });
     // Emergent trees, standing high over the canopy: a tall pale trunk on buttress roots, the limbs spreading wide at the top under a flat umbrella of leaves.
@@ -33,7 +33,7 @@
         const b0 = r() * TAU; for (let i = 0; i < 5; i++) { const a = b0 + i / 5 * TAU + (r() - .5) * .4, out = 5 + r() * 2.5, up = 6 + r() * 3, c = Math.cos(a), s = Math.sin(a);
             const P = [[c * 1.2, up, s * 1.2], [c * 2.2, up * .45, s * 2.2], [c * out * .7, up * .1, s * out * .7], [c * out, -.4, s * out], [c * 1.2, -.4, s * 1.2]]; M.faces(P, [0, 1, 4, 1, 2, 4, 2, 3, 4]); M.line(P.slice(0, 4), 10); }
         const top = [0, H * .8, 0], a0 = r() * TAU;
-        for (let i = 0; i < 6; i++) { const a = a0 + i / 6 * TAU + (r() - .5) * .4, d = 7 + r() * 4, e = [Math.cos(a) * d, H * .93 + r() * 2, Math.sin(a) * d]; tube(M, [[...top, .7], [Math.cos(a) * d * .45, H * .87, Math.sin(a) * d * .45, .45], [...e, .22]], 10, 4, { hoops: false }); leaves(M, r, e[0], e[1] + 1, e[2], 4.7 + r(), 0, 8, .4); }
+        for (let i = 0; i < 6; i++) { const a = a0 + i / 6 * TAU + (r() - .5) * .4, d = 7 + r() * 4, e = [Math.cos(a) * d, H * .93 + r() * 2, Math.sin(a) * d]; tube(M, [[...top, .7], [Math.cos(a) * d * .45, H * .87, Math.sin(a) * d * .45, .45], [...e, .22]], 10, 4, { hoops: false }); leaves(M, r, e[0], e[1] + 1, e[2], 4.7 + r(), 0, 7, .4); }
         leaves(M, r, 0, H + 1.6, 0, 6, 0, 9, .38);
         for (let i = 0; i < 7; i++) { const a = r() * TAU, d = 4 + r() * 6; vine(M, r, Math.cos(a) * d, H * .9, Math.sin(a) * d, 8 + r() * 16); }
     });
