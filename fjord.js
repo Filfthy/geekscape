@@ -76,7 +76,7 @@
 
     // A longship under oar: dragon prow, curled stern, a red and white striped square sail, a row of shields along each side,
     // and the oars sweeping together, dipping in on the stroke and lifting clear on the way back.
-    pose('longship', 12, (M, u) => {
+    const shipBody = (M, sailUp) => {
         const Z = [-9, -7.2, -4.5, 0, 4.5, 7.2, 9], W = [.08, 1, 1.75, 2, 1.75, 1, .08], H = [2.8, 2.1, 1.7, 1.55, 1.7, 2.1, 2.8];
         M.loft(Z.map((z, k) => [[-W[k], H[k], z], [-W[k] * .85, H[k] * .5, z], [-W[k] * .4, H[k] * .12, z], [0, -.2, z], [W[k] * .4, H[k] * .12, z], [W[k] * .85, H[k] * .5, z], [W[k], H[k], z]]), 0, { caps: [false, false] });
         tube(M, [[0, 2.7, -8.9, .24], [0, 4, -9.7, .22], [0, 5.3, -9.7, .2], [0, 6.1, -9.2, .22]], 0, 5, { hoops: false });      // the prow, rising to the dragon's neck
@@ -84,17 +84,37 @@
         M.line([[0, 6.25, -10.6], [0, 6.45, -11.2]], 4); M.line([[0, 6.05, -10.6], [0, 5.75, -11.1]], 4); M.line([[0, 6.5, -9.5], [0, 7.2, -9]], 4); M.line([[0, 6.45, -9.3], [0, 7, -8.6]], 4);      // jaws and horns
         tube(M, [[0, 2.7, 8.9, .22], [0, 4, 9.6, .2], [0, 4.9, 9.3, .15], [0, 5, 8.6, .1]], 0, 5, { hoops: false });      // the stern, curling back on itself
         M.line([[0, 1.2, -.4], [0, 11.6, -.4]], 10); M.line([[-4.8, 10.8, -.4], [4.8, 10.8, -.4]], 10);      // mast and yard
+        if (sailUp) {
         const sail = (x, y) => [x, y, -.45 - .9 * Math.sin((y - 4) / 6.8 * Math.PI) * Math.cos(x / 4.8 * Math.PI / 2)], cols = 6, rows = 3, P = [], T = [];
         for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) P.push(sail(-4.6 + i / cols * 9.2, 10.7 - j / rows * 6.6));
         for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = j * (cols + 1) + i; T.push(a, a + 1, a + cols + 2, a, a + cols + 2, a + cols + 1); } M.faces(P, T);
         M.line([0, 1, 2, 3, 4, 5, 6, 13, 20, 27, 26, 25, 24, 23, 22, 21, 14, 7, 0].map(k => P[k]), 1);      // the sail's edge
         for (let i = 0; i < 4; i++) { const x = -4.6 + (i * 2 + 1) * 9.2 / 7; for (let k = -1; k <= 1; k++) M.line(Array.from({ length: 7 }, (_, j) => sail(x + k * .38, 10.7 - j / 6 * 6.6)), 2); }      // red stripes, each a band of three strokes
+        } else { tube(M, [[-4.6, 10.55, -.4, .32], [0, 10.5, -.4, .38], [4.6, 10.55, -.4, .32]], 1, 6, { hoops: [0, 1, 2] }); for (const x of [-2.6, 0, 2.6]) M.line(Array.from({ length: 7 }, (_, i) => { const a = i / 6 * TAU; return [x, 10.5 + Math.sin(a) * .4, -.4 + Math.cos(a) * .4]; }), 2); }      // the sail furled on its yard, tied with red bands
         const shield = (s, z, ink) => { const x = s * (1.98 + .05), y = 1.15; M.line(Array.from({ length: 9 }, (_, k) => { const a = k / 8 * TAU; return [x, y + Math.sin(a) * .45, z + Math.cos(a) * .45]; }), ink); M.line([[x, y - .45, z], [x, y + .45, z]], ink); M.line([[x, y, z - .45], [x, y, z + .45]], ink); };
         for (const s of [-1, 1]) for (let k = 0; k < 9; k++) shield(s, -4.8 + k * 1.2, [4, 2, 1][k % 3]);
+    };
+    pose('longship', 12, (M, u) => {
+        shipBody(M, true);
         const sweep = Math.sin(u * TAU) * .42, dip = .3 + .14 * Math.cos(u * TAU), L = 6.2;
         for (const s of [-1, 1]) for (let k = 0; k < 8; k++) { const z = -4.2 + k * 1.2, w = 1.95 - Math.abs(z) * .03, piv = [s * w, 1.65, z + .6], d = [s * Math.cos(sweep) * Math.cos(dip), -Math.sin(dip), Math.sin(sweep) * Math.cos(dip)], tip = piv.map((v, i) => v + d[i] * L), mid = piv.map((v, i) => v + d[i] * (L - 1.3));
             M.line([[piv[0] - d[0] * 1.2, piv[1] - d[1] * 1.2 + .3, piv[2] - d[2] * 1.2], tip], 10); M.line([[mid[0], mid[1] + .22, mid[2]], [tip[0], tip[1] + .22, tip[2]], [tip[0], tip[1] - .22, tip[2]], [mid[0], mid[1] - .22, mid[2]]], 10); }      // oars, and their blades
     });
+    // A longship drawn up on the shore: sail furled, oars shipped.
+    make('longshipMoored', M => shipBody(M, false));
+    // A Viking longhouse: low timber walls bowed out like a hull, a great turf roof sweeping down almost to the ground, crossed dragon heads at each gable.
+    make('longhouse', M => { const D = 9, N = 5, zs = Array.from({ length: N }, (_, k) => -D + k / (N - 1) * 2 * D), wd = z => 2.9 * (1 - .16 * (z / D) ** 2), rd = z => 5.3 - .5 * (z / D) ** 2;
+        M.loft(zs.map(z => { const w = wd(z); return [[-w, 0, z], [-w, 1.55, z], [w, 1.55, z], [w, 0, z]]; }), 0, { caps: [true, true] });      // the walls
+        M.loft(zs.map(z => { const w = wd(z) + .45, r = rd(z); return [[-w, 1.25, z], [0, r, z], [w, 1.25, z]]; }), 3, { caps: [true, true] });      // the turf roof
+        for (const s of [-1, 1]) { const z = s * D, r = rd(z); M.line([[0, r - .2, z + s * .05], [-.5, r + .6, z + s * .3], [-.9, r + 1.4, z + s * .2], [-.7, r + 1.7, z + s * .5]], 4); M.line([[0, r - .2, z + s * .05], [.5, r + .6, z + s * .3], [.9, r + 1.4, z + s * .2], [.7, r + 1.7, z + s * .5]], 4); }      // crossed dragon heads on the gables
+        pane(M, 0, 0, -D * (1 - .002), 1.1, 1.45, 'z', 4); pane(M, 0, 0, D * (1 - .002), 1.1, 1.45, 'z', 4);      // a door at each end
+        for (const s of [-1, 1]) { const x = s * wd(0) * 1.003; M.line([[x, .5, -3], [x, .5, 3]], 10); }      // a strake along each side
+        tube(M, [[1.2, rd(-2) * .9, -2, .22], [1.2, rd(-2) * .9 + 1.1, -2, .18]], 10, 5, { hoops: false }); });      // the smoke hole's chimney
+    // A rack for drying fish: three A-frame poles, two bars, and rows of fish hanging head down.
+    make('fishRack', M => { const L = 5;
+        for (const z of [-L, 0, L]) { M.line([[-1.2, 0, z], [0, 3.4, z], [1.2, 0, z]], 10); }
+        M.line([[0, 3.4, -L - .4], [0, 3.4, L + .4]], 10); M.line([[0, 2.3, -L - .2], [0, 2.3, L + .2]], 10);
+        for (const y of [3.4, 2.3]) for (let k = 0; k < 9; k++) { const z = -L + .5 + k * (2 * L - 1) / 8; M.line([[0, y, z], [0, y - .45, z + .1], [0, y - .8, z], [0, y - .95, z + .14], [0, y - .95, z - .14], [0, y - .8, z], [0, y - .45, z - .1], [0, y, z]], 1); } });
     // ---------- High on the cliffs ----------
     // A tiny figure standing on the edge, arms up: someone has climbed all that way.
     const figure = (M, x, y, z, ink, up) => { M.line([[x, y, z], [x - .25, y + .9, z], [x, y + 1.7, z], [x + .25, y + .9, z], [x, y, z]], ink); M.line([[x - .55, y + (up ? 2.3 : 1), z], [x, y + 1.55, z], [x + .55, y + (up ? 2.3 : 1), z]], ink); M.line(Array.from({ length: 7 }, (_, k) => { const a = k / 6 * TAU; return [x + Math.cos(a) * .22, y + 2 + Math.sin(a) * .22, z]; }), ink); };

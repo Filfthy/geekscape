@@ -12,9 +12,9 @@
     const mount = (base, amp) => (x, z, s) => SEA + base + amp * (1 - Math.abs(noise(x / 330, z / 330, s + 46))) ** 1.6 + 22 * noise(x / 110, z / 110, s + 44) + 6 * noise(x / 26, z / 26, s + 45);
     const pines = much => PINES.slice(0, 3).map(p => [p[0], p[1] * much, p[2] * 1.1, p[3], 'g']);
     COUNTRY.fjord = { water: SEA, wet: 'u', clump: .55, density: 6, fjord: [36, 54], height: mount(120, 95), air: 'snow', showers: true, aurora: true,
-        scenery: [...pines(.6), ...rocks(2.5, 1.2)], animals: [], landmarks: ['fjordVillage', 'staveCove', 'fjordVillage'], giant: ['dragon', 'fjordWhale'] };
+        scenery: [...pines(.6), ...rocks(2.5, 1.2)], animals: [], landmarks: ['fjordVillage', 'staveCove', 'fjordVillage', 'vikingCove'], giant: ['dragon', 'fjordWhale'] };
     COUNTRY.sound = { water: SEA, wet: 'u', clump: .4, density: 10, fjord: [52, 80], height: mount(92, 70), air: 'rain', showers: true, mist: true, aurora: true,
-        scenery: [...pines(1.4), ...rocks(1.2, 1.1)], animals: [], landmarks: ['fjordVillage', 'fjordVillage', 'staveCove'], giant: ['fjordWhale', 'fjordWhale', 'dragon'] };
+        scenery: [...pines(1.4), ...rocks(1.2, 1.1)], animals: [], landmarks: ['fjordVillage', 'fjordVillage', 'staveCove', 'vikingCove'], giant: ['fjordWhale', 'fjordWhale', 'dragon'] };
     for (const k of ['fjord', 'sound']) COUNTRY[k].name = k;
     PLANETS.push({ name: 'Fjords', ink: 'N', country: ['fjord', 'sound'], edge: 0 });
 
@@ -69,8 +69,8 @@
     // ---------- The coves ----------
     // A village, or a stave church, in a cove: flat ground by the water where a valley comes down. Its things are put down
     // only once the way past it is laid, so the houses stand on the shore and the boathouses at the water's edge.
-    Object.assign(LANDMARK, { fjordVillage: [1, 46, 70, 'w'], staveCove: [1, 34, 60, 'b'] });
-    Object.assign(VILLAGES, { fjordVillage: L => { L.fjord = 'village'; return []; }, staveCove: L => { L.fjord = 'stave'; return []; } });
+    Object.assign(LANDMARK, { fjordVillage: [1, 46, 70, 'w'], staveCove: [1, 34, 60, 'b'], vikingCove: [1, 42, 66, 'y'] });
+    Object.assign(VILLAGES, { fjordVillage: L => { L.fjord = 'village'; return []; }, staveCove: L => { L.fjord = 'stave'; return []; }, vikingCove: L => { L.fjord = 'viking'; return []; } });
     const landmark = World.prototype.landmark; World.prototype.landmark = function (i, j) {
         const key = i + ',' + j; if (this.landmarks.has(key)) return this.landmarks.get(key); const L = landmark.call(this, i, j); if (L && L.fjord) L.y = SEA + 1.2; return L; };
     const HOUSE = [[.95, .15, .1], [.95, .15, .1], [1, 1, 1], [1, .85, .2], [.9, .35, .12]];
@@ -85,6 +85,12 @@
             for (const q of shore) { if (out.filter(o => o.m === 'boathouse').length >= 4) break; if (near(q.x, q.z, 8)) continue; out.push({ m: 'boathouse', x: q.x, z: q.z, y: SEA + 1.2, yaw: facing(q.x, q.z) + (r() - .5) * .2, s: 1.2, ink: [.95, .15, .1] }); }
             const j = shore.find(q => !near(q.x, q.z, 9)); if (j) out.push({ m: 'jetty', x: j.x, z: j.z, y: SEA + .2, yaw: facing(j.x, j.z), s: 1.2, ink: [.62, .4, .22] });
             for (const q of land.sort(() => r() - .5)) { if (out.length > 17) break; if (near(q.x, q.z, 10)) continue; out.push({ m: 'fjordHouse' + Math.floor(r() * 3), x: q.x, z: q.z, y: L.y - .25, yaw: facing(q.x, q.z) + (r() - .5) * .5, s: 1.2, ink: HOUSE[Math.floor(r() * HOUSE.length)] }); }
+        } else if (L.fjord === 'viking') {
+            const uphill = (x, z) => { const gx = W.height(x + 3, z) - W.height(x - 3, z), gz = W.height(x, z + 3) - W.height(x, z - 3); return Math.atan2(gx, -gz); };
+            for (const q of shore.sort((a, b) => a.dl - b.dl)) { if (out.filter(o => o.m === 'longshipMoored').length >= 3) break; if (near(q.x, q.z, 9.5)) continue; out.push({ m: 'longshipMoored', x: q.x, z: q.z, y: SEA - .1, yaw: uphill(q.x, q.z) + (r() - .5) * .1, s: 1, ink: [.62, .4, .22] }); }      // longships drawn up, bows on the shingle
+            for (const q of land.filter(q => q.dp > q.w + 14).sort((a, b) => a.dl - b.dl)) { if (out.filter(o => o.m === 'longhouse').length >= 2) break; if (near(q.x, q.z, 15) || out.some(o => o.m === 'longhouse' && Math.hypot(o.x - q.x, o.z - q.z) < 28)) continue; out.push({ m: 'longhouse', x: q.x, z: q.z, y: L.y - .25, yaw: facing(q.x, q.z) + Math.PI / 2 + (r() - .5) * .3, s: 1.3, ink: [.62, .4, .22] }); }      // the halls, lying along the shore
+            for (const q of land.sort(() => r() - .5)) { if (out.filter(o => o.m === 'fishRack').length >= 3) break; if (near(q.x, q.z, 9)) continue; out.push({ m: 'fishRack', x: q.x, z: q.z, y: L.y - .2, yaw: facing(q.x, q.z) + Math.PI / 2, s: 1.1, ink: [.62, .4, .22] }); }
+            for (const q of land.sort(() => r() - .5)) { if (out.filter(o => o.m === 'runeStone').length >= 3) break; if (near(q.x, q.z, 6)) continue; out.push({ m: 'runeStone', x: q.x, z: q.z, y: W.height(q.x, q.z) - .3, yaw: facing(q.x, q.z), s: .5 + r() * .2, ink: ROCK }); }
         } else {
             const c = land.filter(q => q.dp > q.w + 12 && q.dp < q.w + 24).sort((a, b) => a.dl - b.dl)[0] || land.sort((a, b) => a.dp - b.dp)[0]; if (c) {      // near the front of the cove, where it can be seen from the water
              out.push({ m: 'staveChurch', x: c.x, z: c.z, y: L.y - .25, yaw: facing(c.x, c.z), s: 1.5, ink: [.62, .4, .22] });
