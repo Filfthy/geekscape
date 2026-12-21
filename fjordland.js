@@ -105,8 +105,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats bergs orcas wing';
-    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats bergs orcas boats wing';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats bergs orcas puffins puffins wing';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats bergs orcas puffins puffins boats wing';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -158,6 +158,13 @@
                 const y = W.height(x, z); if (y < T[1] - 1.5 || Math.max(W.height(x + ax * 4, z + az * 4), W.height(x - ax * 4, z - az * 4)) > y + 4 || W.height(x + dx * 4, z + dz * 4) > y + 6) continue; p.items.push({ m: 'goat', x, z, y: W.height(x, z), s: 2.4, yaw: Math.atan2(ax, -az) + (rand() < .5 ? 0 : Math.PI) + (rand() - .5) * 1.2, ink: [1, 1, 1], step: rand(), speed: .1 + rand() * .08 }); } if (!p.items.length) return false; },
         tick(p, k, dt) { for (const q of p.items) q.step = (q.step + dt * q.speed) % 1; } };
     // Sea eagles, one or two, wheeling slowly high up between the walls.
+    // Puffins: a string of them whirring low over the water towards us and past, keeping to the channel, beaks bright.
+    QUIET.puffins = { off: [5, 11], r: 2, tall: 2, sight: 360, wet: true, again: 45,
+        make(p) { const W = flight.world, n = 4 + Math.floor(rand() * 6); p.w = W.water(p.x, p.z); p.side = Math.sign(p.off) || 1; p.lat = Math.abs(p.off);
+            p.items = Array.from({ length: n }, (_, i) => ({ m: 'puffin', x: p.x, y: -999, z: p.z, s: 1.25, yaw: 0, ink: INK.w, step: rand(), lag: i * 3.2 + rand() * 2, wide: (rand() - .5) * 5, up: rand() * 2.2, ph: rand() * 6 })); },
+        tick(p, k, dt) { const W = flight.world; for (const a of p.items) { const s0 = p.s + 40 - p.t * 17 + a.lag; if (s0 < way.at - 40) { a.y = -999; continue; } const [x, z, h] = onWay(s0), [ax, az] = ahead(h), off = p.side * (p.lat + a.wide), X = x - az * off, Z = z + ax * off;
+                if (W.height(X, Z) > p.w - .3) { a.y = -999; continue; }      // never over land
+                Object.assign(a, { x: X, z: Z, y: p.w + 1.4 + a.up + Math.sin(p.t * 2.3 + a.ph) * .25, yaw: Math.atan2(-ax, az), step: (a.step + dt * 4.5) % 1, fade: smooth(0, 1, p.t) }); } } };
     QUIET.eagles = { off: [0, 0], r: 3, tall: 2, sight: 800, wet: true, blind: true, again: 100,
         make(p) { const n = rand() < .4 ? 2 : 1; p.c = [p.x, p.z]; p.items = Array.from({ length: n }, (_, i) => ({ m: 'seaEagle', x: p.x, y: SEA + 70, z: p.z, s: 1.8, yaw: 0, ink: [.62, .42, .25], step: rand(), a: rand() * TAU, R: 13 + rand() * 9, w: (.2 + rand() * .1) * (i ? -1 : 1), h: 68 + rand() * 24 })); },
         tick(p, k, dt) { for (const q of p.items) { q.a += q.w * dt; q.step = (q.step + dt * .35) % 1; const fx = -Math.sin(q.a) * Math.sign(q.w), fz = Math.cos(q.a) * Math.sign(q.w); Object.assign(q, { x: p.c[0] + Math.cos(q.a) * q.R, z: p.c[1] + Math.sin(q.a) * q.R, y: SEA + q.h + Math.sin(flight.time * .3 + q.a) * 2, yaw: Math.atan2(fx, -fz) }); } } };

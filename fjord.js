@@ -115,6 +115,14 @@
         for (const z of [-L, 0, L]) { M.line([[-1.2, 0, z], [0, 3.4, z], [1.2, 0, z]], 10); }
         M.line([[0, 3.4, -L - .4], [0, 3.4, L + .4]], 10); M.line([[0, 2.3, -L - .2], [0, 2.3, L + .2]], 10);
         for (const y of [3.4, 2.3]) for (let k = 0; k < 9; k++) { const z = -L + .5 + k * (2 * L - 1) / 8; M.line([[0, y, z], [0, y - .45, z + .1], [0, y - .8, z], [0, y - .95, z + .14], [0, y - .95, z - .14], [0, y - .8, z], [0, y - .45, z - .1], [0, y, z]], 1); } });
+    // A puffin: a stout little body, a round head, a huge striped beak of red and yellow, orange feet trailing, short wings whirring.
+    pose('puffin', 6, (M, u) => { const f = Math.sin(u * TAU), up = f * .5;
+        tube(M, [[0, 0, .7, .08], [0, .02, .35, .26], [0, .04, -.2, .3], [0, .1, -.55, .22]], 0, 6, { hoops: [1, 2] });
+        tube(M, [[0, .12, -.55, .2], [0, .18, -.78, .21], [0, .16, -.95, .14]], 0, 6, { hoops: false });
+        M.line([[0, .3, -.95], [0, .12, -1.32], [0, -.02, -.95]], 2, true); M.line([[0, .26, -1.02], [0, .05, -1.02]], 4); M.line([[0, .2, -1.13], [0, .09, -1.13]], 4);      // the beak, red with yellow bands
+        for (const s of [-1, 1]) { M.line(Array.from({ length: 5 }, (_, i) => [s * .15, .22 + Math.sin(i / 5 * TAU) * .05, -.84 + Math.cos(i / 5 * TAU) * .05]), 1, true);      // eyes
+            M.line([[s * .2, .1, -.35], [s * .75, .1 + up * .7, -.2], [s * 1.15, .08 + up, .05], [s * .7, .05 + up * .5, .2], [s * .2, .05, .1]], 0);      // short pointed wings
+            M.line([[s * .08, -.18, .45], [s * .1, -.2, .8], [s * .16, -.16, .9], [s * .04, -.2, .9]], 8); } });      // orange feet trailing
     // ---------- High on the cliffs ----------
     // A tiny figure standing on the edge, arms up: someone has climbed all that way.
     const figure = (M, x, y, z, ink, up) => { M.line([[x, y, z], [x - .25, y + .9, z], [x, y + 1.7, z], [x + .25, y + .9, z], [x, y, z]], ink); M.line([[x - .55, y + (up ? 2.3 : 1), z], [x, y + 1.55, z], [x + .55, y + (up ? 2.3 : 1), z]], ink); M.line(Array.from({ length: 7 }, (_, k) => { const a = k / 6 * TAU; return [x + Math.cos(a) * .22, y + 2 + Math.sin(a) * .22, z]; }), ink); };
