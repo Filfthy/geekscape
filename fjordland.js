@@ -36,21 +36,33 @@
         const shore = SEA + .8 + toe * .12, p = d < w ? SEA - 15 + 9 * (d / w) ** 2 : d < w + 2 ? mix(SEA - 6, SEA + .8, (d - w) / 2) : d < w + 2 + toe ? SEA + .8 + (d - w - 2) * .12 : mix(shore, h, Math.pow((d - w - 2 - toe) / cliff, .55));
         return mix(h, Math.min(h, p), smooth(.04, .3, sh));
     };
-    const shape = World.prototype.shape; World.prototype.shape = function (x, z) { return cut(this, x, z, shape.call(this, x, z)); };
+    // Glaciers: now and then, beside the way, a valley of ice rising from the water up into the mountains, ending in a short ice cliff.
+    // Each is fixed to a point of the way as it is laid. The ground in the valley becomes the ice; at the water it ends in an ice cliff, outside the channel.
+    const glaciers = [], ICE = [.25, .95, 1]; window.GLACIERS = glaciers;
+    const inIce = (G, x, z) => { const dx = x - G.x, dz = z - G.z; if (Math.abs(dx) > 380 || Math.abs(dz) > 380) return null; const along = dx * G.ox + dz * G.oz, across = dx * G.tx + dz * G.tz; return along < G.cw - 4 || along > 350 || Math.abs(across) > G.w + 36 ? null : [along, across]; };
+    const iceTop = (G, along, across) => SEA + 13 + Math.max(0, along - G.cw) * .42 + 5 * Math.max(0, 1 - (across / G.w) ** 2);
+    const glaciate = (W, x, z, h) => { for (const G of glaciers) { if (G.W !== W) continue; const q = inIce(G, x, z); if (!q) continue; const [along, across] = q, k = Math.max(smooth(G.w, G.w + 36, Math.abs(across)), smooth(270, 350, along), smooth(G.cw, G.cw - 4, along)); h = mix(iceTop(G, along, across), h, k); } return h; };
+    const shape = World.prototype.shape; World.prototype.shape = function (x, z) { const h = cut(this, x, z, shape.call(this, x, z)); return glaciers.length ? glaciate(this, x, z, h) : h; };
     World.prototype.fjordWidth = function (x, z) { return width(this, x, z); };
     World.prototype.fjordFrom = fromWay;
     // As the way is laid, the ground along it is worked out again: whatever was asked of it before the water was let in is forgotten.
     const R = 115, forget = (W, x, z) => { for (let i = Math.floor((x - R) / CELL); i <= (x + R) / CELL + 1; i++) for (let j = Math.floor((z - R) / CELL); j <= (z + R) / CELL + 1; j++) W.nodes.delete(i * 67108864 + j); };
     const lay = layWay; layWay = function () {
         const W = flight.world, n0 = way.first + way.points.length; lay(); if (!W) return;
-        for (let n = Math.max(way.first, n0 - 1); n < way.first + way.points.length; n++) { const p = way.points[n - way.first]; if (share(W, p[0], p[1]) > .005) forget(W, p[0], p[1]); }
+        for (let n = Math.max(way.first, n0 - 1); n < way.first + way.points.length; n++) { const p = way.points[n - way.first]; if (share(W, p[0], p[1]) > .005) forget(W, p[0], p[1]);
+            if (n % 25 === 0 && n >= n0 && hash(n, 3, W.seed + 91) < .035 && share(W, p[0], p[1]) > .95 && !glaciers.some(G => Math.hypot(G.x - p[0], G.z - p[1]) < 900) && !(stage.titan && Math.hypot(stage.titan.x - p[0], stage.titan.z - p[1]) < 400)) {
+                const side = hash(n, 4, W.seed + 92) < .5 ? -1 : 1, [ax, az] = ahead(p[2]), G = { x: p[0], z: p[1], ox: -az * side, oz: ax * side, tx: ax, tz: az, w: 24 + hash(n, 5, W.seed + 93) * 12, cw: width(W, p[0], p[1]) + 2, n, W }; if (glaciers.length && glaciers[0].W !== W) glaciers.length = 0;
+                if ([...W.landmarks.values()].some(L => L && L.fjord && Math.hypot(L.x - (G.x + G.ox * 120), L.z - (G.z + G.oz * 120)) < 260)) continue;      // not over a village
+                glaciers.push(G); if (glaciers.length > 10) glaciers.shift(); const R = 400; for (let i = Math.floor((G.x - R) / CELL); i <= (G.x + R) / CELL + 1; i++) for (let j = Math.floor((G.z - R) / CELL); j <= (G.z + R) / CELL + 1; j++) W.nodes.delete(i * 67108864 + j); (W.dirty ||= []).push([G.x - R, G.z - R, G.x + R, G.z + R]);
+                for (let i = Math.floor((G.x - R) / PATCH); i <= (G.x + R) / PATCH; i++) for (let j = Math.floor((G.z - R) / PATCH); j <= (G.z + R) / PATCH; j++) W.patches.delete(i + ',' + j); } }
         for (const L of W.landmarks.values()) if (L && L.fjord && !L.built) { const P = way.points[way.points.length - 1], ahead = Math.hypot(P[0] - L.x, P[1] - L.z); if (ahead > 320 && fromWay(L.x, L.z) + 200 < ahead) { L.built = true; build(W, L); } }      // once the way has gone on past it
     };
     // The colours: grass low down, bare rock up the cliffs and the steep places, snow on the tops.
     const paint = World.prototype.paint; World.prototype.paint = function (x, z, h, out, cell) {
         const r = paint.call(this, x, z, h, out, cell); if (out[3] < .1 || out[3] > .4 || share(this, x, z) < .3) return r;
         const s = this.seed, up = h - SEA, e = 6, steep = Math.abs(this.height(x + e, z) - this.height(x - e, z)) + Math.abs(this.height(x, z + e) - this.height(x, z - e));
-        const c = up > 118 + 16 * noise(x / 140, z / 140, s + 47) ? SNOW : up > 30 + 14 * noise(x / 90, z / 90, s + 48) || steep > 24 ? ROCK : GRASS;
+        let c = up > 118 + 16 * noise(x / 140, z / 140, s + 47) ? SNOW : up > 30 + 14 * noise(x / 90, z / 90, s + 48) || steep > 24 ? ROCK : GRASS;
+        for (const G of glaciers) { const q = G.W === this && inIce(G, x, z); if (q && q[0] > G.cw - 4 && q[0] < 330 && Math.abs(q[1]) < G.w + 6 && Math.abs(h - iceTop(G, q[0], q[1])) < 2.5) c = ICE; }
         for (let i = 0; i < 3; i++) out[i] = c[i] * .88; out[3] = .45; return r;
     };
 
@@ -87,8 +99,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles orcas wing';
-    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles orcas boats wing';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats bergs orcas wing';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats bergs orcas boats wing';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -102,7 +114,7 @@
     // A waterfall: a veil of water down the cliff face from the top, streaks running down it, spray where it meets the fjord.
     // Now and then a row of them, four to six narrow falls side by side down the same wall.
     QUIET.veilFalls = { off: [18, 30], r: 3, tall: 2, sight: 900, wet: true, blind: true, again: 22,
-        make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, many = rand() < .3 ? 4 + Math.floor(rand() * 3) : 1; p.items = []; p.falls = [];
+        make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, many = rand() < .3 ? 4 + Math.floor(rand() * 3) : 1; p.items = []; p.falls = []; if (nearIce(W, p)) return false;
             for (let j = 0; j < many; j++) { const o = (j - (many - 1) / 2) * 13, { foot, top, prof } = across(W, p.x + ax * o, p.z + az * o, dx, dz); if (foot === null || top === null || prof.length < 4) continue;
                 const wide = many > 1 ? 1.6 + rand() * 1.8 : 4 + rand() * 7; p.falls.push({ prof, foot: prof[0], wide, strands: many > 1 ? 3 : 4 + Math.floor(wide / 1.3), phase: rand(), speed: 1.4 + rand() * .5 }); }
             if (!p.falls.length) { p.dead = true; return; } const F = p.falls[0]; Object.assign(p, { dx, dz, ax, az, foot: F.foot, top: F.prof[F.prof.length - 1][1] }); },
@@ -113,12 +125,32 @@
                 const f = F.foot, cx = f[0] - p.dx * 2, cz = f[2] - p.dz * 2, rings = p.falls.length > 1 ? 2 : 3;
                 for (let i = 0; i < rings; i++) { const a0 = (T * .5 + i / rings + F.phase) % 1, rr = 2 + a0 * F.wide * 1.4; for (let s = 0; s < 12; s++) { const a = s / 12 * Math.PI, b = (s + 1) / 12 * Math.PI; loose.line([cx + (p.ax * Math.cos(a) - p.dx * Math.sin(a)) * rr, SEA + .15, cz + (p.az * Math.cos(a) - p.dz * Math.sin(a)) * rr], [cx + (p.ax * Math.cos(b) - p.dx * Math.sin(b)) * rr, SEA + .15, cz + (p.az * Math.cos(b) - p.dz * Math.sin(b)) * rr], INK.w, k * (1 - a0) * .8, 1.1); } }
                 const t0 = at(0, 0); loose.line([t0[0] - p.ax * F.wide * .5, t0[1] + .2, t0[2] - p.az * F.wide * .5], [t0[0] + p.ax * F.wide * .5, t0[1] + .2, t0[2] + p.az * F.wide * .5], ink, k, 1.4); } } };
+    const onIce = (W, x, z) => glaciers.some(G => { if (G.W !== W) return false; const q = inIce(G, x, z); return q && q[0] > G.cw - 8 && q[0] < 335 && Math.abs(q[1]) < G.w + 12; });
+    const patch = World.prototype.patch; World.prototype.patch = function (i, j) { const had = this.patches.has(i + ',' + j), list = patch.call(this, i, j); if (!had && glaciers.length) for (let n = list.length - 1; n >= 0; n--) if (onIce(this, list[n].x, list[n].z)) list.splice(n, 1); return list; };
+    const nearIce = (W, p) => glaciers.some(G => G.W === W && Math.hypot(G.x - p.x, G.z - p.z) < 220);
+    // Bands across the ice, bowed down towards the water, as the glacier flows; drawn on the ice as we come near.
+    FRAME.push((dt, light) => { const f = flight; for (const G of glaciers) { if (G.W !== f.world) continue; const d = Math.hypot(G.x - f.x, G.z - f.z); if (d > 1300) continue; const k = light * smooth(1300, 900, d);
+        for (let i = 0; i < 7; i++) { let last = null; for (let j = 0; j <= 14; j++) { const across = (j / 14 * 2 - 1) * G.w * .8, along = G.cw + 22 + i * 34 - 16 * (1 - (across / G.w) ** 2), x = G.x + G.ox * along + G.tx * across, z = G.z + G.oz * along + G.tz * across, q = [x, f.world.height(x, z) + 1.2, z]; if (last) loose.line(last, q, INK.w, k * (1 - i / 9), 1.6); last = q; } } } });
+    // Ice calved from the glacier front, floating in the fjord before it.
+    QUIET.bergs = { off: [10, 24], r: 4, tall: 4, sight: 900, wet: true, blind: true, again: 30,
+        make(p) { const W = flight.world, G = glaciers.find(G => G.W === W && Math.hypot(G.x - p.x, G.z - p.z) < 240); p.items = []; if (!G) return false; const n = 3 + Math.floor(rand() * 4);
+            for (let i = 0; i < n * 3 && p.items.length < n; i++) { const along = G.cw - 9 - rand() * 22, across = (rand() - .5) * G.w * 2.4, x = G.x + G.ox * along + G.tx * across, z = G.z + G.oz * along + G.tz * across; if (Math.abs(along) < 10 || W.height(x, z) > SEA - 1.5 || p.items.some(q => Math.hypot(q.x - x, q.z - z) < 7)) continue;
+                p.items.push({ m: 'iceberg' + Math.floor(rand() * 6), x, z, y: SEA - .4, s: 1.6 + rand() * 2.2, yaw: rand() * TAU, ink: ICE, step: 0, b: rand() * TAU }); } if (!p.items.length) return false; p.x = G.x; p.z = G.z; },
+        tick(p, k, dt) { for (const q of p.items) q.y = SEA - .4 + Math.sin(flight.time * .5 + q.b) * .15; } };
     // High on the cliff top, something standing out over the drop: a square pulpit of rock, or a thin tongue jutting straight out, with someone standing on it.
     QUIET.cliffTop = { off: [20, 30], r: 3, tall: 2, sight: 1300, wet: true, blind: true, again: 240,
-        make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, { top, prof } = across(W, p.x, p.z, dx, dz); p.items = [];
+        make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, { top, prof } = across(W, p.x, p.z, dx, dz); p.items = []; if (nearIce(W, p)) return false;
             if (top === null || prof.length < 4) { p.dead = true; return; } let T = null; for (let i = prof.length - 1; i >= 0 && !T; i--) { const q = prof[i]; if (q[1] > SEA + 60 && q[1] - W.height(q[0] - dx * 8, q[2] - dz * 8) > 22) T = q; }      // the highest point with a sheer drop just in front of it
             if (!T) { p.dead = true; return; } const m = rand() < .5 ? 'rockPulpit' : 'rockTongue', back = m === 'rockPulpit' ? -7 : 0;      // the pulpit stands out proud of the face
             p.items = [{ m, x: T[0] + dx * back, y: T[1] + (m === 'rockPulpit' ? 1.2 : .6), z: T[2] + dz * back, s: m === 'rockPulpit' ? 1.8 : 1.5, yaw: Math.atan2(-dx, dz), ink: ROCK, step: 0 }]; } };
+    // Mountain goats on the very edge of the cliff top, small against the sky, grazing.
+    QUIET.goats = { off: [18, 30], r: 3, tall: 2, sight: 900, wet: true, blind: true, again: 120,
+        make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, { top, prof } = across(W, p.x, p.z, dx, dz); p.items = []; if (nearIce(W, p) || top === null) return false;
+            const lip = P => { for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; if (q[1] > SEA + 40 && q[1] - W.height(q[0] - dx * 6, q[2] - dz * 6) > 14) return q; } return null; };
+            if (!lip(prof)) return false; const n = 2 + Math.floor(rand() * 3);
+            for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * (3 + rand() * 2.5), c = across(W, p.x + ax * a, p.z + az * a, dx, dz), T = c.top !== null && lip(c.prof); if (!T) continue; const b = 1 + rand() * 2, x = T[0] + dx * b, z = T[2] + dz * b;
+                const y = W.height(x, z); if (y < T[1] - 1.5 || Math.max(W.height(x + ax * 4, z + az * 4), W.height(x - ax * 4, z - az * 4)) > y + 4 || W.height(x + dx * 4, z + dz * 4) > y + 6) continue; p.items.push({ m: 'goat', x, z, y: W.height(x, z), s: 2.4, yaw: Math.atan2(ax, -az) + (rand() < .5 ? 0 : Math.PI) + (rand() - .5) * 1.2, ink: [1, 1, 1], step: rand(), speed: .1 + rand() * .08 }); } if (!p.items.length) return false; },
+        tick(p, k, dt) { for (const q of p.items) q.step = (q.step + dt * q.speed) % 1; } };
     // Sea eagles, one or two, wheeling slowly high up between the walls.
     QUIET.eagles = { off: [0, 0], r: 3, tall: 2, sight: 800, wet: true, blind: true, again: 100,
         make(p) { const n = rand() < .4 ? 2 : 1; p.c = [p.x, p.z]; p.items = Array.from({ length: n }, (_, i) => ({ m: 'seaEagle', x: p.x, y: SEA + 70, z: p.z, s: 1.8, yaw: 0, ink: [.62, .42, .25], step: rand(), a: rand() * TAU, R: 13 + rand() * 9, w: (.2 + rand() * .1) * (i ? -1 : 1), h: 68 + rand() * 24 })); },
