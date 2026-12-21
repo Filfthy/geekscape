@@ -246,4 +246,11 @@
             M.line(Array.from({ length: 9 }, (_, i) => { const a = i / 9 * TAU; return [Math.cos(a) * .25, Math.sin(a) * .25, -.27]; }), 1, true);      // the pale face
             for (const q of [-1, 1]) { M.line([[q * .04, .08, -.31], [q * .12, .01, -.32], [q * .22, -.05, -.3]], 10); M.line(Array.from({ length: 5 }, (_, i) => [q * .11 + Math.cos(i / 5 * TAU) * .035, .02 + Math.sin(i / 5 * TAU) * .035, -.33]), 1, true); }      // the dark mask through the eyes
             M.line([[-.07, -.12, -.31], [0, -.15, -.32], [.07, -.12, -.31]], 10); }); });
+    // A capybara: a big barrel of a rodent with a blunt square head, little ears and short legs, grazing; the head dips to the grass and comes up chewing.
+    pose('capybara', 16, (M, u) => { const g = Math.max(0, Math.sin(u * TAU)), nod = .15 + .75 * g * g, chew = .03 * Math.sin(u * TAU * 6);
+        body(M, [[1.3, .2, .45, .8], [1.05, .46, .3, 1.02], [.4, .54, .24, 1.08], [-.3, .5, .28, 1.04], [-.82, .36, .42, .98]], 8);
+        for (const [x, z] of [[-.3, -.5], [.3, -.5], [-.34, .85], [.34, .85]]) { M.line([[x - .06, .4, z], [x - .04, 0, z + .04]], 0); M.line([[x + .06, .4, z], [x + .04, 0, z + .04]], 0); M.line([[x - .07, 0, z - .06], [x + .07, 0, z - .06]], 0); }      // short legs
+        placed(M, { y: .86, z: -.72, tip: -nod }, () => { body(M, [[.05, .27, -.12, .3], [-.35, .29, -.18, .32], [-.7, .26, -.2 + chew, .3], [-.92, .2, -.16 + chew, .22]], 8);
+            M.line([[-.1, -.2 + chew, -.93], [.1, -.2 + chew, -.93]], 10); for (const q of [-1, 1]) { M.line([[q * .07, .1, -.94], [q * .11, .06, -.94]], 10); M.line(Array.from({ length: 5 }, (_, i) => [q * .27, .2 + Math.sin(i / 5 * TAU) * .05, -.3 + Math.cos(i / 5 * TAU) * .05]), 10, true); M.line([[q * .17, .3, .02], [q * .22, .44, .06], [q * .27, .3, .1]], 0); } }); });      // nose, nostrils, eyes high up, little round ears
+
 })();

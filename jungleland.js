@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs botos botos sloths sloths riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs botos sloths sloths riverBridge fireflies butterflies gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs botos botos capybaras capybaras sloths sloths riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras sloths sloths riverBridge fireflies butterflies gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -94,6 +94,18 @@
                 if (up) { q.y = p.w - 1.3 + Math.sin(a * Math.PI) * 1.05; q.tip = Math.cos(a * Math.PI) * .32; q.step = (q.step + dt * .6) % 1; } else q.y = -999;
                 const ring = (u, x, z) => { if (u < 0 || u > 1) return; const rr = .8 + u * 5; for (let i = 0; i < 14; i++) { const a0 = i / 14 * TAU, a1 = (i + 1) / 14 * TAU; loose.line([x + Math.cos(a0) * rr, p.w + .08, z + Math.sin(a0) * rr], [x + Math.cos(a1) * rr, p.w + .08, z + Math.sin(a1) * rr], INK.w, k * (1 - u) * .8, 1.1); } };
                 if (up && a < .15) b.at = [q.x, q.z]; if (b.at) ring((t - .02) / .3 * 1.2, b.at[0], b.at[1]); if (up && a > .85) b.out = [q.x, q.z]; if (b.out && !up) ring((t - .3) / .2, b.out[0], b.out[1]); } } };
+    // Capybaras: a family grazing at the water's edge, and one or two swimming, only their backs and heads above the water.
+    QUIET.capybaras = { off: [12, 26], r: 9, tall: 2, sight: 260, again: 45,
+        make(p) { const W = flight.world, w = W.water(p.x, p.z); p.items = []; p.swim = []; let bank = null;
+            for (let i = 0; i < 40 && !bank; i++) { const x = p.x + (rand() - .5) * 40, z = p.z + (rand() - .5) * 40, h = W.height(x, z); if (h > w + .2 && h < w + 1.6 && fromWay(x, z) > 7) bank = [x, z]; }
+            if (!bank) return false; const C = INK_CAPY;
+            for (let i = 0; i < 14 && p.items.length < 6; i++) { const x = bank[0] + (rand() - .5) * 12, z = bank[1] + (rand() - .5) * 12, h = W.height(x, z); if (h < w + .15 || h > w + 2.2 || fromWay(x, z) < 6 || p.items.some(q => Math.hypot(q.x - x, q.z - z) < 4)) continue; const small = p.items.length > 2 && rand() < .5;
+                p.items.push({ m: 'capybara', x, z, y: h - .05, s: small ? 1 : 1.45, yaw: rand() * TAU, ink: C, step: rand(), speed: .05 + rand() * .05 }); }
+            for (let i = 0; i < 20 && p.swim.length < 2; i++) { const x = bank[0] + (rand() - .5) * 26, z = bank[1] + (rand() - .5) * 26; if (W.height(x, z) > w - 1.2 || fromWay(x, z) < 6) continue; const q = { m: 'capybara', x, z, y: w - .95, s: 1.4, yaw: rand() * TAU, ink: C, step: .5, speed: 0 }; p.items.push(q); p.swim.push({ q, turn: (rand() - .5) * .3 }); }
+            if (p.items.length < 3) return false; p.w = w; },
+        tick(p, k, dt) { const W = flight.world; for (const q of p.items) if (q.speed) q.step = (q.step + dt * q.speed) % 1;
+            for (const b of p.swim) { const q = b.q, [fx, fz] = ahead(q.yaw), nx = q.x + fx * dt * .9, nz = q.z + fz * dt * .9; if (W.height(nx, nz) < p.w - 1.2 && fromWay(nx, nz) > 5) { q.x = nx; q.z = nz; q.yaw += b.turn * dt; } else q.yaw += dt;
+                const back = [q.x - fx * 1.4, q.z - fz * 1.4], side = [-fz, fx]; for (const sd of [-1, 1]) loose.line([q.x + side[0] * sd * .5 - fx * .3, p.w + .06, q.z + side[1] * sd * .5 - fz * .3], [back[0] + side[0] * sd * 1.3, p.w + .06, back[1] + side[1] * sd * 1.3], INK.w, k * .7, 1.1); } } };      // a V of ripples behind each swimmer
     // A sloth hanging under a branch of one of the big trees beside the way, creeping along it one hooked hand at a time.
     const LEAN = [0, 1, 2, 3].map(k => { const r = BUILD.stream(5100 + k); r(); return [(r() - .5) * 1.6, (r() - .5) * 1.6, [15, 18, 13, 20][k]]; });
     QUIET.sloths = { off: [12, 24], r: 4, tall: 10, sight: 260, again: 60,
@@ -115,7 +127,7 @@
             for (const E of [A, B]) for (const side of [-1, 1]) loose.line([E[0] + ux * side * .95, E[1] - .3, E[2] + uz * side * .95], [E[0] + ux * side * .95, E[1] + 2.6, E[2] + uz * side * .95], wood, k, 2);
             for (const side of [-1, 1]) { let a = null, h = null; for (let i = 0; i <= n; i++) { const u = i / n, d = at(u, side, 0), t = at(u, side, 1.7); if (a) { loose.line(a, d, rope, k, 1.3); loose.line(h, t, rope, k, 1.3); } if (i % 2 === 0) loose.line(d, t, rope, k * .8, 1); a = d; h = t; } }
             for (let i = 1; i < n; i++) loose.line(at(i / n, -1, 0), at(i / n, 1, 0), wood, k, 1.6); } };
-    BEASTS.jaguar = [1.35, [1, 1], 6]; COAT.jaguar = [1, .72, .12];
+    BEASTS.jaguar = [1.35, [1, 1], 6]; COAT.jaguar = [1, .72, .12]; const INK_CAPY = [.9, .55, .25];
     // Fireflies: a drift of tiny sparks low among the trees beside the way, each blinking on and off in its own time.
     QUIET.fireflies = { off: [7, 15], r: 8, tall: 4, sight: 160, again: 35, blind: true,
         make(p) { const W = flight.world, [ax, az] = ahead(p.h); p.items = []; p.flies = [];
