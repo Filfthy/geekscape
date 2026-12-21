@@ -291,4 +291,10 @@
     make('stiltHouse1', M => stiltHouse(M, 5, 6.5, 2.4));
     make('stiltHouse2', M => stiltHouse(M, 3.4, 4, 2));
 
+    // A round plank deck built round a tree trunk high in the canopy, posts and a rail round its edge.
+    make('canopyDeck', M => { const n = 8, R = 2.6, ring = (r, y) => Array.from({ length: n }, (_, k) => { const a = (k + .5) / n * TAU; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
+        const top = ring(R, 0), bot = ring(R, -.3); M.faces([[0, 0, 0], ...top], Array.from({ length: n }, (_, k) => [0, 1 + k, 1 + (k + 1) % n]).flat()); M.loft([bot, top], 0, { caps: [false, false] });
+        for (const [x, y, z] of top) M.line([[x, 0, z], [x, 1.1, z]], 0); M.line(ring(R, 1.1), 0, true);
+        for (const [x, , z] of bot) M.line([[x, -.3, z], [x * .25, -2.2, z * .25]], 0); });      // braces down to the trunk
+
 })();

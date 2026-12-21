@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths riverBridge fireflies butterflies gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -154,6 +154,18 @@
         tick(p, k, dt) { const f = flight, q = p.items[0]; q.step = (q.step + dt * .045) % 1;
             if (!(p.check > 0)) { p.check = .4; p.there = !!(f.seen && f.seen.includes(p.tree)); } p.check -= dt;      // only while its tree is drawn
             const R = REACH.v * (f.reach || 1), d = Math.hypot(q.x - f.x, q.z - f.z); q.fade = p.there ? 1 - smooth(330 * R, 480 * R, d) : 0; } };      // and fading in with it
+    // A canopy walkway: three or four big trees beside the way, a plank deck round each trunk high up, rope bridges slung from deck to deck, and a rope ladder down from the first.
+    QUIET.canopyWalk = { off: [20, 32], r: 24, tall: 20, sight: 420, slope: .6, again: 130,
+        make(p) { const W = flight.world, [ax, az] = ahead(p.h), n = 3 + (rand() < .5 ? 1 : 0); p.items = []; p.decks = [];
+            for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 16, x = p.x + ax * u + (rand() - .5) * 5, z = p.z + az * u + (rand() - .5) * 5, g = W.surface(x, z) - .4; if (g < W.water(x, z) + .3 || fromWay(x, z) < 17) return false;
+                const k = Math.floor(rand() * 4), s = 1.1, yaw = rand() * TAU, [lx, lz, H] = LEAN[k], ox = lx * .68 * s, oz = lz * .68 * s, tx = x + ox * Math.cos(yaw) - oz * Math.sin(yaw), tz = z + ox * Math.sin(yaw) + oz * Math.cos(yaw), ty = g + H * .55 * s;
+                p.items.push({ m: 'canopyTree' + k, x, z, y: g, s, yaw, ink: INK[rand() < .5 ? 'e' : 'J'], step: 0 }, { m: 'canopyDeck', x: tx, z: tz, y: ty, s: 1, yaw: 0, ink: [.75, .48, .22] }); p.decks.push([tx, ty, tz, g]); } },
+        tick(p, k) { const T = flight.time, rope = [.9, .62, .3], wood = [.75, .48, .22], D = p.decks;
+            for (let i = 0; i + 1 < D.length; i++) { const P = D[i], Q = D[i + 1], dx = Q[0] - P[0], dz = Q[2] - P[2], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, sx = -uz, sz = ux, A = [P[0] + ux * 2.5, P[1], P[2] + uz * 2.5], B = [Q[0] - ux * 2.5, Q[1], Q[2] - uz * 2.5], span = L - 5, m = Math.max(8, Math.round(span / 1.2)), sway = Math.sin(T * .8 + i) * .2;
+                const at = (t, side, up) => { const s4 = 4 * t * (1 - t); return [mix(A[0], B[0], t) + sx * (side * .7 + sway * s4), mix(A[1], B[1], t) + up - span * .06 * s4 * (up ? .7 : 1), mix(A[2], B[2], t) + sz * (side * .7 + sway * s4)]; };
+                for (const side of [-1, 1]) { let a = null, h = null; for (let j = 0; j <= m; j++) { const t = j / m, d = at(t, side, 0), u = at(t, side, 1.2); if (a) { loose.line(a, d, rope, k, 1.2); loose.line(h, u, rope, k, 1.2); } if (j % 2 === 0) loose.line(d, u, rope, k * .7, 1); a = d; h = u; } }
+                for (let j = 1; j < m; j++) loose.line(at(j / m, -1, 0), at(j / m, 1, 0), wood, k, 1.4); }
+            const F = D[0], lx = F[0] + 2.2, lz = F[2]; for (const o of [-.35, .35]) loose.line([lx, F[1] - .2, lz + o], [lx, F[3] + .2, lz + o], rope, k, 1.1); for (let y = F[3] + .8; y < F[1] - .4; y += .9) loose.line([lx, y, lz - .35], [lx, y, lz + .35], wood, k * .8, 1); } };      // the rope ladder
     // A rope bridge slung across the river where it narrows, from bank to bank, a post either side at each end, swaying a little.
     QUIET.riverBridge = { off: [16, 34], r: 6, tall: 4, sight: 420, wet: true, again: 90,
         make(p) { const W = flight.world, w = W.water(p.x, p.z); if (W.height(p.x, p.z) > w - 1) return false; let best = null;
