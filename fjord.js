@@ -306,4 +306,23 @@
         const sp = u * TAU / 7; for (let b = 0; b < 7; b++) { const a = b / 7 * TAU + sp; M.line([[0, 0, 17.1], [Math.cos(a) * 1.4, Math.sin(a) * 1.4, 17.4]], 0); }      // the propeller
         for (const q of [-1, 1]) { const x = q * 1.0 + (q < 0 ? -.01 : .01); M.line([[x, 3.6, -6.6], [x, 4.4, -6.6 + q * .3], [x, 3.6, -6.6 + q * .6]], 1); M.line([[x, 3.6, -5.4], [x, 4.4, -5.4], [x, 4.4, -5.0], [x, 3.6, -5.0], [x, 3.6, -5.4]], 1); } });      // a white number on the tower
 
+    // A fisherman in a little red rowing boat, oars shipped, sitting out over the side in his yellow oilskins with a rod, the tip nodding and the float bobbing.
+    pose('fishingDory', 16, (M, u) => {
+        const L = 5.4, N = 9, rings = [], bob = Math.sin(u * TAU);
+        for (let i = 0; i < N; i++) { const f = i / (N - 1), e = 2 * f - 1, z = e * L / 2, w = 1.1 * Math.pow(Math.sin(Math.PI * f), .7) + .05, top = .75 + .28 * e * e, bot = .05 + .22 * e * e, mid = (top + bot) / 2;
+            rings.push([[w, top, z], [w * .82, mid, z], [0, bot, z], [-w * .82, mid, z], [-w, top, z]]); }
+        M.loft(rings, 0, { hoops: false, posts: false });
+        for (const k of [0, 1, 3, 4]) M.line(rings.map(r => r[k]), 0);      // gunwales and chines
+        for (const i of [2, 4, 6]) for (const k of [[0, 1], [4, 3]]) M.line([rings[i][k[0]], rings[i][k[1]]], 0);      // ribs
+        for (const i of [3, 5]) M.line([rings[i][0], rings[i][4]], 0);      // thwarts
+        M.line([rings[0][2], [0, rings[0][0][1] + .3, rings[0][0][2] - .12]], 0); M.line([rings[N - 1][2], [0, rings[N - 1][0][1] + .3, rings[N - 1][0][2] + .12]], 0);      // stem and stern posts
+        for (const q of [-1, 1]) { const x = q * .95; M.line([[x, .86, -1.7], [x, .86, 1.9]], 10); M.line([[x - q * .02, .86, 1.9], [x - q * .14, .86, 2.6], [x + q * .14, .86, 2.6], [x + q * .02, .86, 1.9]], 10); }      // the oars, shipped
+        M.line([[0, 1.0, 2.45], [0, 1.75, 2.45]], 10); M.box(0, 1.6, 2.45, .13, .17, .13, 8);      // a lantern on a pole at the stern
+        const z0 = .6; M.box(0, .78, z0, .5, .7, .55, 4); M.box(0, 1.48, z0, .34, .34, .34, 1);      // body in oilskins, and his head
+        const brim = Array.from({ length: 8 }, (_, i) => [Math.cos(i / 8 * TAU) * .36, 1.84 - (Math.cos(i / 8 * TAU) < 0 ? .1 : 0), z0 + Math.sin(i / 8 * TAU) * .36]); M.line(brim, 4, true); M.box(0, 1.82, z0, .3, .2, .3, 4);      // his sou'wester
+        const hand = [.6, 1.12 + bob * .03, z0], tip = [2.5, 2.15 + bob * .18, z0 - .25], flt = [2.95, .2 + Math.sin(u * TAU * 2) * .05, z0 - .4];
+        for (const q of [-1, 1]) M.line([[.05, 1.35, z0 + q * .27], [.38, 1.12, z0 + q * .2], hand], 4);      // arms out to the rod
+        M.line([[.15, .95, z0], hand, tip], 10); M.line([tip, flt], 1);      // rod and line
+        M.line([[flt[0], flt[1] + .14, flt[2]], [flt[0] + .07, flt[1], flt[2]], [flt[0], flt[1] - .06, flt[2]], [flt[0] - .07, flt[1], flt[2]]], 8, true); });      // the float
+
 })();

@@ -107,8 +107,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro avalanche submarine wing';
-    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip ferry ferry hydro submarine boats wing';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro avalanche submarine wing dory dory';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip ferry ferry hydro submarine boats wing dory dory';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -446,4 +446,16 @@
             for (const o of [-2.4, 2.4]) { const pts = []; const sag = d => { if (d < ta) return mix(deck + 8, top, (d - a) / (ta - a)); if (d > tb) return mix(top, deck + 8, (d - tb) / (b - tb)); const u = (d - ta) / (tb - ta); return top - (top - deck - 2) * (1 - (2 * u - 1) ** 2); };
                 for (let d = a; d <= b + .01; d += (b - a) / 30) pts.push(at(d, sag(d))); for (let i = 1; i < pts.length; i++) L([pts[i - 1][0] + ax * o, pts[i - 1][1], pts[i - 1][2] + az * o], [pts[i][0] + ax * o, pts[i][1], pts[i][2] + az * o], grey, 1.2);      // the main cables
                 for (let d = ta + 4; d < tb; d += 4) { const q = at(d, sag(d)); L([q[0] + ax * o, q[1], q[2] + az * o], [q[0] + ax * o, deck, q[2] + az * o], grey, .9); } } } };      // and the hangers
+// A fisherman sitting out in his rowing boat on still water near the way, rocking gently, rings spreading from his float, now and then a bite tugging it under.
+QUIET.dory = { off: [16, 26], r: 6, tall: 3, sight: 380, wet: true, again: 140,
+    make(p) { const W = flight.world, w = W.water(p.x, p.z); if (W.height(p.x, p.z) > w - 2) return false;
+        for (let a = 0; a < 8; a++) if (W.height(p.x + Math.cos(a / 8 * TAU) * 6, p.z + Math.sin(a / 8 * TAU) * 6) > w - 1) return false;
+        const S = 1.3; p.items = [{ m: 'fishingDory', x: p.x, z: p.z, y: w - .35 * S, s: S, yaw: rand() * TAU, ink: [.95, .22, .15], step: rand() }]; Object.assign(p, { w, S, rings: [], bite: 5 + rand() * 6, drops: [] }); },
+    tick(p, k, dt) { const T = flight.time, q = p.items[0], white = [.85, .97, 1]; q.y = p.w - .35 * p.S + Math.sin(T * 1.3 + p.x) * .05;
+        const fl = onModel(q, 2.95, .2, .2); p.bite -= dt; if (rand() < dt * .7) p.rings.push([fl[0], fl[2], 0]);
+        if (p.bite < 0) { p.bite = 7 + rand() * 9; for (let j = 0; j < 10; j++) p.drops.push({ x: fl[0], y: p.w, z: fl[2], vx: (rand() - .5) * 2.5, vy: 2.5 + rand() * 2, vz: (rand() - .5) * 2.5 }); p.rings.push([fl[0], fl[2], 0], [fl[0], fl[2], -.3]); }      // a bite
+        for (const r of p.rings) { r[2] += dt; if (r[2] < 0) continue; const rad = .2 + r[2] * .9, a = 1 - r[2] / 2.4; const pts = Array.from({ length: 11 }, (_, i) => [r[0] + Math.cos(i / 10 * TAU) * rad, p.w + .04, r[1] + Math.sin(i / 10 * TAU) * rad]); for (let i = 1; i < pts.length; i++) loose.line(pts[i - 1], pts[i], white, k * a * .55, 1.1); }
+        p.rings = p.rings.filter(r => r[2] < 2.4);
+        for (const d of p.drops) { d.vy -= 12 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; loose.line([d.x, d.y, d.z], [d.x - d.vx * .04, d.y - d.vy * .04, d.z - d.vz * .04], white, k * .8, 1.3); }
+        p.drops = p.drops.filter(d => d.y > p.w); } };
 })();
