@@ -152,5 +152,5 @@
             const c = (f.time * .06 + V.i * .31) % 1, on = smooth(0, .05, c) * smooth(.42, .3, c); if (on > .02) for (let i = 0; i < 16; i++) { const L = 1.5 + hash(i, V.i, 5), q = (f.time * .7 + hash(i, V.i, 6) * L) % L, o = (hash(i, V.i, 7) - .5) * .5, p = t => at(o * t, 1 + (.75 * t - .42 * t * t) * (.6 + hash(i, V.i, 8) * .5)); lines.line(p(Math.max(0, q - .12)), p(q), q < .6 ? WHITE : q < 1.1 ? GOLD : HOT, k * on * smooth(L, L * .7, q), 1); }
             let last = null; for (let j = 0; j < 2; j++) { last = null; for (let i = 0; i <= 12; i++) { const u = i / 12, p = at(u * u * .8 + (j - .5) * .16 * (1 + u * 3) + .07 * Math.sin(u * 9 - f.time * .5 + j * 2) * u, 1 + u * (1.1 + .5 * on)); if (last) lines.line(last, p, ASH, k * .8 * (1 - u), 1); last = p; } } } });
     const step0 = stage.step; stage.step = (dt, K, near, far) => { step0(dt, K, near, far); for (const q of rafts) near.push(q); for (const q of puffs1) far.push(q); };
-    window.MAGMA = { E,  fromRiver, fromWay, share, coneAt, stands, CELLS, CRATER, side, river: () => { fresh(); return RIVER; }, LAVA, HOT, GOLD, WHITE, RED, ROCK };
+    window.MAGMA = { E, onRiver, molten, plume, rafts, fromRiver, fromWay, share, coneAt, stands, CELLS, CRATER, side, river: () => { fresh(); return RIVER; }, LAVA, HOT, GOLD, WHITE, RED, ROCK };
 })();
