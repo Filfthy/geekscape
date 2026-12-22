@@ -120,4 +120,29 @@
 
     // ---------- The giant ape: the troop's own build, made huge ----------
     MODELS.bigApe = MODELS.gorilla; MODELS.bigApeBeat = MODELS.gorillaBeat;
+    // ---------- The frost giant: a Jötunn of ice, wading the fjord; a long icy beard, a crown of ice spikes, white furs over his shoulders and round his waist, an uprooted pine for a club over one shoulder ----------
+    function frostGiant(M, u) {
+        const bob = .18 * wave(u, 2), sw = wave(u), ring = (rad, y, z = 0, n = 12, sq = 1) => Array.from({ length: n }, (_, i) => { const q = i / n * TAU; return [Math.cos(q) * rad, y, z + Math.sin(q) * rad * sq]; });
+        legs(M, u, { wide: 1.25, hip: 6.2 + bob, z: 0, R: 1.4, lift: 1, heel: .6, a: 3.1, b: 3, r: 1.15, toes: .9 });
+        tube(M, [[0, 6.1 + bob, .1, 1.5], [0, 7.6 + bob, 0, 1.65], [0, 9.6 + bob, -.1, 2.2], [0, 11 + bob, 0, 1.95], [0, 11.8 + bob, .05, .95]], 0, 10, { posts: 3 });
+        M.loft([ring(1.75, 7.4 + bob), ring(2.2, 5.6 + bob).map((q, i) => [q[0], q[1] - [0, .5, .2, .8, .1, .6][i % 6], q[2]])], 1, { caps: false, hoops: [0, 1] });      // the fur round his waist, ragged at the hem
+        M.line(ring(1.78, 7.45 + bob), 4, true); M.line([[-.35, 7.15 + bob, -1.8], [.35, 7.15 + bob, -1.8], [.35, 7.75 + bob, -1.78], [-.35, 7.75 + bob, -1.78]], 4, true);      // a belt and its buckle
+        tube(M, [[0, 11.5 + bob, -.1, 1.2], [0, 12.5 + bob, -.3, 1.32], [0, 13.5 + bob, -.35, 1.18], [0, 14.2 + bob, -.3, .62]], 0, 8, { posts: 2 });
+        for (const s of [-1, 1]) { M.line([[s * .22, 13.08 + bob, -1.6], [s * .7, 13.2 + bob, -1.45]], 5); M.line([[s * .05, 13.45 + bob, -1.62], [s * .45, 13.62 + bob, -1.55], [s * .9, 13.5 + bob, -1.3]], 1); }      // eyes of ice under a heavy white brow
+        { const jaw = [[-1.15, 12.7 + bob, -.95], [-.7, 12.3 + bob, -1.45], [0, 12.2 + bob, -1.6], [.7, 12.3 + bob, -1.45], [1.15, 12.7 + bob, -.95]], tip = [0, 9 + bob, -2.6], mid = [[-1.3, 10.6 + bob, -2.1], [1.3, 10.6 + bob, -2.1]];
+            const P = [...jaw, mid[1], tip, mid[0]]; M.faces(P, [0, 1, 7, 1, 2, 6, 1, 6, 7, 2, 3, 6, 3, 5, 6, 3, 4, 5]); M.line(P, 1, true);
+            for (let i = 0; i < 5; i++) { const t = (i + .5) / 5, a = [mix(-.95, .95, t), 12.25 + bob, -1.55], b = [mix(-.8, .8, t) * .6, 9.5 + bob + Math.abs(t - .5) * 1.4, -2.45]; M.line([a, [mix(a[0], b[0], .5) + (i % 2 ? .14 : -.14), mix(a[1], b[1], .5), -2.2], b], 1); }      // the long beard, strands of ice
+            M.line([[-.55, 12.75 + bob, -1.55], [0, 12.58 + bob, -1.66], [.55, 12.75 + bob, -1.55]], 1); }      // the mouth, a white moustache over it
+        M.line(ring(1.05, 13.9 + bob, -.3, 10), 5, true); for (let i = 0; i < 10; i++) { const q = i / 10 * TAU, c = Math.cos(q), d = Math.sin(q), hgt = i % 2 ? .8 : 1.6; M.line([[c * 1.05, 13.9 + bob, -.3 + d * 1.05], [c * 1.25, 13.9 + hgt + bob, -.3 + d * 1.25], [c * .85, 13.9 + bob, -.3 + d * .85]], 5); }      // the crown of ice spikes
+        for (let i = 0; i < 9; i++) { const q = (i / 8 - .5) * Math.PI * 1.3, c = Math.sin(q), d = Math.cos(q); M.line([[c * 1.15, 13.7 + bob, -.3 + d * 1.1], [c * 1.6, 12.6 + bob, .4 + d * 1.2], [c * 1.9 + (i % 2) * .2, 11.3 + bob, .9 + d * 1.1]], 1); }      // wild white hair down his back
+        M.loft([ring(1.35, 11.75 + bob, .1, 12), ring(2.75, 11.15 + bob, .1, 12, .8), ring(2.6, 9.7 + bob, .15, 12, .85).map((q, i) => [q[0], q[1] - [0, .4, .15, .6, .25, .5][i % 6], q[2]])], 1, { caps: false, hoops: [1, 2] });      // a fur mantle over his shoulders, ragged at the hem
+        for (const s of [-1, 1]) { const sh = [s * 2.2, 10.95 + bob, -.05];
+            const el = s < 0 ? [s * 2.8, 9.1 + bob, -.4 + sw * .65] : [s * 3.05, 9.5 + bob, -1.15], ha = s < 0 ? [s * 2.65, 7.35 + bob, -1.15 + sw * 1.2] : [s * 2.45, 11.05 + bob, -1.7];
+            tube(M, [[...sh, .66], [...el, .52]], 0, 6, { hoops: [0, 1], posts: 2 }); tube(M, [[...el, .52], [...ha, .42]], 0, 6, { hoops: [1], posts: 2 });
+            M.loft([ring(.42, ha[1] - .45, ha[2], 6).map(q => [q[0] + ha[0], q[1], q[2]]), ring(.55, ha[1], ha[2], 6).map(q => [q[0] + ha[0], q[1], q[2]]), ring(.4, ha[1] + .45, ha[2], 6).map(q => [q[0] + ha[0], q[1], q[2]])], 0, { caps: true, hoops: [1] }); }      // the fists
+        { const a = [2.5, 10.6 + bob, -2.5], b = [1.85, 14 + bob, 4.9]; tube(M, [[...a, .26], [mix(a[0], b[0], .5), mix(a[1], b[1], .5), mix(a[2], b[2], .5), .4], [...b, .62]], 10, 6, { hoops: [0, 2], posts: 2 });      // the pine trunk over his shoulder
+            for (let i = 0; i < 7; i++) { const q = i / 7 * TAU; M.line([b, [b[0] + Math.cos(q) * 1.3, b[1] + Math.sin(q) * 1.1 + .3, b[2] + 1 + (i % 2) * .5], [b[0] + Math.cos(q + .4) * 1.9, b[1] + Math.sin(q + .4) * 1.5, b[2] + 1.6]], 10); }      // its roots
+            for (const t of [.2, .45]) { const c = [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]; M.line([c, [c[0] + .9, c[1] + .5, c[2] - .3]], 10); for (const g of [-.3, 0, .3]) M.line([[c[0] + .45, c[1] + .25, c[2] - .15], [c[0] + .75 + g, c[1] + .85, c[2] - .2]], 3); } }      // broken limbs with a few needles left
+    }
+    pose('frostGiant', 24, frostGiant); MODELS.frostGiant.stride = 2 * 1.4 / STAND;
 })();
