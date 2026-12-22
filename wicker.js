@@ -4,7 +4,7 @@
 (() => {
     const BURN = [[-2.5, 1], [2.5, 1], [0, 2, -2], [-4.4, 0], [4.4, 0], [0, 0, 3], [-2.4, 5], [2.4, 5], [-2, 9], [2, 9], [0, 11, -2], [-2.8, 13], [2.8, 13], [0, 15, -2], [-3.6, 17], [3.6, 17], [-6, 16.4], [6, 16.4], [-8.6, 12], [8.6, 12], [0, 19, -1.5], [-1.8, 22], [1.8, 22], [0, 25]];
     QUIET.wicker = { room: 36, off: [48, 68], r: 12, tall: 48, sight: 640, slope: 99, blind: true, again: 260,
-        make(p) { const W = flight.world, base = Math.max(W.height(p.x, p.z), W.water(p.x, p.z) + 1); if (W.height(p.x, p.z) < W.water(p.x, p.z) + .5 || within(p.s - 60, p.s + 60)) return false; const y = base + 9; W.flatten(p.x, p.z, 26, 66, y); TRANSY.redo(W, p.x - 70, p.z - 70, p.x + 70, p.z + 70);
+        make(p) { const W = flight.world, base = Math.max(W.height(p.x, p.z), W.water(p.x, p.z) + 1); if (W.height(p.x, p.z) < W.water(p.x, p.z) + .5 || within(p.s - 60, p.s + 60) || giantBy(p)) return false; const y = base + 9; W.flatten(p.x, p.z, 26, 66, y); TRANSY.redo(W, p.x - 70, p.z - 70, p.x + 70, p.z + 70);
             Object.assign(p, { y, burn: 0, r0: 36, x0: p.x, z0: p.z, bits: [] }); const inks = [INK.r, INK.w, INK.b, INK.y, INK.m];
             p.folk = Array.from({ length: 22 }, (_, i) => ({ m: 'ringDancer', x: p.x, y, z: p.z, s: 1.9, yaw: 0, ink: inks[i % 5], step: rand(), a0: i / 22 * TAU })); p.torch = Array.from({ length: 4 }, (_, i) => { const a = p.face + (i - 1.5) * .5, [ax, az] = ahead(a); return { m: 'mobTorch', x: p.x + ax * 13, y: y - .1, z: p.z + az * 13, s: 1.9, yaw: a + Math.PI, ink: INK.w, step: 0, q: i }; });
             p.items = [{ m: 'wickerMan', x: p.x, y: y - .2, z: p.z, s: 1.75, yaw: p.face, ink: [1, .74, .12], step: 0, far: true }, ...p.folk, ...p.torch]; },

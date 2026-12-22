@@ -218,6 +218,7 @@ const GIANTS = {
 };
 // Now and then, instead of the land's own giant, one of the wanderers: never the same one twice running, and the ape and the lizard keep out of the sea.
 function roamer(K) { const f = flight; if (K.spook || rand() > .32) return null; const l = ['bigApe', 'megaLizard', 'cthulhu', 'skyInvader'].filter(k => k !== f.lastRoam && !(GIANTS[k].dry && K.sea)); return f.lastRoam = l[Math.floor(rand() * l.length)]; }
+const BULKY = /^(haunt|lab|wicker)$/;
 function callGiant(want) {
     const f = flight, W = f.world; for (const d of [0, 400, 1000]) { const [x, z] = onWay(way.at + d); if (W.depth(x, z) > 0 || W.caved(x, z) > 0) return false; }      // nothing great comes by where the sea is near, nor under a roof
     for (let tries = 0; tries < 8; tries++) {
@@ -228,6 +229,7 @@ function callGiant(want) {
         if (G.wet && K.sea) { const R = { whale: 52, turtleIsle: 74, kraken: 56 }[kind] || 50; let shut = false; for (let i = 0; i < 14 && !shut; i++) shut = W.height(x + Math.cos(i / 14 * TAU) * R, z + Math.sin(i / 14 * TAU) * R) > W.water(x, z) - 1; for (let a = Math.floor((x - R) / PATCH); a <= Math.floor((x + R) / PATCH) && !shut; a++) for (let b = Math.floor((z - R) / PATCH); b <= Math.floor((z + R) / PATCH) && !shut; b++) shut = W.patch(a, b).some(q => q.m.startsWith('karst') && Math.hypot(q.x - x, q.z - z) < R + 6); if (shut) continue; }      // out at sea, clear water all round
         if (G.wet) { const [c1, c2, ct] = W.country(x, z), C = ct < .5 ? c1 : c2; if (C.wet === 'o' && !(C.giant || []).includes(kind)) continue; }      // no whale swims in lava
         if (G.wet) { let wet = 0; for (const [u, v] of [[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16], [28, 0], [-28, 0]].concat(G.long ? [-1, -.5, .5, 1].map(k => [ax * k * G.long, az * k * G.long]) : [])) wet += W.height(x + u, z + v) < W.water(x + u, z + v) - .4 ? 1 : 0; if (wet < (G.long ? 10 : 6)) continue; }
+        if (!G.high && !G.wet && stage.props.some(p => BULKY.test(p.kind) && p.off * off > 0 && p.s > way.at - 60 && p.s < s + 90)) continue;      // not through the middle of a big building
         if (G.glade) G.glade(s, off);
         if (G.start && !G.escort && !G.high) { const top = W.surface(x, z) + 24; if ([380, 220, 120].some(on => { const [ex, ez] = onWay(s - on), ey = W.surface(ex, ez) + 6; for (let u = .1; u < .95; u += .08) if (W.surface(mix(ex, x, u), mix(ez, z, u)) > mix(ey, top, u)) return true; })) continue; }      // clear of the hills
         if (G.leap || G.wet) { // only where nothing stands in the way of seeing it
