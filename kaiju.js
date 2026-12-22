@@ -19,31 +19,6 @@
     // Points along a path, by how far along it, straight between its points.
     const along = (pts, t) => { const n = pts.length - 1, v = Math.min(.9999, Math.max(0, t)) * n, i = Math.floor(v), f = v - i; return pts[i].map((q, k) => mix(q, pts[i + 1][k], f)); };
 
-    // ---------- The great lizard ----------
-    function lizard(M, u) {
-        const bob = .15 * wave(u, 2), sway = wave(u);
-        legs(M, u, { wide: 1.15, hip: 5.1 + bob, z: .9, R: 1.6, lift: 1, heel: .5, a: 2.9, b: 2.6, r: 1.3, toes: 1.1, haunch: 0, spread: 1.35 });
-        const tail = [[0, 5.1 + bob, 1.3, 1.6], [.4 * wave(u, 1, -.15), 4.4 + bob * .5, 3.4, 1.05], [.9 * wave(u, 1, -.3), 3.2, 5.6, .75], [1.4 * wave(u, 1, -.45), 1.8, 7.8, .45], [1.8 * wave(u, 1, -.6), .8, 9.9, .2], [2 * wave(u, 1, -.7), .5, 11.3, .05]];
-        const body = [[0, 4.6 + bob, 1.5, 1.45], [0, 5.3 + bob, 1.1, 1.95], [0, 6.3 + bob, .3, 1.8], [0, 7.7 + bob, -.6, 1.55], [0, 8.7 + bob, -1, 1.05]];
-        const hx = .15 * sway, head = [[0, 8.6 + bob, -1, .95], [hx * .6, 9.35 + bob, -1.5, .9], [hx, 9.8 + bob, -2.2, .8], [hx, 9.85 + bob, -3, .62], [hx, 9.7 + bob, -3.75, .46], [hx, 9.55 + bob, -4.35, .26]];
-        tube(M, tail, 0, 8, { posts: 2 }); tube(M, body, 0, 9, { posts: 3 }); tube(M, head, 0, 8, { posts: 2 });
-        // The jaws, gaping and roaring: the lower jaw swings open from its hinge, both rows of teeth jagged and white, and the eyes glow under a heavy brow.
-        { const g = .5 + .2 * wave(u, 1, .3), H = [hx, 9.05 + bob, -1.75], d = [0, -Math.sin(g), -Math.cos(g)], n = [0, Math.cos(g), -Math.sin(g)], JL = 2.6, J = t => H.map((q, k) => q + d[k] * t * JL);
-          tube(M, [[...J(0), .55], [...J(.5), .45], [...J(1), .2]], 0, 7, { posts: 2 });
-          for (const s of [-1, 1]) { const up = [], lo = []; for (let k = 0; k <= 9; k++) { const t = .12 + .85 * k / 9, [x, y, z, w] = along(head.slice(2), t), tip = k % 2 ? .32 : 0; up.push([x + s * w * .62, y - w * .78 - tip, z]);
-              const tj = .1 + .85 * k / 9, q = J(tj), wj = .5 - .3 * tj, tl = k % 2 ? 0 : .28; lo.push([q[0] + s * wj * .62 + n[0] * wj * .7, q[1] + n[1] * (wj * .7 + tl), q[2] + n[2] * (wj * .7 + tl)]); }
-            M.line(up, 1); M.line(lo, 1);
-            M.line([[hx + s * .4, 10.35 + bob, -1.95], [hx + s * .72, 10.25 + bob, -2.5], [hx + s * .5, 10.05 + bob, -3]], 0);      // the brow
-            M.line([[hx + s * .6, 10.02 + bob, -2.45], [hx + s * .66, 9.88 + bob, -2.65], [hx + s * .6, 10.02 + bob, -2.85], [hx + s * .54, 10.16 + bob, -2.65]], 4, true);      // an eye
-            M.line([[hx + s * .14, 9.78 + bob, -4.5], [hx + s * .2, 9.7 + bob, -4.42]], 0); } }      // a nostril
-        // Three rows of jagged spines from the tail's tip up to the head.
-        const spine = [...tail.slice().reverse(), ...body.slice(1), head[1]]; for (let i = 0; i < 26; i++) { const t = (i + .5) / 26, [x, y, z, w] = along(spine, t), h = w * (1.1 + .5 * Math.sin(t * Math.PI)), lean = .35;
-            M.line([[x, y + w * .85, z + w * .5], [x, y + w * .85 + h, z + h * lean], [x, y + w * .85, z - w * .5]], 5);
-            if (i % 2 === 0 && w > .5) for (const s of [-1, 1]) M.line([[x + s * w * .45, y + w * .7, z + w * .35], [x + s * w * .62, y + w * .7 + h * .6, z + h * .5 * lean], [x + s * w * .45, y + w * .7, z - w * .35]], 5); }
-        for (const s of [-1, 1]) { const sh = [s * 1.35, 8 + bob, -1], el = [s * 1.75, 6.9 + bob, -1.85], ha = [s * 1.45, 6.6 + bob + .15 * wave(u, 1, s * .25), -2.85];
-            tube(M, [[...sh, .42], [...el, .34]], 0, 6, { hoops: [0, 1], posts: 2 }); tube(M, [[...el, .34], [...ha, .26]], 0, 6, { hoops: [1], posts: 2 }); for (const g of [-.3, 0, .3]) M.line([ha, [ha[0] + g * .5, ha[1] - .45, ha[2] - .45]], 1); }
-    }
-    pose('megaLizard', 24, lizard); MODELS.megaLizard.stride = 2 * 1.6 / STAND;
     // The crystal golem: a hulk of faceted blocks on heavy angular legs, crystal points bursting from its shoulders and back, a gem for a head with glowing eye slits,
     // cracks of light across its chest, and great shard fists swinging as it lumbers.
     function golem(M, u) {
