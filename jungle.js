@@ -441,4 +441,27 @@
         for (const q of [-1, 1]) { M.line(Array.from({ length: 5 }, (_, k) => { const th = k / 5 * TAU; return at(.95 + Math.cos(th) * .12, q * .31 + Math.sin(th) * .08, .31); }), 4, true); M.line([at(1.82, q * .09, .12), at(1.9, q * .1, .13)], 8); }      // eyes on top, nostrils
         const out = Math.max(0, Math.sin(u * TAU * 2 - 1)) ** 2 * .7, T0 = at(1.85, 0, -.04), T1 = at(1.98 + out, 0, -.06); M.line([T0, T1], 2); for (const q of [-1, 1]) M.line([T1, at(1.98 + out * 1.25, q * out * .18, -.07)], 2); });      // the tongue, flicking
 
+    // An explorers' camp facing the river (-z): two canvas ridge tents, a ring of stones round a fire whose flames flicker, a table with a lantern on it, crates stacked by the tents, a flag on a pole.
+    pose('jungleCamp', 8, (M, u) => {
+        const tent = (cx, cz, L, W, H) => { const end = e => [[cx - W / 2, 0, cz + e * L / 2], [cx, H, cz + e * L / 2], [cx + W / 2, 0, cz + e * L / 2]];
+            const A = end(-1), B = end(1); M.faces([A[0], A[1], B[1], B[0]], [0, 1, 2, 0, 2, 3]); M.faces([A[2], A[1], B[1], B[2]], [0, 1, 2, 0, 2, 3]); M.faces(A, [0, 1, 2]); M.faces(B, [0, 1, 2]);
+            M.line(A, 0); M.line(B, 0); M.line([A[1], B[1]], 0); M.line([A[0], B[0]], 0); M.line([A[2], B[2]], 0);
+            M.line([[cx, 0, cz - L / 2 - .01], [cx, H * .8, cz - L / 2 - .01], [cx - W * .22, 0, cz - L / 2 - .01]], 10);      // the flap thrown open
+            for (const e of [-1, 1]) M.line([[cx, H, cz + e * L / 2], [cx, H + .35, cz + e * (L / 2 + .2)], [cx, 0, cz + e * (L / 2 + 1.1)]], 1); };      // pole tops and guy ropes
+        tent(-4.2, .5, 4.2, 3.2, 2.3); tent(2.8, 2.6, 3.4, 2.6, 1.9);
+        for (let j = 0; j < 8; j++) { const a = j / 8 * TAU; M.box(Math.cos(a) * .95, 0, -3.2 + Math.sin(a) * .95, .36, .22, .36, 10); }      // the ring of stones
+        for (const a of [.4, 2.2]) M.line([[Math.cos(a) * .8, .12, -3.2 + Math.sin(a) * .8], [-Math.cos(a) * .8, .12, -3.2 - Math.sin(a) * .8]], 10);      // crossed logs
+        for (let j = 0; j < 5; j++) { const a = j / 5 * TAU + u * 2.3, h = 1 + .55 * Math.sin(u * TAU * 3 + j * 1.7) ** 2, r = .45, x = Math.cos(a) * r * .5, z = -3.2 + Math.sin(a) * r * .5;
+            M.line([[x + Math.cos(a) * .25, .2, z + Math.sin(a) * .25], [x * .5, .2 + h * .55, z], [x * .2 + Math.sin(u * TAU + j) * .12, .2 + h, -3.2 + (z + 3.2) * .2]], j % 2 ? 8 : 2); M.line([[x * .5, .2 + h * .55, z], [x - Math.cos(a) * .25, .2, z - Math.sin(a) * .25]], j % 2 ? 8 : 2); }      // the flames, flickering
+        M.line([[-.6, .2, -3.2], [0, .6 + .3 * Math.sin(u * TAU * 2), -3.2], [.6, .2, -3.2]], 4);
+        M.box(3.6, .85, -2.2, 2.4, .12, 1.3, 10); for (const [x, z] of [[2.55, -2.75], [4.65, -2.75], [2.55, -1.65], [4.65, -1.65]]) M.line([[x, 0, z], [x, .85, z]], 10);      // the table
+        M.box(4.1, .97, -2.2, .3, .45, .3, 4); M.line([[3.95, 1.42, -2.2], [4.1, 1.6, -2.2], [4.25, 1.42, -2.2]], 4);      // a lantern on it
+        M.box(-7, 0, -.8, 1.1, .8, 1.1, 10); M.box(-7, 0, .5, 1.1, .8, 1.1, 10); M.box(-7, .8, -.15, 1, .7, 1, 10);      // crates
+        M.line([[-1.2, 0, 3.6], [-1.2, 4.2, 3.6]], 0); M.faces([[-1.2, 4.2, 3.6], [-1.2, 3.4, 3.6], [-1.2 + .9 + .15 * Math.sin(u * TAU), 3.8, 3.6 + .1 * Math.sin(u * TAU)]], [0, 1, 2]); M.line([[-1.2, 4.2, 3.6], [-1.2 + .9 + .15 * Math.sin(u * TAU), 3.8, 3.6 + .1 * Math.sin(u * TAU)], [-1.2, 3.4, 3.6]], 2); });      // a pennant on a pole
+
+    // A dugout drawn up on the bank, empty, its paddles laid across it.
+    make('dugoutBeached', M => { const sec = (z, w, d, k = 1) => [[-w, .45, z], [-w * .8, .1 * k, z], [0, -d, z], [w * .8, .1 * k, z], [w, .45, z]];
+        M.loft([sec(-4.6, .05, .1, .2), sec(-3.6, .5, .4), sec(0, .72, .55), sec(3.6, .5, .4), sec(4.6, .05, .1, .2)], 10, { caps: true, hoops: [2] });
+        for (const [z, a] of [[-1.2, .5], [1.4, -.4]]) { const dx = Math.cos(a), dz = Math.sin(a); M.line([[-dx * 1.1, .5, z - dz * 1.1], [dx * 1.3, .5, z + dz * 1.3]], 1); M.faces([[dx * 1.3, .5, z + dz * 1.3], [dx * 1.3 - dz * .2, .5, z + dz * 1.3 + dx * .2], [dx * 2.1 - dz * .2, .5, z + dz * 2.1 + dx * .2], [dx * 2.1, .5, z + dz * 2.1]], [0, 1, 2, 0, 2, 3]); M.line([[dx * 1.3, .5, z + dz * 1.3], [dx * 2.2, .5, z + dz * 2.2]], 1); } });      // two paddles laid across it
+
 })();
