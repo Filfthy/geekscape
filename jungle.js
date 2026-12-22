@@ -359,4 +359,12 @@
         M.line([[0, .12, -.52], [0, .06, -1.1]], 1); M.line([[-.08, 0, -.32], [0, -.08, -.25], [.08, 0, -.32], [0, .02, -.42]], 2, true);      // the beak, the ruby throat
         { const P = [[-.05, -.03, .4], [.05, -.03, .4], [.16, -.1, .72], [0, -.08, .66], [-.16, -.1, .72]]; M.faces(P, [0, 1, 2, 0, 2, 3, 0, 3, 4]); M.line(P, 0, true); }
         for (const s of [-1, 1]) for (const [tx, ty, tz] of [[.78, .22, -.42], [.72, .34, .32]]) M.line([[s * .1, .08, -.05], [s * tx * .5, ty * .7 + .1, tz * .5 - .12], [s * tx, ty, tz], [s * tx * .55, ty * .6, tz * .6 + .1]], 5, true); });      // the wing-blur, forward and back strokes
+
+    // Glowing fungi: a cluster of luminous mushrooms on pale stalks, and a fallen log with glowing shelf fungi along it.
+    const cap = (M, x, y, z, R, n = 8) => { M.loft([[0, 1], [.35, .92], [.7, .62], [.95, .15]].map(([h, w]) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [x + Math.cos(a) * R * w, y + h * R * .7, z + Math.sin(a) * R * w]; })).reverse(), 0, { hoops: [0, 2] }); };
+    make('glowShrooms', M => { const r = stream(77); for (let k = 0; k < 8; k++) { const a = r() * TAU, d = k ? .3 + r() * .9 : 0, x = Math.cos(a) * d, z = Math.sin(a) * d, h = .35 + r() * .8, R = .18 + r() * .28, lean = (r() - .5) * .3;
+        M.line([[x, 0, z], [x + lean * .5, h * .6, z], [x + lean, h, z]], 1); cap(M, x + lean, h, z, R); } });
+    make('glowLog', M => { const r = stream(78); M.loft([-3.2, -1, 1, 3.2].map((x, i) => Array.from({ length: 8 }, (_, k) => { const a = k / 8 * TAU, R = [.55, .6, .58, .5][i]; return [x, .5 + Math.sin(a) * R, Math.cos(a) * R]; })), 10, { hoops: [0, 3] });
+        for (let k = 0; k < 9; k++) { const x = -2.8 + k * .7 + (r() - .5) * .3, side = r() < .5 ? -1 : 1, y = .5 + (r() - .2) * .4, R = .25 + r() * .25, P = Array.from({ length: 7 }, (_, i) => { const a = i / 6 * Math.PI; return [x + Math.cos(a) * R, y, side * (.55 + Math.sin(a) * R * .9)]; }); M.faces(P, [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6]); M.line(P, 0); M.line([P[0], P[6]], 0); }      // shelf fungi along both sides
+        for (let k = 0; k < 4; k++) { const x = -2 + k * 1.3 + r() * .4; M.line([[x, .95, (r() - .5) * .3], [x + .05, 1.35, 0]], 1); cap(M, x + .05, 1.35, 0, .16, 6); } });
 })();

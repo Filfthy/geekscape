@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -97,6 +97,17 @@
                 if (b.at === null) { [b.x, b.y, b.z] = F; b.at = b.to; b.t = 0; }
                 if (b.at !== b.to) { const A = p.flowers[b.at], u = smooth(0, .4, b.t), arc = Math.sin(u * Math.PI) * .8; b.x = mix(A[0], F[0], u); b.y = mix(A[1], F[1], u) + arc; b.z = mix(A[2], F[2], u); b.yaw = Math.atan2(F[0] - A[0], -(F[2] - A[2])); b.tip = .15; if (b.t > .4) { b.at = b.to; b.t = 0; b.wait = .9 + rand() * 1.8; } }
                 else { b.x = F[0] + Math.sin(b.t * 2.3) * .05; b.y = F[1] + Math.sin(b.t * 3.1) * .08; b.z = F[2]; b.yaw = Math.atan2(-F[3], F[4]); b.tip = .55; if (b.t > b.wait) { b.to = Math.floor(rand() * p.flowers.length); b.t = 0; } } } } };
+    // Glowing fungi on the forest floor beside the way: clusters of luminous mushrooms and a fallen log of shelf fungi, pulsing softly, spores drifting up from them.
+    const GLOW = [[.2, 1, .85], [.45, 1, .3], [.55, .45, 1]];
+    QUIET.glowFungi = { off: [6, 15], r: 4, tall: 1, sight: 220, blind: true, again: 20,
+        make(p) { const W = flight.world, ink = GLOW[Math.floor(rand() * 3)]; p.items = []; p.spores = [];
+            for (let k = 0; k < 7 && p.items.length < 4; k++) { const a = rand() * TAU, d = k ? 2 + rand() * 4 : 0, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, h = W.height(x, z); if (h < W.water(x, z) + .3 || p.items.some(q => Math.hypot(q.x - x, q.z - z) < 2.6)) continue;
+                const log = !p.items.some(q => q.m === 'glowLog') && rand() < .45; p.items.push({ m: log ? 'glowLog' : 'glowShrooms', x, z, y: h - (log ? .2 : .05), s: log ? 1.2 : 1.3, yaw: rand() * TAU, ink, ph: rand() * TAU }); }
+            if (!p.items.length) return false; p.ink = ink; },
+        tick(p, k, dt) { const T = flight.time; for (const q of p.items) q.fade = .55 + .45 * Math.sin(T * 1.3 + q.ph);
+            if (p.spores.length < 18 && rand() < dt * 6) { const q = p.items[Math.floor(rand() * p.items.length)]; p.spores.push([q.x + (rand() - .5) * 2, q.y + .8, q.z + (rand() - .5) * 2, 0, rand() * TAU]); }
+            for (let n = p.spores.length - 1; n >= 0; n--) { const S = p.spores[n]; S[3] += dt; if (S[3] > 5) { p.spores.splice(n, 1); continue; } const y = S[1] + S[3] * .7, x = S[0] + Math.sin(S[3] * 1.3 + S[4]) * .3, z = S[2] + Math.cos(S[3] * 1.1 + S[4]) * .3;
+                loose.line([x, y, z], [x, y + .12, z], p.ink, k * Math.sin(S[3] / 5 * Math.PI) * 1.2, 2.2); } } };
     // Monkeys: a troop in a row of trees beside the way, sitting about, tails swinging, and one by one leaping on to the next tree and the next.
     const tops = {}, top = m => tops[m] ??= MODELS[m].p[0].reduce((h, v, i) => i % 3 === 1 ? Math.max(h, v) : h, 0);      // the top of a tree's crown, where a monkey sits
     QUIET.monkeys = { off: [18, 34], r: 20, tall: 22, sight: 420, slope: .6, again: 60,
