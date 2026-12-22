@@ -60,13 +60,11 @@
     PASSAGES.darkPines = { ...PASSAGES.pines, ink: 'x' }; PASSAGES.darkOaks = { ...PASSAGES.oaks, ink: 'x' }; PASSAGES.deadAve.ink = 'W';
 
     // ---------- The moon ----------
-    // Full, huge and low, its seas and craters drawn on it, where the other lands have their small wire moons.
-    const MOON = { up: 0, az: 0, el: .135, r: .15, ink: [1, .93, .62] }, seas = [[-.34, .32, .33, .2, .3], [.24, .46, .2, .13, -.4], [.4, .04, .26, .2, .8], [-.1, -.1, .15, .1, 0]], pits = [[-.5, -.35, .12], [.1, -.56, .17], [.52, -.42, .09], [-.68, .02, .08], [.02, .76, .07], [-.2, -.72, .07]];
-    FRAME.push(dt => { const f = flight, W = f.world, [P, Q, t] = W.leg(-f.z), want = f.phase === 'cruise' ? (P.kinds[0].spook ? 1 - t : 0) + (Q.kinds[0].spook ? t : 0) : 0; if (!MOON.up && want > 0) MOON.az = f.heading + .3;
-        MOON.up = f.time < 2 ? want : MOON.up + (want - MOON.up) * Math.min(1, dt * .35); f.fullMoon = MOON.up; if (MOON.up < .01) { MOON.up = 0; return; }
-        const [ax, az] = ahead(f.heading), sight = [stage.titan && stage.titan.titan === 'vampCastle' && [stage.titan.x, stage.titan.z, 1700], ...stage.props.filter(p => p.kind === 'lab').map(p => [p.x, p.z, 650]), f.giant && f.giant.kind === 'monster' && [f.giant.x, f.giant.z, 650]].filter(q => { if (!q) return false; const dx = q[0] - f.x, dz = q[1] - f.z, d = Math.hypot(dx, dz); return d > 170 && d < q[2] && dx * ax + dz * az > d * .87; })[0];
-        MOON.az += wrap((sight ? Math.atan2(sight[0] - f.x, -(sight[1] - f.z)) + .04 : f.heading + .36 * Math.sin(f.time * .021 + 1)) - MOON.az) * Math.min(1, dt * (sight ? .16 : .06));      // it keeps ahead of us, and slides round behind whatever is worth seeing against it
-        const { shade, lines } = sky.layer(), el = MOON.el - .55 * (1 - MOON.up), at = (u, v) => direction(MOON.az + u * MOON.r / Math.cos(el + v * MOON.r), el + v * MOON.r), N = 48, k = MOON.up, ink = MOON.ink, c = at(0, 0);
+    // Full, huge and low, its seas and craters drawn on it, where the other lands have their small wire moons. It hangs still among the stars in the north, the way we are always more or less heading.
+    const MOON = { up: 0, az: .14, el: .135, r: .15, ink: [1, .93, .62] }, seas = [[-.34, .32, .33, .2, .3], [.24, .46, .2, .13, -.4], [.4, .04, .26, .2, .8], [-.1, -.1, .15, .1, 0]], pits = [[-.5, -.35, .12], [.1, -.56, .17], [.52, -.42, .09], [-.68, .02, .08], [.02, .76, .07], [-.2, -.72, .07]];
+    FRAME.push(dt => { const f = flight, W = f.world, [P, Q, t] = W.leg(-f.z), want = f.phase === 'cruise' ? (P.kinds[0].spook ? 1 - t : 0) + (Q.kinds[0].spook ? t : 0) : 0; 
+        MOON.up = f.time < 2 ? want : MOON.up + (want - MOON.up) * Math.min(1, dt * .13); f.fullMoon = MOON.up; if (MOON.up < .01) { MOON.up = 0; return; }
+        const { shade, lines } = sky.layer(), el = MOON.el - .36 * (1 - MOON.up), at = (u, v) => direction(MOON.az + u * MOON.r / Math.cos(el + v * MOON.r), el + v * MOON.r), N = 48, k = MOON.up, ink = MOON.ink, c = at(0, 0);
         const oval = (x, y, a, b, turn, n, k, w) => { let last = null; for (let i = 0; i <= n; i++) { const q = i / n * TAU, u = Math.cos(q) * a, v = Math.sin(q) * b, p = at(x + u * Math.cos(turn) - v * Math.sin(turn), y + u * Math.sin(turn) + v * Math.cos(turn)); if (last) lines.line(last, p, ink, k, w); last = p; } };
         for (let i = 0; i < N; i++) shade.triangle(c, at(Math.cos(i / N * TAU), Math.sin(i / N * TAU)), at(Math.cos((i + 1) / N * TAU), Math.sin((i + 1) / N * TAU)));
         oval(0, 0, 1, 1, 0, N, k, 1); for (const [x, y, a, b, q] of seas) oval(x, y, a, b, q, 14, k * .7, 1); for (const [x, y, a] of pits) oval(x, y, a, a, 0, 9, k * .7, 1); });      // every line the same single beam as the rest of the world
