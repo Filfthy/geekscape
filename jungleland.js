@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate canoes canoes bigFlowers bigFlowers hippos hippos orbWeb orbWeb monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate canoes canoes bigFlowers bigFlowers hippos hippos orbWeb orbWeb monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate canoes canoes bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate canoes canoes bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -113,6 +113,16 @@
             p.dew = Array.from({ length: 16 }, () => onModel(hub, ...(a => { const r = 1.5 + rand() * 7.5; return [Math.cos(a) * r, Math.sin(a) * r, 0]; })(rand() * TAU))).map(P => [P, rand() * TAU]); },
         tick(p, k) { const T = flight.time; for (const [A, B] of p.G) loose.line(A, B, [.85, .9, 1], k * .6, 1);
             for (const [P, ph] of p.dew) { const f = Math.max(0, Math.sin(T * 2.2 + ph)); if (f < .2) continue; loose.line([P[0] - .12, P[1], P[2]], [P[0] + .12, P[1], P[2]], [.8, 1, 1], k * f, 1.6); loose.line([P[0], P[1] - .12, P[2]], [P[0], P[1] + .12, P[2]], [.8, 1, 1], k * f, 1.6); } } };      // dew catching the light
+    // Flying foxes: a long straggling stream of great fruit bats following a river where it crosses the way, low over the open water, slow wingbeats, each in its own time.
+    QUIET.flyingFoxes = { off: [0, 0], r: 0, tall: 2, sight: 1200, wet: true, blind: true, again: 260,
+        make(p) { const W = flight.world, [cx, cz] = onWay(p.s), w = W.water(cx, cz), wet = (x, z) => W.height(x, z) < w - .5; if (!wet(cx, cz)) return false;
+            let best = null, most = 13; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI, c = Math.cos(a), sn = Math.sin(a); let n = 0; for (let d = -80; d <= 80; d += 10) n += wet(cx + c * d, cz + sn * d) ? 1 : 0; if (n > most) { most = n; best = a; } }      // the way the river runs
+            if (best === null) return false; const sd = rand() < .5 ? -1 : 1, dx = Math.cos(best) * sd, dz = Math.sin(best) * sd, top = w + 12;
+            Object.assign(p, { x: cx, z: cz, r: 0, cx, cz, dx, dz, top, u: -1, B: Array.from({ length: 40 }, (_, i) => [i * 5.5 + rand() * 6, (rand() - .5) * 18, (rand() - .5) * 8, rand(), .2 + rand() * .06, .8 + rand() * .3]) });      // along the stream, across it, up and down, wingbeat phase, size, wingbeats a second
+            p.items = p.B.map(b => ({ m: 'bigbat', x: cx, z: cz, y: top, s: b[4], yaw: Math.atan2(dx, -dz), ink: [1, .5, .22], step: b[3], fade: 0 })); },
+        tick(p, k, dt) { const T = flight.time; if (p.u < 0) { if (p.s - way.at < 950) p.u = 0; else return; } p.u += dt; const along = p.u * 12 - 150;
+            p.B.forEach(([d0, side, up, ph, S, hz], n) => { const q = p.items[n], d = along - d0; q.fade = d < -170 || d > 170 ? 0 : Math.min(1, (170 - Math.abs(d)) / 30); if (!q.fade) return;
+                q.x = p.cx + p.dx * d - p.dz * side; q.z = p.cz + p.dz * d + p.dx * side; q.y = p.top + up + 22 * Math.exp(-Math.pow(d / 34, 2)) + Math.sin(T * .7 + ph * TAU) * 1.2; q.step = (T * hz + ph) % 1; }); } };      // climbing high over the way where they cross it
     // A zipline: two big trees beside the way, a high deck round one and a lower deck round the other, a cable slung between, riders whizzing down it one after another.
     const RIDERS = [[1, .15, .1], [1, .85, .1], [.2, .45, 1], [1, .3, .9]];
     QUIET.zipline = { off: [22, 32], r: 26, tall: 20, sight: 420, slope: .6, again: 150,
