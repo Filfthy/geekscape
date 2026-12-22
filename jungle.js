@@ -536,4 +536,16 @@
             M.box(x * .9, .55, z - lean * .5, .34, .55, .3, 2); M.box(x * .9, 1.12, z - lean, .26, .27, .26, 1);      // life jacket and helmet
             const grip = [x * .62, 1.3, z + .1 - .4 * sn], blade = [x * 1.65, .05 + .4 * Math.max(0, cs), z - .75 * sn]; M.line([[x * .9, 1, z - lean], grip, blade], 1); M.line([blade, [blade[0] + sx * .12, blade[1] - .35, blade[2] - .05]], 1); } });      // paddle
 
+    // A drowned log lying in the river, half under, a few snapped-off branch stubs standing up from it.
+    make('baskLog', M => { tube(M, [[0, 0, -7, .72], [.15, .05, -2, .8], [-.1, 0, 3, .74], [0, -.05, 7, .62]], 0, 7, { hoops: [0, 3] });
+        for (const [z, a, h] of [[-4.5, .5, 1.6], [1, -.6, 1.2], [5, .3, 1]]) M.line([[Math.sin(a) * .6, .5, z], [Math.sin(a) * (.6 + h * .5), .5 + h, z + .3]], 0);
+        for (const z of [-5.6, -.8, 3.6]) M.line([[-.72, .2, z], [-.3, .66, z + .6], [.3, .7, z + 1.4]], 0); });      // cracks in the bark
+    // A river turtle: a high domed shell with its plates marked, head out with yellow spots, legs splayed.
+    make('riverTurtle', M => { const ring = (y, rx, rz) => Array.from({ length: 10 }, (_, i) => { const a = (i + .5) / 10 * TAU; return [Math.cos(a) * rx, y, Math.sin(a) * rz]; });
+        M.loft([ring(.1, .56, .76), ring(.3, .52, .7), ring(.48, .34, .46), ring(.56, .1, .14)], 0, { caps: true, hoops: [1] });
+        M.line([[0, .56, -.46], [0, .58, .44]], 0); for (const z of [-.25, .1]) M.line([[-.34, .46, z], [0, .55, z + .1], [.34, .46, z]], 0);      // the plates
+        tube(M, [[0, .22, -.62, .13], [0, .3, -.9, .14], [0, .3, -1.08, .1]], 0, 5); for (const sx of [-1, 1]) M.line([[sx * .12, .34, -.95], [sx * .13, .3, -.85]], 4);      // head and its yellow spots
+        for (const sx of [-1, 1]) for (const z of [-.45, .45]) M.line([[sx * .45, .14, z], [sx * .75, .02, z + Math.sign(z) * .15], [sx * .82, .0, z + Math.sign(z) * .05]], 0);
+        M.line([[0, .14, .74], [0, .08, .95]], 0); });
+
 })();
