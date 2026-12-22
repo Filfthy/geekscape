@@ -31,7 +31,7 @@
     const NEAR = 24, FAR = 62;
     // The crags stand on the land wherever it is Transylvania, sinking to nothing beside the way and round anything built.
     const raise = (W, x, z) => { const [a, b, t] = W.country(x, z), s = W.seed; let h = 0; if (a.teeth && t < 1) h += teeth(x, z, s, a.teeth) * (1 - t); if (b.teeth && t > 0) h += teeth(x, z, s, b.teeth) * t; if (h < .1) return 0;
-        const L = W.landmark(Math.floor(x / LAND_CELL), Math.floor(z / LAND_CELL)); if (L) h *= smooth(L.flat * 1.2, L.flat * 2.2, Math.hypot(x - L.x, z - L.z)); if (h < .1) return 0;
+        const L = W.landmark(Math.floor(x / LAND_CELL), Math.floor(z / LAND_CELL)); if (L) h *= smooth(L.flat * (L.titan ? 1.9 : 1.2), L.flat * (L.titan ? 3.1 : 2.2), Math.hypot(x - L.x, z - L.z)); if (h < .1) return 0;
         const flat = W.flats.get(Math.floor(x / 64) + ',' + Math.floor(z / 64)); if (flat) for (const q of flat) h *= smooth(q[2], q[3] + 14, Math.hypot(x - q[0], z - q[1]));
         if (W.glades) for (const G of W.glades) { const ex = G.x1 - G.x0, ez = G.z1 - G.z0, u = clamp(((x - G.x0) * ex + (z - G.z0) * ez) / (ex * ex + ez * ez || 1), 0, 1); h *= smooth(G.r0, G.r1, Math.hypot(x - G.x0 - ex * u, z - G.z0 - ez * u)); }
         return h > .1 ? h * smooth(NEAR, FAR, fromWay(x, z)) : 0; };
@@ -64,7 +64,8 @@
     const MOON = { up: 0, az: 0, el: .135, r: .15, ink: [1, .93, .62] }, seas = [[-.34, .32, .33, .2, .3], [.24, .46, .2, .13, -.4], [.4, .04, .26, .2, .8], [-.1, -.1, .15, .1, 0]], pits = [[-.5, -.35, .12], [.1, -.56, .17], [.52, -.42, .09], [-.68, .02, .08], [.02, .76, .07], [-.2, -.72, .07]];
     FRAME.push(dt => { const f = flight, W = f.world, [P, Q, t] = W.leg(-f.z), want = f.phase === 'cruise' ? (P.kinds[0].spook ? 1 - t : 0) + (Q.kinds[0].spook ? t : 0) : 0; if (!MOON.up && want > 0) MOON.az = f.heading + .3;
         MOON.up = f.time < 2 ? want : MOON.up + (want - MOON.up) * Math.min(1, dt * .35); f.fullMoon = MOON.up; if (MOON.up < .01) { MOON.up = 0; return; }
-        MOON.az += wrap(f.heading + .36 * Math.sin(f.time * .021 + 1) - MOON.az) * Math.min(1, dt * .06);      // it keeps ahead of us, now to one side of our way and now the other
+        const [ax, az] = ahead(f.heading), sight = [stage.titan && stage.titan.titan === 'vampCastle' && [stage.titan.x, stage.titan.z, 1700], ...stage.props.filter(p => p.kind === 'lab').map(p => [p.x, p.z, 650]), f.giant && f.giant.kind === 'monster' && [f.giant.x, f.giant.z, 650]].filter(q => { if (!q) return false; const dx = q[0] - f.x, dz = q[1] - f.z, d = Math.hypot(dx, dz); return d > 170 && d < q[2] && dx * ax + dz * az > d * .87; })[0];
+        MOON.az += wrap((sight ? Math.atan2(sight[0] - f.x, -(sight[1] - f.z)) + .04 : f.heading + .36 * Math.sin(f.time * .021 + 1)) - MOON.az) * Math.min(1, dt * (sight ? .16 : .06));      // it keeps ahead of us, and slides round behind whatever is worth seeing against it
         const { shade, lines } = sky.layer(), el = MOON.el - .55 * (1 - MOON.up), at = (u, v) => direction(MOON.az + u * MOON.r / Math.cos(el + v * MOON.r), el + v * MOON.r), N = 48, k = MOON.up, ink = MOON.ink, c = at(0, 0);
         const oval = (x, y, a, b, turn, n, k, w) => { let last = null; for (let i = 0; i <= n; i++) { const q = i / n * TAU, u = Math.cos(q) * a, v = Math.sin(q) * b, p = at(x + u * Math.cos(turn) - v * Math.sin(turn), y + u * Math.sin(turn) + v * Math.cos(turn)); if (last) lines.line(last, p, ink, k, w); last = p; } };
         for (let i = 0; i < N; i++) shade.triangle(c, at(Math.cos(i / N * TAU), Math.sin(i / N * TAU)), at(Math.cos((i + 1) / N * TAU), Math.sin((i + 1) / N * TAU)));
@@ -93,5 +94,25 @@
             if (p.on < .5 && p.bolt) strike(p.bolt, k * (p.on < .08 ? 1 : p.on < .15 ? .2 : p.on < .32 ? .9 : .9 * (1 - (p.on - .32) / .18)));
             if (hot > .02) for (const s of [a, b]) spark(rod, s, 7, 6, INK.c, k * hot, 1.6); q.bright2 = 1; q.ink = hot > .5 ? [1, 1, 1] : [.72, .76, 1]; } };
     CRAGS.through = CRAGS.through; LANDS.crags = 'castle castle lab lab graveyard carriage owls ruin'; LANDS.hollow = 'graveyard graveyard castle lab carriage carriage owls';
+    // ---------- Dracula's castle ----------
+    // On a crag of its own, seen from miles off. Once the way past it is laid, its bridge is thrown across the gorge we fly along, to a rock on the far side.
+    TITANS.crags = TITANS.hollow = ['vampCastle', 1.2, 48, 100]; const STONE = [.66, .7, 1], HIGHUP = 48;
+    const bats = (list, k, big) => { const t = flight.time; for (const b of list) { const a = b.a + t * b.v, r = b.r * (1 + .15 * Math.sin(t * .6 + b.q)), x = b.x + Math.cos(a) * r, z = b.z + Math.sin(a) * r, y = b.y + b.h + Math.sin(t * .7 + b.q) * 4, flap = Math.sin(t * 8 + b.q) * .8 * big, dir = Math.sign(b.v), sx = -Math.cos(a) * dir, sz = -Math.sin(a) * dir, fx = -Math.sin(a) * dir, fz = Math.cos(a) * dir;
+            for (const s of [-1, 1]) { const m = [x + sx * s * big * .8 + fx * .5 * big, y + flap * .4 + .25 * big, z + sz * s * big * .8 + fz * .5 * big], e = [x + sx * s * big * 1.8, y + flap, z + sz * s * big * 1.8]; loose.line([x, y, z], m, BLOOD, k, 1.5); loose.line(m, e, BLOOD, k, 1.5); loose.line(e, [x - fx * .4 * big, y, z - fz * .4 * big], BLOOD, k * .8, 1.2); } } };
+    FRAME.push((dt, light) => { const f = flight, L = stage.titan, W = f.world; if (!L || L.titan !== 'vampCastle') return;
+        if (!L.ready) { L.ready = true; L.tint = STONE; L.y += HIGHUP; redo(W, L.x - 130, L.z - 130, L.x + 130, L.z + 130); L.bats = Array.from({ length: 30 }, () => ({ x: L.x + 8, z: L.z + 8, y: L.y + 62, a: rand() * TAU, r: 16 + rand() * 34, h: rand() * 50 - 14, v: (.25 + rand() * .3) * (rand() < .5 ? -1 : 1), q: rand() * 9 })); L.next = 2; L.on = 9; }
+        if (!L.bridge) { const P = way.points, e = P[P.length - 1], end = Math.hypot(e[0] - L.x, e[1] - L.z); let d = 1e9, i = 0; P.forEach((p, n) => { const q = Math.hypot(p[0] - L.x, p[1] - L.z); if (q < d) { d = q; i = n; } }); if (d < 260 && end > d + 200) bridge(W, L, P[i], d, (way.first + i) * STEP); else if (d < 1e9 && end < 900) L.yaw = Math.atan2(e[0] - L.x, -(e[1] - L.z)); }
+        const d = Math.hypot(L.x - f.x, L.z - f.z), k = light * (L.vis ?? 1) * smooth(0, 5, L.t); if (d < 700) bats(L.bats, k * smooth(700, 520, d), 2.6); if (d > 1700) return;
+        L.on += dt; if ((L.next -= dt) < 0) { L.next = 4 + rand() * 7; L.on = 0; L.bolt = bolt(...onModel({ x: L.x, y: L.y - .4, z: L.z, yaw: L.yaw, s: L.size }, ...MODELS.vampCastle.peak), 260); } if (L.on < .5) strike(L.bolt, k * (L.on < .08 ? 1 : L.on < .15 ? .2 : L.on < .32 ? .9 : .9 * (1 - (L.on - .32) / .18))); });
+    function bridge(W, L, P, D, s) {
+        const nx = (P[0] - L.x) / D, nz = (P[1] - L.z) / D, y = L.y + .3, yaw = Math.atan2(nx, -nz), at = r => [L.x + nx * r, L.z + nz * r]; L.bridge = true; L.yaw = yaw; const items = [], put = (m, r, up = 0, ink = STONE, sz = 1) => { const [x, z] = at(r); return { m, x, z, y: y + up, s: sz, yaw: yaw + Math.PI / 2, ink, step: 0, far: true }; };
+        if (D > 150) return;      // we went by too far off for a bridge to reach
+        for (let r = D - 29 - 8; r > 34; r -= 16) items.push(put('bridgeArch', r)); items.push(put('bridgeSpan', D)); for (let i = 0; i < 2; i++) items.push(put('bridgeArch', D + 37 + i * 16));
+        const [cx, cz] = at(D + 88), low = Math.min(W.surface(P[0], P[1]), y - 40); W.flatten(cx, cz, 30, 60, y - .3); for (let v = -60; v <= 60; v += 20) { const [ax, az] = ahead(P[2]); W.flatten(P[0] + ax * v, P[1] + az * v, 16, 44, low); } redo(W, cx - 80, cz - 80, cx + 80, cz + 80);
+        for (let i = 0; i < 9; i++) { const a = rand() * TAU, r = 12 + rand() * 18; items.push({ ...put('deadwood' + Math.floor(rand() * 3), 0, -.6, INK.W, 2 + rand()), x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r }); } items.push({ ...put('crypt', D + 100, -.4, [.9, .92, 1], 1.6), yaw });
+        const coach = put('coach', D + 60, 0, [.95, .3, .3], 1.5), team = [-1, 1].map(l => ({ ...put('horse', D + 60, 0, INK.w, 1.2), l })); items.push(coach, ...team);
+        stage.props.push({ kind: 'castleBridge', s, off: 0, x: P[0], z: P[1], y: low, h: P[2], r: 10, x0: P[0], z0: P[1], r0: 0, tall: 40, sight: 900, t: 9, far: true, to: s + 60, roof: [s - 8, s + 8, y - 4], items, ride: D + 60,
+            tick(p, k, dt) { if (p.s - way.at < 420 && p.ride > 46) p.ride -= dt * 17; const step = (p.t * 1.9) % 1, [x, z] = at(p.ride); Object.assign(coach, { x, z, y, yaw: yaw + Math.PI, step: p.ride > 46 ? (p.t * .4) % 1 : 0 }); for (const q of team) { const [a, b] = at(p.ride - 8.4); q.x = a - nz * q.l * .9; q.z = b + nx * q.l * .9; q.y = y; q.yaw = yaw + Math.PI; q.step = p.ride > 46 ? (step + (q.l > 0 ? .4 : 0)) % 1 : 0; } } });
+    }
     window.TRANSY = { share, fromWay, steepAt, forget, MOON, PURPLE, BLOOD, teeth };
 })();
