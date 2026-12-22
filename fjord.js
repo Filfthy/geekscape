@@ -173,6 +173,17 @@
         for (let i = 1; i < n; i++) M.line([F[i], B[i]], 0);      // the cells
         for (const i of [0, 2, 5, 7]) for (const q of [F[i], [B[i][0], B[i][1], 0]]) M.line([q, [0, .1, 0]], 1);      // the lines down to the harness
         M.line([[0, .1, 0], [0, -1.2, 0]], 1); M.line([[-.25, -2, .2], [0, -1.2, 0], [.25, -2, .2]], 1); M.line(Array.from({ length: 9 }, (_, i) => { const a = i / 8 * TAU; return [Math.cos(a) * .18, .35 + Math.sin(a) * .18, 0]; }), 1); });
+    // A floatplane: a high-winged bush plane on two floats, the propeller turning.
+    pose('floatplane', 8, (M, u) => { const ring = (z, w, h, y = 0, n = 8) => Array.from({ length: n }, (_, i) => { const a = (i + .5) / n * TAU; return [Math.cos(a) * w, y + Math.sin(a) * h, z]; });
+        M.loft([ring(-4.4, .45, .45, .1), ring(-3.8, .8, .85, .1), ring(-1, .85, 1, .15), ring(1.5, .6, .7, .3), ring(4.4, .12, .2, .6)], 0, { hoops: [1, 2], caps: true });
+        for (const sx of [-1, 1]) M.line([[sx * .82, .45, -3.2], [sx * .86, .55, -1.3], [sx * .8, .1, -1.3], [sx * .78, .05, -3.1]], 5, true);      // the cabin windows
+        const W = [[-6.6, 1.15, -2.3], [6.6, 1.15, -2.3], [6.6, 1.05, -.6], [-6.6, 1.05, -.6]]; M.faces(W, [0, 1, 2, 0, 2, 3]); M.line(W, 0, true); M.line([[-6.6, 1.1, -1.9], [6.6, 1.1, -1.9]], 1);      // the wing, a white stripe along it
+        for (const sx of [-1, 1]) { M.line([[sx * .7, -.4, -2], [sx * 3.2, 1.05, -1.7]], 1); M.line([[sx * .7, -.4, -1.2], [sx * 3.2, 1.05, -1]], 1);
+            M.loft([[-4.2, .05, .02], [-3.4, .3, .3], [-1, .36, .38], [2.2, .28, .3], [3.2, .1, .12]].map(([z, w, h]) => ring(z, w, h, -2.5, 6).map(([x, y, zz]) => [x + sx * 1.6, y, zz])), 1, { hoops: [2] });      // the floats
+            for (const z of [-2.6, .2]) M.line([[sx * 1.6, -2.15, z], [sx * .6, -.55, z * .7]], 1); }
+        const fin = [[0, .5, 3.4], [0, 2.4, 4.3], [0, 2.4, 4.7], [0, .6, 4.5]]; M.faces(fin, [0, 1, 2, 0, 2, 3]); M.line(fin, 0, true); const tp = [[-2.3, .55, 3.9], [2.3, .55, 3.9], [2.3, .55, 4.6], [-2.3, .55, 4.6]]; M.faces(tp, [0, 1, 2, 0, 2, 3]); M.line(tp, 0, true);
+        for (const s of [0, .5]) { const a = (u + s) * TAU, c = Math.cos(a), d = Math.sin(a); M.line([[c * .12, .1 + d * .12, -4.6], [c * 1.2, .1 + d * 1.2, -4.62]], 1); }
+        M.line(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU; return [Math.cos(a) * 1.2, .1 + Math.sin(a) * 1.2, -4.64]; }), 1, true); });
     // ---------- High on the cliffs ----------
     // A tiny figure standing on the edge, arms up: someone has climbed all that way.
     const figure = (M, x, y, z, ink, up) => { M.line([[x, y, z], [x - .25, y + .9, z], [x, y + 1.7, z], [x + .25, y + .9, z], [x, y, z]], ink); M.line([[x - .55, y + (up ? 2.3 : 1), z], [x, y + 1.55, z], [x + .55, y + (up ? 2.3 : 1), z]], ink); M.line(Array.from({ length: 7 }, (_, k) => { const a = k / 6 * TAU; return [x + Math.cos(a) * .22, y + 2 + Math.sin(a) * .22, z]; }), ink); };
