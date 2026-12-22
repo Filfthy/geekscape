@@ -347,4 +347,23 @@
         M.box(0, top, 22, 4.4, 5.5, 8, 7); M.box(0, top + 5.5, 22, 4.5, .5, 8.1, 0);      // the funnel, blue with a dark cap
         M.box(0, top, -L / 2 + 23, 1.4, 3, 1.4, 1); M.box(0, top + 3, -L / 2 + 23, 3.4, .5, .9, 1); });      // the radar mast
 
+    // A sauna on the shore: a little red timber hut with a turf roof and a stove pipe, a glowing window, and a plank jetty on posts running out over the fjord to a ladder.
+    make('saunaJetty', M => {
+        M.box(0, -2.5, 0, 3.2, 2.5, 3, 0); M.box(0, 0, 0, 3.2, 2.2, 3, 0);      // footing and walls
+        const roof = [[-1.9, 2.1, -1.8], [1.9, 2.1, -1.8], [1.9, 2.1, 1.8], [-1.9, 2.1, 1.8]], ridge = [[-1.9, 3.3, 0], [1.9, 3.3, 0]];
+        M.faces([...roof, ...ridge], [0, 1, 5, 0, 5, 4, 3, 2, 5, 3, 5, 4]); M.line([roof[0], ridge[0], roof[3]], 3); M.line([roof[1], ridge[1], roof[2]], 3); M.line(ridge, 3); M.line([roof[0], roof[1]], 3); M.line([roof[3], roof[2]], 3);
+        for (const s of [-1, 1]) M.faces([[s * 1.6, 2.2, -1.5], [s * 1.6, 2.2, 1.5], [s * 1.6, 3.15, 0]], [0, 1, 2]);      // gable ends
+        M.line([[-.4, 0, -1.51], [-.4, 1.8, -1.51], [.4, 1.8, -1.51], [.4, 0, -1.51]], 1); M.line([[.8, .9, -1.51], [1.3, .9, -1.51], [1.3, 1.4, -1.51], [.8, 1.4, -1.51]], 8, true);      // door and glowing window
+        M.line([[1, 2.6, .6], [1, 4.1, .6]], 1);      // the stove pipe
+        for (const s of [-1, 1]) { M.line([[s * .8, .3, -1.5], [s * .8, .3, -10]], 10); for (const z of [-3, -6, -9.6]) M.line([[s * .8, .3, z], [s * .8, -3, z]], 10); }      // jetty sides and posts
+        for (let z = -2; z > -10; z -= .8) M.line([[-.8, .3, z], [.8, .3, z]], 10);      // planks
+        for (const s of [-1, 1]) M.line([[1.2 + s * .25, .3, -9.6], [1.2 + s * .25, -2.2, -9.6]], 1); for (let y = 0; y > -2.2; y -= .5) M.line([[.95, y, -9.6], [1.45, y, -9.6]], 1); });      // the ladder
+    // Bathers: running out along the jetty, leaping off the end, swimming back to the ladder.
+    const batherFig = (M, sh, hip, armL, armR, legL, legR, hy) => { M.box(0, hy, 0, .24, .26, .24, 0); M.line([[0, hy, 0], hip], 0); M.line([armL, sh, armR], 0); M.line([legL[0], hip, legR[0]], 0); M.line([legL[0], legL[1]], 0); M.line([legR[0], legR[1]], 0); M.line([[hip[0] - .12, hip[1] + .02, hip[2]], [hip[0] + .12, hip[1] + .02, hip[2]]], 2); };
+    pose('batherRun', 8, (M, u) => { const a = Math.sin(u * TAU), b = Math.cos(u * TAU), sh = [0, 1.3, 0], hip = [0, .85, 0];
+        batherFig(M, sh, hip, [-.2, 1.05, -a * .35], [.2, 1.05, a * .35], [[-.1, .45, a * .3], [-.1, b > 0 ? .15 : 0, a * .45]], [[.1, .45, -a * .3], [.1, b < 0 ? .15 : 0, -a * .45]], 1.42); });
+    make('batherJump', M => batherFig(M, [0, 1.3, 0], [0, .85, 0], [-.45, 1.75, 0], [.45, 1.75, 0], [[-.25, .45, 0], [-.4, .05, 0]], [[.25, .45, 0], [.4, .05, 0]], 1.42));
+    pose('batherSwim', 8, (M, u) => { const a = Math.sin(u * TAU) * .35; M.box(0, .05, 0, .24, .26, .24, 0);
+        for (const s of [-1, 1]) M.line([[s * .15, .05, .1], [s * (.35 + a * .3), .05, -.2 - a], [s * .1, .05, -.45 - a * .5]], 0); });
+
 })();

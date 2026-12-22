@@ -107,8 +107,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro avalanche submarine wing dory shoreReindeer cruiseShip';
-    LANDS.sound = 'veilFalls veilFalls veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip ferry ferry hydro submarine boats wing dory shoreReindeer cruiseShip cruiseShip';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro avalanche submarine wing dory shoreReindeer cruiseShip sauna';
+    LANDS.sound = 'veilFalls veilFalls veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip ferry ferry hydro submarine boats wing dory shoreReindeer cruiseShip cruiseShip sauna';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -487,4 +487,29 @@ QUIET.cruiseShip = { off: [10, 16], r: 10, tall: 26, sight: 1500, wet: true, bli
         for (let d = -40; d <= 40; d += 10) { const [x, z, h] = onWay(p.s + d), [ax, az] = ahead(h); for (const o of [p.side - 9, p.side + 9]) if (W.height(x - az * o, z + ax * o) > SEA - 3) return false; }      // room for her beam all along
         p.items = [{ m: 'cruiseShip', x: p.x, y: SEA - .2, z: p.z, s: 1, yaw: 0, ink: [.2, .42, 1], step: 0 }]; },
     tick(p, k, dt) { p.along += (p.toward ? -1 : 1) * p.v * dt; p.to = p.along + 60; const [x, z, h] = onWay(p.along), [ax, az] = ahead(h), q = p.items[0]; Object.assign(q, { x: x - az * p.side, z: z + ax * p.side, yaw: h + (p.toward ? Math.PI : 0), y: SEA - .2 + Math.sin(flight.time * .5) * .1 }); } };
+// A sauna on the shore with its jetty out over the fjord, smoke from the stove pipe, and bathers taking turns: out of the door, along the jetty, a leap off the end, a swim back to the ladder, and in again.
+QUIET.sauna = { off: [0, 0], r: 0, tall: 4, sight: 500, wet: true, blind: true, again: 300,
+    make(p) { const W = flight.world, coves = [...W.landmarks.values()].filter(L => L && L.fjord && L.items && Math.hypot(L.x - p.x, L.z - p.z) < 240);      // on the shore of a cove, by the village
+        for (const L of coves) for (let k = 0; k < 80; k++) { const a = rand() * TAU, d = Math.sqrt(rand()) * L.flat * .9, hx = L.x + Math.cos(a) * d, hz = L.z + Math.sin(a) * d, w = width(W, hx, hz), dp = fromWay(hx, hz);
+            if (dp < w + 4 || dp > w + 10 || Math.abs(W.height(hx, hz) - L.y) > 1 || L.items.some(q => Math.hypot(q.x - hx, q.z - hz) < 15)) continue;
+            let wi = 0, best = 1e12; way.points.forEach((q, i) => { const e = (q[0] - hx) ** 2 + (q[1] - hz) ** 2; if (e < best) { best = e; wi = i; } }); const wp = way.points[wi], along = (wi + way.first) * STEP, jl = Math.sqrt(best), jx = (wp[0] - hx) / jl, jz = (wp[1] - hz) / jl; if (along < way.at + 150) continue;      // a cove still ahead
+            if ([5, 9, 13].some(t => W.height(hx + jx * t, hz + jz * t) > SEA - .2)) continue;      // water under the jetty
+            const g = L.y, yaw = Math.atan2(jx, -jz), hut = { m: 'saunaJetty', x: hx, z: hz, y: g, s: 1, yaw, ink: [.95, .2, .12], step: 0 }; p.items = [hut];
+            p.folk = Array.from({ length: 3 }, (_, i) => ({ m: 'batherRun', x: hx, y: g, z: hz, s: 1, yaw, ink: [1, 1, 1], step: rand(), show: false, now: 'in', left: 1 + i * 3.5 + rand() * 2 })); p.items.push(...p.folk);
+            Object.assign(p, { hut, g, rings: [], drops: [], to: along + 40 }); return; }
+        return false; },
+    tick(p, k, dt) { const H = p.hut, at = z => onModel(H, 0, .3, z), door = at(-1.6), end = at(-9.8), dive = onModel(H, 0, 0, -13), ladder = onModel(H, 1.2, 0, -10.2), splash = (x, z) => { p.rings.push([x, z, 0]); for (let j = 0; j < 9; j++) p.drops.push({ x, y: SEA, z, vx: (rand() - .5) * 2.5, vy: 2.5 + rand() * 2.5, vz: (rand() - .5) * 2.5 }); };
+        puffs(...onModel(H, 1, 4.1, .6), flight.time, k * .6, { n: 3, rate: .2, rise: 5, size: .9 });
+        for (const q of p.folk) { q.left -= dt; const go = (A, B, u) => { q.x = mix(A[0], B[0], u); q.z = mix(A[2], B[2], u); q.y = mix(A[1], B[1], u); };
+            if (q.now === 'in') { q.show = false; if (q.left < 0) { q.now = 'run'; q.t = 0; } continue; }
+            q.show = true; q.t += dt;
+            if (q.now === 'run') { q.m = 'batherRun'; q.yaw = H.yaw; q.step = (q.step + dt * 1.6) % 1; const u = Math.min(1, q.t / 2.6); go(door, end, u); if (u >= 1) { q.now = 'jump'; q.t = 0; } }
+            else if (q.now === 'jump') { q.m = 'batherJump'; const u = Math.min(1, q.t / .8); go(end, [dive[0], SEA - .3, dive[2]], u); q.y += 4 * 1.6 * u * (1 - u); if (u >= 1) { splash(q.x, q.z); q.now = 'swim'; q.t = 0; } }
+            else if (q.now === 'swim') { q.m = 'batherSwim'; q.yaw = H.yaw + Math.PI; q.step = (q.step + dt * .7) % 1; const u = Math.min(1, q.t / 4); go([dive[0], SEA, dive[2]], [ladder[0], SEA, ladder[2]], u); if (u >= 1) { q.now = 'climb'; q.t = 0; } }
+            else if (q.now === 'climb') { q.m = 'batherRun'; q.step = .25; const u = Math.min(1, q.t / 1.5); go([ladder[0], SEA - 1, ladder[2]], [ladder[0], H.y + .3, ladder[2]], u); if (u >= 1) { q.now = 'walk'; q.t = 0; } }
+            else if (q.now === 'walk') { q.m = 'batherRun'; q.yaw = H.yaw + Math.PI; q.step = (q.step + dt * .9) % 1; const u = Math.min(1, q.t / 5); go(end, door, u); if (u >= 1) { q.now = 'in'; q.left = 4 + rand() * 6; q.show = false; } } }
+        for (const r of p.rings) { r[2] += dt; const rad = .3 + r[2] * 1.4, a = 1 - r[2] / 1.6; for (let i = 0; i < 10; i++) loose.line([r[0] + Math.cos(i / 10 * TAU) * rad, SEA + .05, r[1] + Math.sin(i / 10 * TAU) * rad], [r[0] + Math.cos((i + 1) / 10 * TAU) * rad, SEA + .05, r[1] + Math.sin((i + 1) / 10 * TAU) * rad], INK.w, k * a * .6, 1.1); }
+        p.rings = p.rings.filter(r => r[2] < 1.6);
+        for (const d of p.drops) { d.vy -= 12 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; loose.line([d.x, d.y, d.z], [d.x - d.vx * .04, d.y - d.vy * .04, d.z - d.vz * .04], INK.w, k * .8, 1.2); }
+        p.drops = p.drops.filter(d => d.y > SEA); } };
 })();
