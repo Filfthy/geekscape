@@ -490,4 +490,13 @@
         M.box(1.6, 1.05, -1.08, .26, .28, .26, 0); M.line([[1.45, .85, -1.3], [1.6, .7, -1.7], [1.9, .9, -2.5]], 0); M.line([[1.9, .9, -2.5], [1.95, 0, -2.6]], 1);      // his head, his rod and its line
         M.line(Array.from({ length: 8 }, (_, i) => [1.95 + Math.cos(i / 8 * TAU) * .3, .02, -2.6 + Math.sin(i / 8 * TAU) * .3]), 5, true); });      // the hole
 
+    // A paraglider: a long curved canopy in one bright colour, its cells marked, the lines fanning down to the pilot sitting in his harness, legs out in front.
+    pose('paraglider', 16, (M, u) => { const sway = Math.sin(u * TAU) * .12, n = 9, arc = i => { const a = (i / (n - 1) - .5) * 2.3; return [Math.sin(a) * 5.2, 6.4 + Math.cos(a) * 1.4 - 1.4 * (1 - Math.cos(a)) * .4, 0]; };
+        const LE = Array.from({ length: n }, (_, i) => { const q = arc(i); return [q[0], q[1], -1.1]; }), TE = Array.from({ length: n }, (_, i) => { const q = arc(i); return [q[0] * .96, q[1] - .1, 1.1]; });
+        M.faces([...LE, ...TE], Array.from({ length: n - 1 }, (_, i) => [i, i + 1, n + i + 1, i, n + i + 1, n + i]).flat()); M.line(LE, 0); M.line(TE, 0); for (let i = 0; i < n; i++) M.line([LE[i], TE[i]], 0);      // the canopy and its cells
+        M.line([[LE[0][0], LE[0][1], 0], [-.1, 1.2, 0]], 1); M.line([[LE[n - 1][0], LE[n - 1][1], 0], [.1, 1.2, 0]], 1); for (const i of [2, 4, 6]) M.line([[LE[i][0], LE[i][1], -.4], [LE[i][0] > 0 ? .1 : -.1, 1.2, 0]], 1);      // the lines
+        const P = [sway, 0, 0]; M.loft([[[P[0] - .22, .55, -.2], [P[0] + .22, .55, -.2], [P[0] + .22, .55, .22], [P[0] - .22, .55, .22]], [[P[0] - .24, 1.25, -.05], [P[0] + .24, 1.25, -.05], [P[0] + .24, 1.25, .25], [P[0] - .24, 1.25, .25]]], 2, { caps: true });      // the pilot in his harness
+        M.box(P[0], 1.25, .05, .26, .28, .26, 4); M.line([[P[0] - .12, .6, -.15], [P[0] - .14, .45, -.75], [P[0] - .12, .1, -.95]], 2); M.line([[P[0] + .12, .6, -.15], [P[0] + .14, .45, -.75], [P[0] + .12, .1, -.95]], 2);      // helmet, legs out in front
+        M.line([[P[0] - .22, 1.15, 0], [-.1, 1.2, 0]], 2); M.line([[P[0] + .22, 1.15, 0], [.1, 1.2, 0]], 2); });      // hands on the brakes
+
 })();
