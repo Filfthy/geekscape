@@ -505,4 +505,16 @@
             M.line([[s * .15, .28, -.1], [s * .16, .12, -.2], [s * .1, .05, -.22]], 0); }
         M.line([[0, .55, -.14], [-.08, .35, -.17], [0, .2, -.2], [.08, .35, -.17], [0, .55, -.14]], 1); });      // the throat patch
 
+    // A giant fallen tree lying across a river: a thick trunk with its plate of torn-up roots at one end, broken limbs at the other, moss and vines hanging beneath, ferns along the top.
+    make('riverLog', M => { const r = stream(8810), L = 38, rad = z => mix(.95, 1.75, (z + L / 2) / L);
+        tube(M, Array.from({ length: 9 }, (_, i) => { const z = -L / 2 + i / 8 * L; return [Math.sin(i * 1.3) * .2, rad(z), z, rad(z)]; }), 0, 9, { hoops: [0, 8] });
+        for (let i = 0; i < 7; i++) { const z = -L / 2 + 2 + i * 5.3 + r() * 2, a = r() * TAU, w = rad(z); M.line([[Math.cos(a) * w, w + Math.sin(a) * w, z], [Math.cos(a + .5) * w, w + Math.sin(a + .5) * w, z + 1.2]], 0); }      // cracks in the bark
+        const ring = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * TAU, k = 3.6 + r() * 1.3; return [Math.cos(a) * k, 1.8 + Math.sin(a) * k * .85, L / 2 + .5]; });      // the root plate
+        M.faces([[0, 1.8, L / 2 + .5], ...ring], ring.flatMap((_, i) => [0, i + 1, (i + 1) % 14 + 1])); M.line(ring, 10, true);
+        for (const [x, y] of ring) { const e = 1.25 + r() * .35; M.line([[x * .4, 1.8 + (y - 1.8) * .4, L / 2 + .55], [x, y, L / 2 + .5], [x * e, 1.8 + (y - 1.8) * e - r() * 1.2, L / 2 + .2 + r() * 1.2]], 10); }
+        for (const [a, b, c] of [[1, 2.4, -.6], [-.9, 2.8, .3], [.2, 3.4, .9]]) tube(M, [[0, 1.1, -L / 2 + 1.5, .5], [a * 2, 1.1 + b * .7, -L / 2 - c, .35], [a * 3.4, 1.1 + b * 1.2, -L / 2 - c * 2, .18]], 0, 5, { hoops: [0, 2] });      // broken limbs at the crown
+        for (const [z, a] of [[-6, .7], [3, -.9], [11, .3]]) { const w = rad(z); tube(M, [[Math.sin(a) * w * .6, w + Math.cos(a) * w * .6, z, .4], [Math.sin(a) * (w + 1.8), w + Math.cos(a) * (w + 1.8), z - .8, .28]], 0, 5, { hoops: [1] }); }      // snapped-off branch stubs
+        for (let i = 0; i < 10; i++) { const z = -L / 2 + 3 + r() * (L - 6), x = (r() - .5) * 1, d = 1.4 + r() * 2.6; M.line([[x, rad(z) * .2, z], [x + (r() - .5) * .3, rad(z) * .2 - d, z + (r() - .5) * .3]], 3); }      // moss and vines hanging beneath
+        for (let i = 0; i < 7; i++) { const z = -L / 2 + 4 + r() * (L - 8), y = rad(z) * 2; for (const sd of [-1, 1]) M.line([[0, y, z], [sd * .6, y + .65, z + (r() - .5) * .4]], 3); } });      // ferns along the top
+
 })();
