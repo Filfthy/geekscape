@@ -2,7 +2,7 @@
 // The bone lands' wonders placed: the leviathan lying along the way, ossuaries ringed by skull cairns, and the bone dragon overhead.
 (() => {
     const put = (L, m, a, d, s, yaw, ink) => ({ m, x: L.x + Math.cos(a) * d, z: L.z + Math.sin(a) * d, y: L.y - .25, yaw, s, ink });
-    const BONE = [.95, .9, .78];
+    const BONE = BUILD.BONE;
     for (const k of ['leviathan', 'skullCairn', 'ossuary', 'spineTower', 'ribTower', 'femurTower', 'boneWall', 'boneGateway', 'boneKeep']) MODELS[k].low = 0;      // all part sunk in the sand
     Object.assign(LANDMARK, { leviathan: [1, 70, 150, 'h'], ossuary: [1, 70, 88, 'h'], boneCity: [1, 110, 135, 'h'], boneCastle: [1, 135, 165, 'h'] });
     Object.assign(VILLAGES, {

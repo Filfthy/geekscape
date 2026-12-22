@@ -11,12 +11,7 @@
         for (const s of [-1, 1]) { const rim = ring(s, 1, .02), floor = ring(s, .5, .02); M.line(rim, ink, true); M.line(floor, ink, true); for (const i of [0, 2, 4, 5]) M.line([rim[i], floor[i]], ink); } };
     const shell = (M, rows, n = 8, o) => M.loft(rows.map(([z, w, lo, hi]) => Array.from({ length: n }, (_, i) => { const a = (i + .5) / n * TAU, p = v => Math.sign(v) * Math.pow(Math.abs(v), .8); return [p(Math.cos(a)) * w, (lo + hi) / 2 + p(Math.sin(a)) * (hi - lo) / 2, z]; })), 0, o);
     const teeth = (M, rows, n, up) => { const at = t => { const u = t * (rows.length - 1), i = Math.min(rows.length - 2, Math.floor(u)), f = u - i; return rows[i].map((v, q) => mixed(v, rows[i + 1][q], f)); }; for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const a = at(i / n), b = at((i + .5) / n), c = at((i + .9) / n), long = b[3] * (i % 2 ? .75 : 1); M.line([[s * a[0], a[1], a[2]], [s * b[0], b[1] + (up ? long : -long), b[2]], [s * c[0], c[1], c[2]]], 1); } };
-    function rexSkull(M, jaw = .15, n = 8) { // facing -z, about 2.6 long, its jaw hinged at the back
-        shell(M, [[.6, .42, .4, 1.15], [.3, .62, .34, 1.45], [-.15, .58, .28, 1.5], [-.7, .42, .24, 1.22], [-1.35, .34, .2, .98], [-1.85, .24, .24, .74], [-2, .1, .3, .56]], n);
-        socket(M, .645, .98, .08, .2, .18); socket(M, .5, .74, -.62, .17, .24); socket(M, .31, .72, -1.62, .08, .12); for (const s of [-1, 1]) M.line([[s * .6, 1.28, .34], [s * .5, 1.56, -.02], [s * .34, 1.3, -.5]], 0);
-        teeth(M, [[.56, .3, -.2, .24], [.42, .25, -.75, .4], [.33, .22, -1.4, .36], [.16, .28, -1.95, .2]], 8, false);      // long teeth, so it reads as a skull even close by
-        placed(M, { y: .34, z: .42, tip: -jaw }, () => { for (const s of [-1, 1]) M.loft([[.52, .02, 0], [.5, -.12, -.7], [.36, -.14, -1.5], [.08, -.1, -2.3]].map(([x, y, z], k) => { const h = [.2, .2, .15, .12][k], w = .06; return [[s * x - w, y - h, z], [s * x + w, y - h, z], [s * x + w, y + h * .6, z], [s * x - w, y + h * .6, z]]; }), 0); teeth(M, [[.5, .02, -.8, .22], [.36, -.04, -1.5, .3], [.12, -.02, -2.25, .2]], 6, true); });
-    }
+    const rexSkull = (M, jaw = .15) => BUILD.tyrant(M, jaw + .1, false);      // the tyrant's skull, plainer than the great one: facing -z, about 2.9 long, its jaw hinged at the back
     function oxSkull(M, wide = 1) { // long-horned
         shell(M, [[.5, .36, .2, .8], [.15, .52, .18, .98], [-.3, .42, .16, .82], [-.85, .27, .12, .56], [-1.35, .25, .1, .42], [-1.5, .16, .14, .34]]);
         socket(M, .46, .66, -.02, .15, .16); for (const s of [-1, 1]) M.line(Array.from({ length: 7 }, (_, i) => { const a = i / 7 * TAU; return [s * .075 + Math.cos(a) * .04, .25 + Math.sin(a) * .055, -1.515]; }), 0, true); for (const s of [-1, 1]) tube(M, [[s * .1, .62, .24, .2], [s * .4, .82, .27, .19], [s * 1.05, .98, .3, .15], [s * 1.75 * wide, 1.12, .12, .11], [s * 2.2 * wide, 1.65, -.16, .06], [s * 2.3 * wide, 2.15, -.3, .01]], 1, 5, { hoops: [1, 2, 3], posts: true });
@@ -56,27 +51,6 @@
     // It lies in pieces in the sand, gets up (frames 0 to 5), then walks.
     pose('boneWaker', 16, (M, v) => { const k = Math.round(v * 16), up = Math.min(1, k / 4), e = up * up * (3 - 2 * up); rex(M, k > 4 ? (k - 5) / 10 : 0, { neck: 1.12, skull: .92, arms: 2.3, slim: .8 }); const r = stream(5), lot = Math.floor(M.p.length / 90); for (let g = 0; g <= lot; g++) { const a = (r() - .5) * 1.5, dx = (r() - .5) * 2.6, dz = (r() - .5) * 2, c = Math.cos(a), s = Math.sin(a); for (let i = g * 90; i < Math.min(M.p.length, (g + 1) * 90); i += 3) { const [x, y, z] = M.p.slice(i, i + 3), low = [(x * c - z * .35 * s) * 1.25 + dx, y * .07 - .1, z * .8 + x * s * .4 + dz]; M.p[i] = mixed(low[0], x, e); M.p[i + 1] = mixed(low[1], y, e); M.p[i + 2] = mixed(low[2], z, e); } } });
     // ---------- Skulls as big as hills ----------
-    // The great tyrant's skull, as a fossil really looks: bone struts round its open windows (the eye, the great hole in the snout, the one behind the eye, the nostril),
-    // the lower jaw dropped wide open on its hinge with its tip in the sand, and long curved teeth in both jaws. Facing -z.
-    // A tyrant's skull built as real bone is: a solid snout and roof, and on each side a frame of bars round open windows you can see straight through.
-    function bigRex(M) {      // built like the cow skull: one solid shell, deep at the back and long in the snout, with an eye socket, nostrils and rows of teeth
-        const rows = [[.95, .5, .1, .9], [.62, .74, -.02, 1.22], [.2, .74, -.04, 1.2], [-.35, .58, -.05, .98], [-.95, .45, -.05, .78], [-1.55, .36, -.04, .62], [-2.02, .27, 0, .48], [-2.2, .15, .08, .32]];
-        shell(M, rows, 10, { hoops: true, posts: 2 });
-        // points on the shell's own surface, so the holes lie flush on the bone: k below 1 sinks them in
-        const Rz = z => { for (let k = 0; k < rows.length - 1; k++) if (z <= rows[k][0] && z >= rows[k + 1][0]) { const f = (rows[k][0] - z) / (rows[k][0] - rows[k + 1][0]); return [1, 2, 3].map(q => rows[k][q] + (rows[k + 1][q] - rows[k][q]) * f); } return rows[rows.length - 1].slice(1); };
-        const pw = v => Math.sign(v) * Math.pow(Math.abs(v), .8), surf = (sd, a, z, k = 1.005) => { const [w, lo, hi] = Rz(z), m = (lo + hi) / 2, h = (hi - lo) / 2; return [sd * pw(Math.cos(a)) * w * k, m + pw(Math.sin(a)) * h * k, z]; };
-        const hole = (sd, a0, z0, da, dz, ink, sink) => { const ring = (f, k) => Array.from({ length: 9 }, (_, i) => { const q = i / 9 * TAU; return surf(sd, a0 + Math.sin(q) * da * f, z0 + Math.cos(q) * dz * f, k); }); const rim = ring(1, 1.006), floor = ring(.55, sink); M.line(rim, ink, true); M.line(floor, ink, true); for (const i of [0, 2, 4, 6]) M.line([rim[i], floor[i]], ink); };
-        for (const sd of [-1, 1]) { hole(sd, .42, .25, .3, .24, 0, .9); hole(sd, .42, .25, .16, .13, 4, .92); hole(sd, 1.05, -2.02, .22, .08, 0, .93); }      // the eye high at the back, nostrils on top of the snout tip
-        for (const s of [-1, 1]) M.line([[s * .72, .98, .55], [s * .6, 1.12, .2], [s * .45, .98, -.4], [s * .35, .8, -1]], 0);      // the brow ridge running forward
-        const W = z => { for (let k = 0; k < rows.length - 1; k++) if (z <= rows[k][0] && z >= rows[k + 1][0]) { const f = (rows[k][0] - z) / (rows[k][0] - rows[k + 1][0]); return rows[k][1] + (rows[k + 1][1] - rows[k][1]) * f; } return rows[rows.length - 1][1]; };
-        for (let k = 0; k < 13; k++) { const z = -2.05 + k * .17, w = W(z) * .86, h = .2 - k * .005; for (const s of [-1, 1]) M.line([[s * w, -.02, z + .05], [s * w * .97, -.02 - h, z - .01], [s * w, -.02, z - .07]], 1); }      // upper teeth
-        // the lower jaw, hinged at the back and hanging open
-        const g = -.42, hz = .85, hy = .05, rot = ([x, y, z]) => { const dy = y - hy, dz = z - hz; return [x, hy + dy * Math.cos(g) - dz * Math.sin(g), hz + dy * Math.sin(g) + dz * Math.cos(g)]; };
-        const jaw = [[.9, .5, -.38, .12], [.3, .55, -.34, .06], [-.5, .44, -.28, .03], [-1.3, .34, -.22, .02], [-1.95, .24, -.16, .02], [-2.08, .14, -.1, .02]];
-        M.loft(jaw.map(([z, w, lo, hi]) => Array.from({ length: 10 }, (_, i) => { const a = (i + .5) / 10 * TAU, p = v => Math.sign(v) * Math.pow(Math.abs(v), .8); return rot([p(Math.cos(a)) * w, (lo + hi) / 2 + p(Math.sin(a)) * (hi - lo) / 2, z]); })), 0, { hoops: true, posts: 2 });
-        for (let k = 0; k < 11; k++) { const z = -1.9 + k * .19, f = Math.min(1, Math.max(0, (.3 - z) / 2.2)), w = (.55 - .3 * f) * .84, h = .17; for (const s of [-1, 1]) M.line([rot([s * w, .03, z + .05]), rot([s * w * .97, .03 + h, z - .01]), rot([s * w, .03, z - .07])], 1); }      // lower teeth
-    }
-    make('greatSkull', M => placed(M, { y: .95, lean: .08 }, () => bigRex(M)));
     make('hornSkull', M => placed(M, { y: -.12, tip: .12, lean: -.12 }, () => oxSkull(M, 1.1)));
     make('tuskHead', M => placed(M, { y: 1.3, tip: .12 }, () => tuskSkull(M)));
     // The one we fly through: in between its teeth and out at the back of its head. Open underneath, its lower jaw sunk in the sand.

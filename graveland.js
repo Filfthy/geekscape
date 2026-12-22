@@ -2,7 +2,7 @@
 // Boneyard, made over: the graveyard of giants. Hills of red, orange and gold rock in bands, worn into gullies, and between them open sand with what is left of the dead
 // standing out of it: chests as big as houses, groves of tusks, backbones, skulls that light up as we come by. A few great things, well apart, in place of a litter of small ones.
 (() => {
-    const BONES = COUNTRY.bones, BAD = COUNTRY.badlands, BONE = [1, .92, .68], WOOD = [.6, .16, 1], FIRE = [0, .95, 1], { fromWay, steepAt, redo } = TRANSY;
+    const BONES = COUNTRY.bones, BAD = COUNTRY.badlands, BONE = BUILD.BONE, WOOD = [.6, .16, 1], FIRE = [0, .95, 1], { fromWay, steepAt, redo } = TRANSY;
     INK.A = BONE; const small = [['loneSkull0', .5, 2.2, .8, 'A'], ['loneSkull1', .5, 2.1, .7, 'A'], ['longBone1', .5, 2.2, .8, 'A'], ['longBone0', .5, 2.4, .9, 'A'], ['ribs1', .4, 2, .6, 'A', 6]];
     Object.assign(BONES, { bony: true, density: 1.5, clump: .5, hills: .5, scenery: [...small, ...rocks(1.2, 1.6)], height: (x, z, s) => dunes(x / 1.7, z / 1.7, s) * .9 + country(x, z, s) * .6, total: 0 });
     Object.assign(BAD, { bony: true, density: 2.2, clump: .46, hills: 1, scenery: [...[0, 1, 2, 3].map(i => ['hoodoo' + i, .7, 1.5, 1, 'p', 3]), ['fossilCliff0', .2, 1.2, .5, 'p', 13], ['fossilCliff1', .2, 1.2, .5, 'p', 17], ...small, ...rocks(1.6, 1.6)], height: (x, z, s) => country(x, z, s) * .8 + canyons(x, z, s) * .5, total: 0 });
@@ -52,8 +52,10 @@
         const [ax, az] = ahead(f.heading), n = Math.ceil(SEEN / CELLS), ci = Math.floor(f.x / CELLS), cj = Math.floor(f.z / CELLS);
         for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) {
             const mx = (i + .5) * CELLS - f.x, mz = (j + .5) * CELLS - f.z, d = Math.hypot(mx, mz), on = mx * ax + mz * az; if (d > SEEN || on < -CELLS) continue; const key = i + ',' + j; let G = graves.get(key); if (G === undefined) { graves.set(key, G = dig(W, i, j)); if (G && f.time < 3) G.t = 9; } if (!G) continue;
-            G.t += dt; if (on + CELLS * .8 < Math.abs(mx * az - mz * ax) * .6 - CELLS) continue; const k = 1.3 * light * smooth(0, 2, G.t);
+            G.t += dt; if (on + CELLS * .8 < Math.abs(mx * az - mz * ax) * .6 - CELLS) continue; const k = light * smooth(0, 2, G.t);
             for (const q of G.items) { q.bright = k; HEAVEN.extra.push(q); if (q.eyes) eyes(q, dt, k); } } });
+    // The tyrant's skull among the landmarks has the same fire in it.
+    FRAME.push((dt, light) => { const f = flight, W = f.world, i = Math.floor(f.x / LAND_CELL), j = Math.floor(f.z / LAND_CELL); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const L = W.landmark(i + a, j + b); if (L && L.items && L.items[0]?.m === 'greatSkull') eyes(L.items[0], dt, light); } });
     // Cold fire wakes in a skull's eyes as we come near it, and goes out again behind us.
     const eyes = (q, dt, k) => { const f = flight, d = Math.hypot(q.x - f.x, q.z - f.z); q.lit = clamp((q.lit || 0) + (d < 330 ? dt * .9 : -dt), 0, 1); if (q.lit <= 0) return; for (const p of MODELS[q.m].eyes) { const at = onModel(q, ...p); flame(at, q.s * .3, k * q.lit, q.x + p[0], FIRE); } };
     // A small fire: a few tongues of flame, never the same twice, always turned to us.

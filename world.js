@@ -312,7 +312,7 @@ for (const [k, K] of Object.entries(COUNTRY)) K.through = THROUGH[k];
 const LAND_CELL = 1500;
 const LANDMARK = { // size, the flat ground it needs, how far off to pass it, colour
     stonehenge: [1.1, 38, 46, 'w'], uluru: [1.6, 80, 100, 'r'], giza: [2.2, 255, 280, 'y'], taj: [2.2, 75, 100, 'w'], kilimanjaro: [.8, 195, 240, 'u'], volcano: [1, 130, 200, 'o'], wreck: [1, 60, 76, 'w'], village: [1, 50, 64, 'w'], kraal: [1, 38, 52, 'o'], ksar: [1, 44, 58, 'o'], pagodas: [1, 52, 68, 'w'], stilts: [1, 50, 62, 'b'], igloos: [1, 36, 48, 'w'], base: [1, 50, 62, 'w'], lighthouse: [1.25, 15, 30, 'w'],
-    greatSkull: [30, 52, 74, 'h'], hornSkull: [21, 56, 88, 'h'], boneLong: [4.6, 62, 94, 'h'], tuskRing: [1, 40, 48, 'h'], greatTree: [1.5, 44, 62, 'j'], toadstoolTown: [1, 46, 60, 'w'], treetops: [1, 44, 60, 'd'], reefWreck: [1.5, 26, 44, 'b'],
+    greatSkull: [21, 64, 80, 'h'], hornSkull: [21, 56, 88, 'h'], boneLong: [4.6, 62, 94, 'h'], tuskRing: [1, 40, 48, 'h'], greatTree: [1.5, 44, 62, 'j'], toadstoolTown: [1, 46, 60, 'w'], treetops: [1, 44, 60, 'd'], reefWreck: [1.5, 26, 44, 'b'],
     machuPicchu: [.9, 70, 85, 'y'], monumentValley: [1, 138, 170, 'o'], city: [1, 90, 120, 'c'], station: [1.1, 24, 38, 'y'], mast: [1.2, 10, 22, 'w']
 };
 
