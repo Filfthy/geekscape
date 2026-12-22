@@ -216,6 +216,14 @@
     };
     pose('monkeySit', 16, (M, u) => monkey(M, { lean: .1 + .05 * Math.sin(u * TAU), tail: Math.sin(u * TAU) * .6, look: Math.sin(u * TAU * 2) * .7 * (u > .5 ? 1 : -.4) }));
     make('monkeyLeap', M => monkey(M, { lean: -1.25, leap: 1 }));
+    // A gibbon swinging arm over arm along a vine: one hand holds while the body swings beneath it and the other reaches on ahead; long arms, legs tucked, a white ring round the face.
+    pose('gibbonSwing', 16, (M, u) => { const h = (u * 2) % 1, sd = u < .5 ? -1 : 1, L = 2.2, A = 1.5, hz = L * (h - .5), ysh = -Math.sqrt(A * A - hz * hz), th = .3 * Math.sin(h * TAU), at = d => [0, ysh - Math.cos(th) * d, Math.sin(th) * d];
+        tube(M, [[...at(-.08), .2], [...at(.25), .33], [...at(.55), .3], [...at(.75), .12]], 0, 7, { hoops: false });
+        const c = at(-.36); tube(M, [[c[0], c[1] - .26, c[2], .1], [c[0], c[1] - .12, c[2], .27], [c[0], c[1] + .1, c[2], .26], [c[0], c[1] + .27, c[2], .07]], 0, 7, { hoops: false });
+        M.line(Array.from({ length: 10 }, (_, i) => { const q = i / 10 * TAU; return [Math.cos(q) * .19, c[1] + Math.sin(q) * .19, c[2] - .26]; }), 1, true); for (const e of [-1, 1]) M.line([[e * .11, c[1] + .05, c[2] - .28], [e * .04, c[1] + .05, c[2] - .29]], 1);
+        tube(M, [[sd * .26, ysh + .02, 0, .09], [sd * .32, ysh * .5, hz * .5 + .1, .07], [sd * .06, -.06, hz, .05]], 0, 4, { hoops: false }); M.line([[sd * .06, 0, hz], [sd * .06, .1, hz - .08], [sd * .06, .04, hz - .16]], 0);
+        const fz = L * (.5 - h), fy = -.55 * Math.sin(h * Math.PI); tube(M, [[-sd * .26, ysh + .02, 0, .09], [-sd * .34, (ysh + fy) * .5 - .15, fz * .5, .07], [-sd * .06, fy, fz, .05]], 0, 4, { hoops: false });
+        const H = at(.68), sw = Math.sin(h * TAU) * .12; for (const e of [-1, 1]) tube(M, [[e * .14, H[1], H[2], .11], [e * .22, H[1] - .08, H[2] - .45 + sw, .09], [e * .16, H[1] + .22, H[2] - .62 + sw, .06]], 0, 4, { hoops: false }); });
     // A monkey swimming: only its head above the water, the long drooping nose of the swamp monkeys, ears, and the eyes.
     make('monkeyHead', M => { const rings = [-.3, -.18, 0, .18, .3, .38].map((y, j) => M.ring(0, y + .1, 0, [.12, .3, .36, .32, .22, .06][j], 8)); M.loft(rings, 0, { caps: [true, true], hoops: [2] });
         tube(M, [[0, .12, -.32, .1], [0, .05, -.48, .11], [0, -.08, -.52, .08]], 0, 6, { hoops: false });      // the nose
