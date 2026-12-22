@@ -92,8 +92,37 @@
             for (let i = 0; i < (hot > .1 ? 4 : 1); i++) if (hot > .1 || Math.sin(p.t * 3) + Math.sin(p.t * 7.3) > .1) spark(a, b, 8, 4 + hot * 6, i % 2 ? INK.w : INK.c, k * (.8 + hot), 1.8);
             if ((p.next -= dt) < 0) { p.next = 3 + rand() * 4; p.on = 0; p.bolt = bolt(...rod); }
             if (p.on < .5 && p.bolt) strike(p.bolt, k * (p.on < .08 ? 1 : p.on < .15 ? .2 : p.on < .32 ? .9 : .9 * (1 - (p.on - .32) / .18)));
-            if (hot > .02) for (const s of [a, b]) spark(rod, s, 7, 6, INK.c, k * hot, 1.6); q.bright2 = 1; q.ink = hot > .5 ? [1, 1, 1] : [.72, .76, 1]; } };
-    CRAGS.through = CRAGS.through; LANDS.crags = 'castle castle lab lab graveyard carriage owls ruin'; LANDS.hollow = 'graveyard graveyard castle lab carriage carriage owls';
+            if (hot > .02) for (const s of [a, b]) spark(rod, s, 7, 6, INK.c, k * hot, 1.6); q.ink = hot > .5 ? [1, 1, 1] : [.72, .76, 1]; } };
+    LANDS.crags = 'mob carriage lab graveyard carriage castle owls ruin'; LANDS.hollow = 'mob graveyard carriage lab graveyard mob carriage castle owls';
+    // ---------- The village ----------
+    // A street of crooked houses to fly down, lamplit and red-windowed, and villages of the same round a leaning church. In both the chimneys smoke.
+    INK.J = [1, .72, .22]; const HOUSES = ['crookHouse0', 'crookHouse1', 'crookHouse2', 'crookHouse3'], AMBER = INK.J;
+    PASSAGES.crookStreet = { m: HOUSES, size: [1.75, .35], rows: [18.5, 36], gap: 17, ink: 'J', level: [44, 84], facing: .24, long: 64 };
+    THROUGH.crags = CRAGS.through = ['darkPines', 'crookStreet', 'deadAve', 'crookStreet']; THROUGH.hollow = HOLLOW.through = ['crookStreet', 'darkOaks', 'crookStreet', 'graves', 'deadAve'];
+    { const put = (L, m, a, d, s, yaw, ink) => ({ m, x: L.x + Math.cos(a) * d, z: L.z + Math.sin(a) * d, y: L.y - .25, yaw, s, ink }), pale = [.8, .84, 1];
+      VILLAGES.hamlet = (L, r) => { const out = [put(L, 'leanChurch', 0, 1, 1.5, L.yaw, pale)]; for (let i = 0; i < 16; i++) { const a = r() * TAU, d = 17 + r() * 7; out.push(put(L, 'grave' + Math.floor(r() * 3), a, d, 2 + r() * .5, L.yaw + (r() - .5) * .4, pale)); }
+          for (const [d, n, q] of [[34, 7, 0], [49, 10, .3]]) for (let i = 0; i < n; i++) if (r() > .1) { const a = (i + q + (r() - .5) * .3) / n * TAU; out.push(put(L, HOUSES[Math.floor(r() * 4)], a, d + (r() - .5) * 4, 1.7 + r() * .3, a - Math.PI / 2 + (r() - .5) * .3, AMBER)); }
+          for (let i = 0; i < 2; i++) out.push(put(L, 'gibbet', r() * TAU, 41, 1.8, r() * TAU, [.5, .6, 1])); return out; }; LANDMARK.hamlet = [1, 60, 74, 'h']; CRAGS.landmarks = ['hamlet', 'crypt', 'hamlet', 'castle']; HOLLOW.landmarks = ['hamlet', 'hamlet', 'crypt', 'castle']; }
+    const soaked = (W, x, z) => W.height(x, z) < W.water(x, z) + .3;
+    // ---------- The mob ----------
+    // Two dozen of them with torches and pitchforks, marching our way beside the way, on their way up to the castle.
+    QUIET.mob = { off: [15, 24], r: 8, tall: 6, sight: 420, slope: .6, again: 60,
+        make(p) { const W = flight.world, n = 24; for (let s = p.s - 30; s < p.s + 130; s += 10) { const [x, z] = off(s, p.off); if (soaked(W, x, z) || steepAt(W, x, z) > .8) return false; }
+            p.items = Array.from({ length: n }, (_, i) => { const m = ['mobTorch', 'mobFork', 'mobWife', 'mobTorch', 'mobScythe', 'mobFork'][i % 6]; return { m, x: p.x, y: p.y, z: p.z, s: 1.85, yaw: p.h, ink: any([INK.r, INK.g, INK.y, INK.w, INK.b]), step: rand(), fa: -Math.floor(i / 3) * 5.6 - rand() * 2.6, ac: (i % 3 - 1) * 4.4 + (rand() - .5) * 2.4, q: rand() * 9, v: .92 + rand() * .16 }; }); p.to = p.s + 60; },
+        tick(p, k, dt) { const W = flight.world; p.s += dt * 4.2; const [x, z] = off(p.s, p.off); p.x = x; p.z = z; p.y = W.height(x, z); for (const q of p.items) { const s = p.s + q.fa + 16 + Math.sin(p.t * .3 * q.v + q.q) * 1.2, [px, pz, h] = onWay(s), [ax, az] = ahead(h), o = p.off + q.ac; q.x = px - az * o; q.z = pz + ax * o; q.y = W.height(q.x, q.z); q.yaw = h + Math.sin(p.t * .9 + q.q) * .12; q.step = (p.t * 1.25 * q.v + q.q) % 1;
+                const F = MODELS[q.m].flame; if (F) { const [a, b, c] = onModel(q, ...F); flames(a, b, c, 1.5, k * 1.2, q.q); } } } };
+    // ---------- The coach ----------
+    // Flat out down the valley, four in hand, the way we are going ourselves, the driver laying about him with the whip and a pack of wolves right behind.
+    QUIET.carriage = { off: [11, 19], r: 6, tall: 5, sight: 430, slope: .7, again: 70,
+        make(p) { const W = flight.world, smoothY = s => { let y = 0; for (let d = -9; d <= 9; d += 3) { const [x, z] = off(s + d, p.off); y += W.surface(x, z) / 7; } return y; }; for (let s = p.s - 40; s < p.s + 420; s += 12) { const [x, z] = off(s, p.off); if (soaked(W, x, z) || steepAt(W, x, z) > .85) return false; } if (within(p.s - 60, p.s + 330)) return false;
+            p.lift = smoothY; p.going = 24; p.whip = 1; p.list = []; p.items = [{ m: 'coach', s: 1.7, ink: [1, .12, .14], step: 0, fa: 0, ac: 0 }, ...[[-1, 10.4], [1, 10.6], [-1, 15.6], [1, 15.9]].map(([l, d]) => ({ m: 'horse', s: 1.45, ink: INK.w, step: rand(), fa: d, ac: l * 1.35, horse: true })), ...Array.from({ length: 7 }, (_, i) => ({ m: 'wolf', s: 1.5, ink: any([[.35, .5, 1], [.6, .7, 1]]), step: rand(), fa: -13 - i * 3.4 - rand() * 2, ac: (i % 2 ? 1 : -1) * (1 + rand() * 3), wolf: true, q: rand() * 9 }))].map(q => ({ x: p.x, y: p.y, z: p.z, yaw: p.h, ...q })); },
+        tick(p, k, dt) { const W = flight.world; p.s += dt * p.going; const [x, z] = off(p.s, p.off); p.x = x; p.z = z; p.y = W.height(x, z);
+            for (const q of p.items) { const s = p.s + q.fa + (q.wolf ? Math.sin(p.t * .8 + q.q) * 2.2 : 0), [px, pz, h] = onWay(s), [ax, az] = ahead(h), o = p.off + q.ac + (q.wolf ? Math.sin(p.t * .55 + q.q * 2) * 1.6 : 0); q.x = px - az * o; q.z = pz + ax * o; q.yaw = h; q.step = (q.step + dt * (q.wolf ? 2.5 : q.horse ? 2.1 : .9)) % 1;
+                if (q.wolf || q.horse) q.y = W.height(q.x, q.z); else { q.y = p.lift(s) + .12 * Math.abs(Math.sin(p.t * 9)); q.tip = Math.atan2(p.lift(s + 4) - p.lift(s - 4), 8); } }
+            const C = p.items[0], L = p.items[3], seat = onModel(C, .4, 3.4, -2.2), lead = onModel(L, 0, 2.2, 0); p.whip += dt; if (p.whip > 1.1) p.whip = 0; const c = p.whip < .5 ? Math.sin(p.whip / .5 * Math.PI) : 0; let last = seat; for (let i = 1; i <= 8; i++) { const u = i / 8, q = [mix(seat[0], lead[0], u * (.35 + .65 * c)), mix(seat[1], lead[1], u * c) + Math.sin(u * Math.PI) * (3.4 - 1.6 * c), mix(seat[2], lead[2], u * (.35 + .65 * c))]; loose.line(last, q, INK.y, k, 1.3); last = q; } if (c > .93) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; loose.line(last, [last[0] + Math.cos(a) * .8, last[1] + Math.sin(a) * .8, last[2]], INK.w, k, 1.3); }
+            for (const s of [-1, 1]) { const [lx, ly, lz] = onModel(C, s * .95, 2.2, -1.25); for (let j = 0; j < 6; j++) { const a = j / 6 * TAU + p.t; loose.line([lx, ly, lz], [lx + Math.cos(a) * .7, ly + Math.sin(a) * .7, lz + Math.sin(a) * .4], INK.y, k * .8, 1.2); } }
+            if (rand() < .7) for (const s of [-1, 1]) { const [a, b, d] = onModel(C, s * 1.05, .1, 1.8), [ax, az] = ahead(C.yaw); p.list.push([a, b, d, -ax * 7 + (rand() - .5) * 5, 3 + rand() * 4, -az * 7 + (rand() - .5) * 5, 0]); }      // sparks off the wheels
+            for (const b of p.list) { b[6] += dt; b[4] -= 14 * dt; b[0] += b[3] * dt; b[1] += b[4] * dt; b[2] += b[5] * dt; loose.line([b[0] - b[3] * .05, b[1] - b[4] * .05, b[2] - b[5] * .05], [b[0], b[1], b[2]], INK.o, k * (1 - b[6] / .7), 1.4); } p.list = p.list.filter(b => b[6] < .7); } };
     // ---------- Dracula's castle ----------
     // On a crag of its own, seen from miles off. Once the way past it is laid, its bridge is thrown across the gorge we fly along, to a rock on the far side.
     TITANS.crags = TITANS.hollow = ['vampCastle', 1.2, 48, 100]; const STONE = [.66, .7, 1], HIGHUP = 48;

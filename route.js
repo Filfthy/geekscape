@@ -77,7 +77,7 @@ function passage(n, spot, busy) {
     }
     const I = way.in, P = I.P; if (n >= I.to) { way.in = null; way.next = n + 420 + Math.floor(rand() * 420); return; }
     const [ax, az] = ahead(h), end = Math.min(n - I.from, I.to - n); spot[3] = P.rows[P.rows.length - 1] + 4;
-    if (P.level) { const k = smooth(0, 12, end), g = Math.max(W.bare(x, z), W.water(x, z) + .5); if (P.sea) I.y = W.water(x, z) - P.sea; else I.y += clamp((g - I.y) * .04, -.5, .5); W.flatten(x, z, P.level[0] * k, P.level[0] * k + (P.level[1] - P.level[0]) * Math.max(k, .2), I.y); }
+    if (P.each) P.each(n, I, x, z, h, end, W); if (P.level) { const k = smooth(0, 12, end), g = Math.max(W.bare(x, z), W.water(x, z) + .5); if (P.sea) I.y = W.water(x, z) - P.sea; else I.y += clamp((g - I.y) * .04, -.5, .5); W.flatten(x, z, P.level[0] * k, P.level[0] * k + (P.level[1] - P.level[0]) * Math.max(k, .2), I.y); }
     if (P.links && end > 3 && (n - I.from) % 4 === 0) { const u = (n - I.from) / (I.to - I.from); way.items.push({ n, m: 'archRib', x, z, s: .98 + .72 * Math.pow(Math.sin(Math.PI * u), .8) * (u < .5 ? 1 : .9), yaw: h, ink: INK.h, big: 0 }); }      // swelling to the middle and away again
     if (P.link && n - I.from >= 28 && I.to - n >= 16 && (n - I.from) % 4 === 0) way.items.push({ n, m: n - I.from === 28 ? P.from : I.to - n < 20 ? P.to : P.link[Math.floor(rand() * P.link.length)], x, z, s: 1, yaw: h, ink: INK[P.ink], big: 0, sea: P.sea, deep: P.under });
     const add = (m, off, s, yaw, ink) => way.items.push({ n, m, x: x - az * off, z: z + ax * off, s, yaw, ink: INK[ink], big: 0, sea: P.sea, deep: P.under, step: MODELS[m].p.length > 1 ? -(rand() + .01) : 0 });
@@ -85,7 +85,7 @@ function passage(n, spot, busy) {
     P.rows.forEach((row, i) => { for (const side of [-1, 1]) {
         const key = i * side + (side > 0 ? 100 : 0); if ((I.rows[key] = (I.rows[key] ?? rand() * P.gap) - STEP) > 0) continue; I.rows[key] += P.gap * (P.uneven ? (rand() < .2 ? 1.7 + rand() * 1.4 : .45 + rand() * .65) : .75 + rand() * .5) * (1 + i * .12);      // uneven ones stand in groups, with gaps
         const m = P.m[Math.floor(rand() * P.m.length)], M = MODELS[m], s = (P.size[0] + (P.uneven ? rand() * rand() : rand()) * P.size[1] * (P.uneven && i ? 1.25 : 1)) * (P.k?.[m] || 1), half = (P.along ? M.deep : M.wide) * s * .5;
-        add(m, side * Math.max(row + (rand() - .5) * 3 * (i ? 1 : .3), 4.6 + half), s, P.lean ? h + (side > 0 ? 0 : Math.PI) + (rand() - .5) * .25 : P.along ? h - Math.PI / 2 + (rand() < .5 ? Math.PI : 0) : P.square ? h + Math.floor(rand() * 4) * Math.PI / 2 : rand() * TAU, P.ink[Math.floor(rand() * P.ink.length)]);
+        add(m, side * Math.max(row + (rand() - .5) * 3 * (i ? 1 : .3), 4.6 + half), s, P.lean ? h + (side > 0 ? 0 : Math.PI) + (rand() - .5) * .25 : P.along ? h - Math.PI / 2 + (rand() < .5 ? Math.PI : 0) : P.facing ? h - side * Math.PI / 2 + (rand() - .5) * P.facing : P.square ? h + Math.floor(rand() * 4) * Math.PI / 2 : rand() * TAU, P.ink[Math.floor(rand() * P.ink.length)]);
     } });
 }
 // Where the land next turns, and into what. soon: as near ahead as can be done without changing anything already in sight.
