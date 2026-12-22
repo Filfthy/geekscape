@@ -14,10 +14,10 @@
     const canopy = much => [['canopyTree0', much * 1.6, 1, .35, 'e'], ['canopyTree1', much * .8, 1, .35, 'J'], ['canopyTree2', much * 1.4, 1, .35, 'J'], ['canopyTree3', much * .8, 1, .35, 'e']];
     COUNTRY.rainforest = { water: SEA, wet: 'u', clump: .22, density: 22, reach: .6, air: 'rain', showers: true, birds: 'none', height: (x, z, s) => sunk(low(x, z, s), x, z, s),
         scenery: [...canopy(1), ...kapoks(.22), ['treeFern0', 1, 1, .4, 'g'], ['treeFern1', .8, 1, .4, 'g'], ['banana0', .8, 1.1, .4, 'g'], ['banana1', .5, 1.1, .4, 'g'], ['elephantEar', 1, 1.2, .5, 'g'], ['fern', 1.5, 1.3, .6, 'a'], ['palm', .5, 1.4, .4, 'g'], ['banyan', .12, 1, .3, 'e', 4], ...rocks(.3, .8)],
-        animals: ['elephant', 'elephant', 'jaguar'], landmarks: ['templeRuins', 'jungleFalls', 'headsCourt', 'treetops', 'templeRuins', 'headsCourt'], giant: ['anaconda', 'anaconda', 'anaconda', 'bigApe'] };
+        balloons: true, balloonUp: 36, animals: ['elephant', 'elephant', 'jaguar'], landmarks: ['templeRuins', 'jungleFalls', 'headsCourt', 'treetops', 'templeRuins', 'headsCourt'], giant: ['anaconda', 'anaconda', 'anaconda', 'bigApe'] };
     COUNTRY.junglehills = { water: SEA, wet: 'u', clump: .3, density: 17, reach: .66, air: 'rain', showers: true, birds: 'none', height: (x, z, s) => sunk(high(x, z, s), x, z, s),
         scenery: [...canopy(.9), ...kapoks(.12), ['treeFern0', 1.6, 1, .4, 'g'], ['treeFern1', 1.4, 1, .4, 'g'], ['banana0', .4, 1.1, .4, 'g'], ['elephantEar', .6, 1.2, .5, 'g'], ['fern', 1.2, 1.3, .6, 'a'], ...rocks(1.4, 1, 'L')],
-        animals: ['elephant', 'jaguar', 'jaguar'], landmarks: ['jungleFalls', 'templeRuins', 'jungleFalls', 'headsCourt', 'treetops'], giant: ['bigApe', 'bigApe', 'anaconda'] };
+        balloons: true, balloonUp: 36, animals: ['elephant', 'jaguar', 'jaguar'], landmarks: ['jungleFalls', 'templeRuins', 'jungleFalls', 'headsCourt', 'treetops'], giant: ['bigApe', 'bigApe', 'anaconda'] };
     for (const k of ['rainforest', 'junglehills']) COUNTRY[k].name = k;
     PLANETS.push({ name: 'Jungle', ink: 'J', country: ['rainforest', 'junglehills'], edge: 0 });
 
