@@ -325,4 +325,10 @@
         M.line([[.15, .95, z0], hand, tip], 10); M.line([tip, flt], 1);      // rod and line
         M.line([[flt[0], flt[1] + .14, flt[2]], [flt[0] + .07, flt[1], flt[2]], [flt[0], flt[1] - .06, flt[2]], [flt[0] - .07, flt[1], flt[2]]], 8, true); });      // the float
 
+    // A salmon, leaping: a deep body, a forked tail, a fin on its back.
+    make('leapSalmon', M => {
+        const rings = [[-.62, .02], [-.45, .11], [-.15, .17], [.15, .15], [.4, .07], [.5, .04]].map(([z, r]) => Array.from({ length: 6 }, (_, i) => [Math.cos(i / 6 * TAU) * r * .55, Math.sin(i / 6 * TAU) * r, z]));
+        M.loft(rings, 0, { hoops: [1, 2, 3], posts: 1 }); const tail = [[0, 0, .48], [0, .28, .8], [0, .04, .66], [0, -.28, .8]]; M.faces(tail, [0, 1, 2, 0, 2, 3]); M.line(tail, 0, true);
+        const fin = [[0, .16, -.12], [0, .32, .04], [0, .14, .14]]; M.faces(fin, [0, 1, 2]); M.line(fin, 0, true); M.line([[-.06, .06, -.42], [.06, .06, -.42]], 1); });
+
 })();
