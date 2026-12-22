@@ -25,6 +25,9 @@
         scenery: [['mangrove0', 2.2, 1.35, .4, 'J'], ['mangrove1', 1.8, 1.35, .4, 'e'], ['mangrove2', 2, 1.25, .4, 'J'], ['palm', .5, 1.3, .4, 'g'], ['fern', .7, 1.2, .5, 'a'], ['elephantEar', .3, 1.1, .5, 'g'], ...rocks(.1, .7)],
         balloons: true, balloonUp: 36, animals: [], landmarks: ['treetops', 'templeRuins', 'treetops'], giant: ['anaconda', 'anaconda', 'bigApe'] };
     for (const k of ['mangrove', 'rainforest', 'junglehills']) { COUNTRY[k].name = k; COUNTRY[k].view = 520; }
+    // The swamp's mud flats are drawn in a muddy olive, not the forest's green.
+    { const MUD = [.72, .62, .12], paint = World.prototype.paint; World.prototype.paint = function (x, z, h, out, cell) { const r = paint.call(this, x, z, h, out, cell); if (out[3] < .1 || out[3] > .4) return r;
+        const [a, b, t] = this.country(x, z), sh = (a === COUNTRY.mangrove ? 1 - t : 0) + (b === COUNTRY.mangrove ? t : 0); if (sh < .5) return r; for (let i = 0; i < 3; i++) out[i] = MUD[i] * .88; out[3] = .45; return r; }; }
     PLANETS.push({ name: 'Jungle', ink: 'J', country: ['mangrove', 'rainforest', 'rainforest', 'junglehills'], edge: 1 });      // the swamp by the lowland forest, the hills beyond; the forest twice so it stays the commonest
 
     // The way through: an avenue under giant trees; a causeway lined with stelae and stone heads; a green tunnel of tree ferns and bananas.
