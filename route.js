@@ -71,7 +71,7 @@ function passage(n, spot, busy) {
     const [x, z, h] = spot, W = flight.world;
     if (!way.in) {
         if (n < way.next || busy) return; const [a, b, t] = W.country(x, z), K = t < .5 ? a : b;
-        let pick = K.through[Math.floor(rand() * K.through.length)]; if (pick === way.lastPick) { const L = K.through.filter(q => q !== pick); if (L.length) pick = L[Math.floor(rand() * L.length)]; } { const Q = PASSAGES[pick], long = (Q.long || 105) * STEP + 60; if (Q.sea || Q.level || Q.link) { const A = W.leg(-z - 140), B = W.leg(-z + long + 140); if (A[0] !== B[0] || A[2] > 0 || B[2] > 0) { way.next = n + 30; return; } } }      // no cave or channel where the land is turning
+        let pick = K.through[Math.floor(rand() * K.through.length)]; if (pick === way.lastPick) { const L = K.through.filter(q => q !== pick); if (L.length) pick = L[Math.floor(rand() * L.length)]; } { const Q = PASSAGES[pick], long = (Q.long || 105) * STEP + 60; if (Q.sea || Q.level || Q.link || Q.whole) { const A = W.leg(-z - 140), B = W.leg(-z + long + 140); if (A[0] !== B[0] || A[2] > 0 || B[2] > 0) { way.next = n + 30; return; } } }      // no cave or channel where the land is turning
         if (pick === 'city' && way.last === 'city') pick = K.through[0]; way.last = pick;
         way.lastPick = pick; way.in = { P: PASSAGES[pick], from: n, to: n + (PASSAGES[pick].long || 60 + Math.floor(rand() * 45)), rows: {}, y: Math.max(W.height(x, z), W.water(x, z) + .5) }; way.places.push(way.in);
     }
