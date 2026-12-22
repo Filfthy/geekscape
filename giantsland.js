@@ -23,7 +23,7 @@
         const lit = smooth(640, 430, near) * smooth(-60, 0, near); if (lit > .02) for (const p of MODELS.wyrmSkull.eyes) flame(onBone(g.skull, ...p), 5.2 * (.6 + .4 * open), k * lit, p[0], FIRE, 5);
         return .1 * smooth(210, 130, gap(HEART)) * smooth(10, 60, gap(HEART));
     };
-    add('wyrmBones', { land: LAND, len: END, after: 330, site: [680, 175], hall: true, tail: 20, mid: 310, reach: 500, over: [0, 470, 60, 76], berth: [150, -20, 520], span: [-20, END + 60], filler: 'archRib', tick: (g, dt, k, gap) => dragon(g, dt, k * BRIGHT, gap),
+    add('wyrmBones', { land: LAND, len: END, after: 330, site: [680, 175], hall: true, tail: 20, mid: 310, reach: 500, over: [0, 470, 60, 84], overs: [[-20, 480, 66, 84], [175, 350, 205, 122], [440, 675, 150, 50]], berth: [150, -20, 520], span: [-20, END + 60], filler: 'archRib', tick: (g, dt, k, gap) => dragon(g, dt, k * BRIGHT, gap),
         base: (W, O) => level(W, O, [-60, 40, 140, 240, 340, 440, 540]) + .5, plots: g => [-20, 90, 200, 310, 420, 530, 620].map(d => { const [x, , z] = place(g.O, d, d > 460 ? 50 : 0); return [x, z, d > 180 && d < 340 ? 215 : 135]; }),
         lie(g, d, o, h) { const w = Math.abs(o - (d > 450 ? 50 : 0)), e = d > 200 && d < 340 ? 172 : 96, k = smooth(95, 0, Math.hypot(Math.max(0, w - e), Math.max(0, -50 - d, d - 665))); if (k <= 0) return h; const [x, , z] = place(g.O, d, o); return mix(h, g.Y - .6 + ripple(x, z) * smooth(14, 40, Math.abs(o)), k); },
         clear: (d, o, b) => d > -60 - b && d < 480 + b && Math.abs(o) < 72 + b || d > 190 - b && d < 370 + b && Math.abs(o) < 200 + b || d > 440 - b && d < 672 + b && o > -30 - b && o < 150 + b,

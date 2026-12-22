@@ -9,13 +9,13 @@ const GRAND = (() => {
     // land: { share(W, x, z), order: names with null for one of the land's ordinary avenues, plot(circles)?: keeps its hills off them }
     const land = L => { lands.push(Object.assign(L, { turn: 0, wait: 0, shown: undefined })); return L; };
     // K: { land, len, after: how far behind us it is still kept going, site: [long, wide], tail: steps after, river, hall, base(W, O) => floor height, mid: d of its middle, reach: how far round it the land is touched,
-    //      lie(g, d, o, h) => h, clear(d, o, b), over: [d0, d1, half width, height], berth: [half width, d0, d1], span: [d0, d1], plots(g), lay(g, put), tick(g, dt, light, gap) => gaze }
+    //      lie(g, d, o, h) => h, clear(d, o, b), over: [d0, d1, half width, height] (or overs, several of them), berth: [half width, d0, d1], span: [d0, d1], plots(g), lay(g, put), tick(g, dt, light, gap) => gaze }
     const add = (name, K) => { K.name = name; kinds[name] = K; PASSAGES[name] = { m: [K.filler || 'cypress0'], size: [1, 0], rows: [60], gap: 1e9, ink: 'T', whole: true, river: K.river, hall: K.hall, grand: name, long: LEAD + Math.ceil(K.len / STEP) + (K.tail || 16) }; };
 
     // ---------- The land under them ----------
     const shape = World.prototype.shape; World.prototype.shape = function (x, z) { let h = shape.call(this, x, z); for (const g of all) if (g.K.lie && g.W === this && Math.abs(x - g.mid[0]) < g.K.reach && Math.abs(z - g.mid[2]) < g.K.reach) h = g.K.lie(g, ...local(g.O, x, z), h); return h; };
     const clear = stage.clear; stage.clear = q => clear(q) || all.some(g => g.K.clear(...local(g.O, q.x, q.z), q.big || 0));
-    const over = builtOver; builtOver = (x, z) => { let y = over(x, z); for (const g of all) { const [d, o] = local(g.O, x, z), [d0, d1, w, h] = g.K.over; if (d > d0 && d < d1 && Math.abs(o) < w) y = Math.max(y, g.Y + h); } return y; };
+    const over = builtOver; builtOver = (x, z) => { let y = over(x, z); for (const g of all) { const [d, o] = local(g.O, x, z); for (const [d0, d1, w, h] of g.K.overs || [g.K.over]) if (d > d0 && d < d1 && Math.abs(o) < w) y = Math.max(y, g.Y + h); } return y; };
     const relay = (W, g) => { const m = g.mid, R = g.K.reach; forget(W, m[0], m[2], R); (W.dirty ||= []).push([m[0] - R, m[2] - R, m[0] + R, m[2] + R]); for (const L of lands) if (L.plot) L.plot(all.filter(g => g.K.land === L).flatMap(g => g.K.plots ? g.K.plots(g) : [])); };
 
     // ---------- Setting them on our way ----------
