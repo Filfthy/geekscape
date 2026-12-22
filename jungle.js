@@ -613,4 +613,16 @@
             M.faces([S, E, W, T, mid, A, H], [0, 1, 6, 1, 5, 6, 1, 2, 5, 2, 4, 5, 2, 3, 4]); M.line([S, E, W, T], 0); M.line([T, mid, A, H], 2);      // the wing, its bones along the front and the soft edge behind
             M.line([W, [W[0] + sd * .2, W[1] + .1, W[2] - .5]], 0); M.line([H, A, [A[0] + sd * .15, A[1] - .1, A[2] + .7]], 0); } });      // a thumb claw, the legs trailing
 
+    // A raptor, sprinting: body level, stiff tail straight out behind, head low and forward, long legs reaching, a hooked claw raised on each foot, stripes down its back.
+    pose('raptor', 12, (M, u) => { const bob = .08 * Math.cos(u * TAU * 2), sw = .12 * Math.sin(u * TAU), ring = (z, rx, ry, y, x = 0) => Array.from({ length: 6 }, (_, i) => [x + Math.cos(i / 6 * TAU) * rx, y + Math.sin(i / 6 * TAU) * ry, z]);
+        M.loft([ring(-1.15, .26, .3, 1.85 + bob), ring(-.5, .42, .45, 1.7 + bob), ring(.35, .44, .44, 1.65 + bob), ring(1.2, .3, .3, 1.72 + bob, sw * .3), ring(2.6, .14, .14, 1.8 + bob, sw), ring(4.1, .03, .03, 1.86 + bob, sw * 1.8)], 0, { caps: true, hoops: [2] });      // body and tail
+        M.loft([ring(-1.05, .2, .24, 1.9 + bob), ring(-1.65, .17, .2, 2.28 + bob), ring(-1.9, .26, .32, 2.42 + bob), ring(-2.45, .2, .26, 2.36 + bob), ring(-2.95, .1, .14, 2.28 + bob)], 0, { caps: true, hoops: [2] });      // the neck and head
+        M.line([[-2.98, 2.24 + bob, -.08], [-2.4, 2.22 + bob, -.2], [-2, 2.3 + bob, -.24]], 1); M.line([[-2.98, 2.24 + bob, .08], [-2.4, 2.22 + bob, .2], [-2, 2.3 + bob, .24]], 1);      // the jaw line, teeth showing
+        for (const sd of [-1, 1]) M.line([[sd * .25, 2.56 + bob, -2.05], [sd * .26, 2.54 + bob, -2.22]], 4);      // eyes
+        for (let i = 0; i < 4; i++) { const z = -.6 + i * .55; M.line([[-.3, 1.95 + bob, z], [0, 2.12 + bob, z + .1], [.3, 1.95 + bob, z]], 4); }      // stripes over the back
+        for (const sd of [-1, 1]) { M.line([[sd * .3, 1.55 + bob, -.7], [sd * .4, 1.25 + bob, -1], [sd * .34, 1.35 + bob, -1.3]], 0); M.line([[sd * .34, 1.35 + bob, -1.3], [sd * .3, 1.2 + bob, -1.4]], 1);      // the little arms and claws
+            const ph = (u + (sd > 0 ? .5 : 0)) % 1, st = ph < .5, q = st ? ph / .5 : (ph - .5) / .5, fz = st ? mix(-1.2, 1.6, q) : mix(1.6, -1.2, q * q * (3 - 2 * q)), fy = st ? 0 : Math.sin(q * Math.PI) * .7;
+            const H = [sd * .32, 1.55 + bob, .3], F = [sd * .3, fy, fz], A = [sd * .3, fy + .45, fz + .32], K = [sd * .36, (H[1] + A[1]) / 2 + .05, Math.min(H[2], A[2]) - .55];
+            M.loft([ring(H[2] - .05, .3, .32, H[1], H[0]), ring(K[2], .17, .18, K[1], K[0])], 0, { caps: [false, true], hoops: [0] }); M.line([K, A, F], 0); M.line([F, [F[0], F[1], F[2] - .42]], 0); } });      // the legs
+
 })();
