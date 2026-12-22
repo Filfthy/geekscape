@@ -107,7 +107,7 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro wing';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro avalanche wing';
     LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip ferry ferry hydro boats wing';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
@@ -214,6 +214,24 @@
                     const turn = Math.sin(j.t * .7) * .8 * j.s, hx = ddx / (dd || 1), hz = ddz / (dd || 1), c = Math.cos(turn), sn = Math.sin(turn), mx = hx * c - hz * sn, mz = hx * sn + hz * c;      // swinging S-turns down towards the boat
                     q.x += mx * v * dt; q.z += mz * v * dt; q.y -= 4 * dt; q.yaw = Math.atan2(mx, -mz); if (q.y < SEA + 1.8) { j.st = 'down'; j.t = 0; } continue; }
                 if (j.st === 'down') { q.y = SEA + 1.8 - j.t * .8; q.fade = Math.max(0, 1 - j.t / 2.5); } } } };
+    // An avalanche: high on a snowy wall ahead a slab of snow breaks away and pours down the face in streaks that spread wider as they fall, a powder cloud billowing out from it, spray sheeting across the water where it reaches the fjord.
+    QUIET.avalanche = { off: [0, 0], r: 0, tall: 2, sight: 900, wet: true, blind: true, again: 300,
+        make(p) { const W = flight.world, [cx, cz, h] = onWay(p.s), [ax, az] = ahead(h), out = side(), dx = -az * out, dz = ax * out; if (nearIce(W, p)) return false;
+            const { foot, prof } = across(W, cx, cz, dx, dz); if (foot === null) return false; let n = 0; for (let i = 0; i < prof.length; i++) if (prof[i][1] < SEA + 95) n = i + 1; if (n < 10 || prof[n - 1][1] < SEA + 60) return false;
+            const P = prof.slice(0, n), S = P[n - 1]; for (const back of [220, 140]) { const [bx, bz] = onWay(p.s - back), A = [bx, SEA + 14, bz]; for (let i = 1; i < 24; i++) { const u = i / 24, x = A[0] + (S[0] - A[0]) * u, z = A[2] + (S[2] - A[2]) * u, y = A[1] + (S[1] - 15 - A[1]) * u; if (W.height(x, z) > y) return false; } }      // in view from back along the way
+            Object.assign(p, { P, dx, dz, along: [az * out, -ax * out], items: [], parts: [], cloud: [], spray: [], go: false, t0: 0 }); },
+        tick(p, k, dt) { const gap = p.s - way.at, T = flight.time, P = p.P, n = P.length, snow = [.92, .97, 1]; if (!p.go && gap < 380) p.go = true; if (!p.go) return; p.t0 += dt;
+            const at = (u, sd) => { const f = (1 - u) * (n - 1), i = Math.min(n - 2, Math.floor(f)), t = f - i, a = P[i], b = P[i + 1]; return [mix(a[0], b[0], t) - p.dx * 1.4 + p.along[0] * sd, mix(a[1], b[1], t) + .3, mix(a[2], b[2], t) - p.dz * 1.4 + p.along[1] * sd]; };      // u 0 at the top of the slide, 1 at the foot; sd across the face
+            if (p.t0 < 6) for (let j = 0; j < 3; j++) p.parts.push([0, (rand() - .5) * 16, 2 + rand() * 2, rand()]);      // snow breaking away along the slab
+            for (const q of p.parts) { q[2] = Math.min(36, q[2] + 9 * dt); q[0] += q[2] * dt / n; }
+            for (const q of p.parts) { if (q[0] >= 1) { if (!q.done) { q.done = 1; const F = at(1, q[1] * 1.6); p.spray.push([F[0], F[2], 0, q[1]]); } continue; } const sd = q[1] * (1 + q[0] * 1.3), A = at(Math.max(0, q[0] - .05), sd), B = at(q[0], sd); loose.line(A, B, snow, k * (.6 + .4 * q[3]), 1.8); }      // the streaks
+            const live = p.parts.filter(q => q[0] > .1 && q[0] < .95); if (live.length && rand() < dt * 2.5) { const q = live[Math.floor(rand() * live.length)], B = at(q[0], q[1] * (1 + q[0] * 1.3)); p.cloud.push([B[0] - p.dx * 2, B[1], B[2] - p.dz * 2, 0, 4 + rand() * 3]); }      // now and then a puff of powder thrown off
+            p.parts = p.parts.filter(q => !q.done); if (p.parts.length > 400) p.parts.splice(0, p.parts.length - 400);
+            for (const c of p.cloud) { c[3] += dt; const a = c[3] / 6, r = c[4] + a * 12, f = k * (1 - a) * .45; if (f < .02) continue; const cx = c[0] - p.dx * a * 6, cy = c[1] + a * 5, cz = c[2] - p.dz * a * 6;
+                for (let o = 0; o < 2; o++) { const Q = i => { const b = i / 8 * TAU + c[4]; return o ? [cx + p.along[0] * Math.cos(b) * r, cy + Math.sin(b) * r * .8, cz + p.along[1] * Math.cos(b) * r] : [cx + Math.cos(b) * r, cy + Math.sin(b * 2) * r * .1, cz + Math.sin(b) * r]; }; for (let i = 0; i < 8; i++) loose.line(Q(i), Q(i + 1), snow, f, 1); } }      // the powder cloud, billowing out and fading
+            p.cloud = p.cloud.filter(c => c[3] < 6);
+            for (const w of p.spray) { w[2] += dt; const a = w[2] / 2.2; if (a > 1) continue; const d = 2 + a * 14, x = w[0] - p.dx * d, z = w[1] - p.dz * d; loose.line([x, SEA + .1, z], [x - p.dx * 1.2, SEA + .1 + Math.sin(a * Math.PI) * 3, z - p.dz * 1.2], snow, k * (1 - a) * .7, 1.2); }      // spray thrown out over the water
+            p.spray = p.spray.filter(w => w[2] < 2.2); } };
     // A rockfall: boulders break from a cliff face ahead, bounce down it in puffs of dust and plunge into the fjord, rings and spray where each goes in.
     QUIET.rockfall = { off: [0, 0], r: 0, tall: 2, sight: 900, wet: true, blind: true, again: 200,
         make(p) { const W = flight.world, [cx, cz, h] = onWay(p.s), [ax, az] = ahead(h), out = side(), dx = -az * out, dz = ax * out; if (nearIce(W, p)) return false;
