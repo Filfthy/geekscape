@@ -284,7 +284,7 @@ const PASSAGES = {
     crystalCave: { m: [0, 1, 2, 3].flatMap(i => ['crystal_obelisk' + i, 'crystal_cluster' + i]), size: [2.4, 1.2], rows: [26, 36], gap: 10, ink: 'm', arch: 7, arches: ['crystalVault0', 'crystalVault1', 'crystalVault2'], span: 30 },
     grove: { m: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => 'gnarl' + i), size: [.75, .65], rows: [15, 34], gap: 50, ink: 'b' },
     gorge: { m: Array.from({ length: 14 }, (_, i) => 'stack' + i), size: [.45, 2], rows: [21, 33, 47], gap: 19, ink: 't', uneven: true },
-    spikes: { m: ['blackSpire0', 'blackSpire1', 'blackSpire0', 'basalt2', 'blackSpire1', 'basalt4'], size: [1.1, 2], rows: [12, 20, 30], gap: 9, ink: 'VVVoVo', uneven: true, k: { basalt2: .55, basalt4: .55 } },
+    spikes: { m: ['glassBlades0', 'glassBlades1', 'glassBlades2', 'glassBlades3'], size: [1.3, 1.9], rows: [14, 31], gap: 24, ink: 'M', uneven: true },
     basalt: { m: ['basalt', 'basalt1', 'basalt2', 'basalt3', 'basalt4', 'basalt5', 'basalt1', 'basalt2', 'spire0', 'spire2'], size: [1.1, 1.9], rows: [10, 17, 26], gap: 7.5, ink: 'ror', uneven: true, k: { spire0: .42, spire2: .42, basalt1: .75, basalt2: .75, basalt3: .55, basalt5: .6 } },
     columns: { m: ['basalt', 'basalt1', 'basalt2', 'basalt3', 'basalt4', 'basalt5', 'rock1'], size: [2, 3.8], rows: [10, 17, 26], gap: 9, ink: 'ovc', uneven: true, k: { rock1: .8, basalt1: .75, basalt2: .75, basalt3: .55, basalt5: .6 } },
     ribs: { m: ['longBone1', 'loneSkull0', 'loneSkull1', 'longBone2', 'ribs0', 'tusk'], size: [1.6, 1.4], rows: [34, 46], gap: 30, ink: 'h', level: [26, 70], links: true, k: { tusk: .5 } },      // inside the ribs of something very long

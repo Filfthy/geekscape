@@ -1,0 +1,14 @@
+'use strict';
+// What the fire lands are made of: the crust that drifts on the lava, blades of black glass, charred trees.
+// Models stand on y = 0 and face -z. Line colours: 0 the thing's own, 1 white, 2 red, 4 yellow, 8 orange.
+(() => {
+    const TAU = Math.PI * 2, { make, stream } = BUILD, mix1 = (a, b, t) => a + (b - a) * t;
+    // Rafts of cooled crust: flat black slabs with a broken edge and a crack or two across, the lava bright all round them. About two across, to be scaled.
+    for (let k = 0; k < 6; k++) { const r = stream(4100 + k), n = 6 + Math.floor(r() * 3), rim = Array.from({ length: n }, (_, i) => { const a = (i + (r() - .5) * .5) / n * TAU, d = .72 + r() * .42; return [Math.cos(a) * d, Math.sin(a) * d * (.7 + .1 * (k % 3))]; });
+        make('crust' + k, M => { M.loft([rim.map(([x, z]) => [x, -.1, z]), rim.map(([x, z]) => [x * .95, .07, z * .95])], 8, { caps: [false, true], hoops: [1], posts: false }); const c = [(r() - .5) * .3, .075, (r() - .5) * .3]; for (const i of [0, Math.floor(n / 3) + 1, Math.floor(n * 2 / 3) + 1]) { const p = rim[i % n]; M.line([[p[0] * .95, .075, p[1] * .95], [p[0] * .45 + (r() - .5) * .2, .075, p[1] * .45 + (r() - .5) * .2], c], 2); } }); }
+    // Billows of ash: a flat black cloud with a scalloped edge, one across, stood up to face us, so that in a column the near ones hide the far ones cleanly.
+    for (let k = 0; k < 3; k++) { const L = 6 + k, r = stream(4300 + k), n = L * 4, big = Array.from({ length: L }, () => .9 + r() * .16); make('ashPuff' + k, M => { const at = (i, q) => { const l = Math.floor(i / 4) % L, u = (i % 4) / 4, b = (i / n + k * .1) * TAU, c = (mix1(big[l], big[(l + 1) % L], u) * (.92 + .16 * Math.sin(u * Math.PI))) * q; return [Math.cos(b) * c, Math.sin(b) * c * .93, 0]; }, rim = Array.from({ length: n }, (_, i) => at(i, 1)); M.faces([[0, 0, 0], ...Array.from({ length: n }, (_, i) => at(i, .985))], Array.from({ length: n }, (_, i) => [0, 1 + i, 1 + (i + 1) % n]).flat()); M.line(rim, 0, true); }); }
+    // Blades of black glass: a few tall leaning shards standing together out of the ground, sharp as knives.
+    for (let k = 0; k < 4; k++) { const r = stream(4200 + k); make('glassBlades' + k, M => { const n = 3 + k % 3; for (let i = 0; i < n; i++) { const a = i / n * TAU + r() * .8, d = i ? 1.6 + r() * 1.7 : 0, h = i ? 6 + r() * 7 : 15 + r() * 6, w = (i ? .8 : 1.35) + r() * .4, x = Math.cos(a) * d, z = Math.sin(a) * d, lx = Math.cos(a) * h * (.12 + r() * .16) * (i ? 1 : .4), lz = Math.sin(a) * h * (.12 + r() * .16) * (i ? 1 : .4), t = r() * TAU, ring = (y, s, u) => [0, 1, 2, 3].map(j => { const b = t + j / 4 * TAU; return [x + lx * u + Math.cos(b) * w * s, y, z + lz * u + Math.sin(b) * w * s * .62]; });
+            const tip = [x + lx + Math.cos(t) * w * .5, h, z + lz + Math.sin(t) * w * .3]; M.loft([ring(-1.5, 1, 0), ring(h * .62, .8, .6), ring(h * .8, .55, .8).map(() => tip)], 0, { caps: [false, false], hoops: [1], posts: true }); } }); }
+})();
