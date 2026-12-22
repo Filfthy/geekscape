@@ -3,7 +3,7 @@
 // and along the way watchtowers on the crags, rows of war banners and siege towers behind their stakes.
 (() => {
     const put = (L, m, a, d, s, yaw, ink) => ({ m, x: L.x + Math.cos(a) * d, z: L.z + Math.sin(a) * d, y: L.y - .25, yaw, s, ink });
-    const DARK = [.62, .55, .68], HIDE = [.75, .5, .3], BANNER = [1, .2, .12], live = q => { if (q) q.step = -(rand() + .01); return q; };
+    const DARK = [.2, .5, 1], HIDE = [1, .5, .1], BANNER = [1, .08, .1], live = q => { if (q) q.step = -(rand() + .01); return q; };
     TITANS.volcanic = ['darkTower', 4.2, 80, 112];
     Object.assign(LANDMARK, { fortressGate: [1, 100, 120, 'w'], warCamp: [1, 70, 92, 'o'] });
     Object.assign(VILLAGES, {
