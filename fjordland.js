@@ -192,14 +192,6 @@
         tick(p, k, dt) { for (const q of p.items) if (q.speed) q.step = (q.step + dt * q.speed) % 1; } };
     // Seals hauled out on grey rocks in the fjord, slipping into the water now and then: the seals from the coasts, on the Fjords' own rock.
     QUIET.fjordSeals = Object.assign({}, QUIET.seals, { make(p) { const r = QUIET.seals.make.call(this, p); for (const q of p.items || []) if (/^rock/.test(q.m)) q.ink = ROCK; return r; } });
-    // A rainbow as a rain shower clears, in any land with rain: six bands in the sky opposite the sun, red outside, violet in, for half a minute or so.
-    const BOW = { wet: false, t0: -1e9, az: 0 }, BANDS = [[1, .1, .08], [1, .5, .08], [1, 1, .15], [.15, 1, .25], [.2, .45, 1], [.62, .25, 1]];
-    FRAME.push((dt, light) => { const f = flight;
-        if (f.airName === 'rain') { if (f.air > .6) BOW.wet = true; if (BOW.wet && f.air < .3) { BOW.wet = false; if (f.time - BOW.t0 > 120) { BOW.t0 = f.time; BOW.az = f.heading + (rand() - .5) * .7; } } } else BOW.wet = false;
-        const age = f.time - BOW.t0, k = light * smooth(0, 7, age) * (1 - smooth(34, 46, age)) * .55 * (1 - Math.min(1, f.glow || 0)); if (k < .01) return;      // never with the aurora
-        const el = -.3, A = direction(BOW.az, el), U = direction(BOW.az, el + Math.PI / 2), V = [-Math.cos(BOW.az), 0, -Math.sin(BOW.az)], { lines } = sky.front(), N = 90;
-        BANDS.forEach((ink, b) => { const r = .735 - b * .009, c = Math.cos(r), sn = Math.sin(r); let prev = null;
-            for (let i = 0; i <= N; i++) { const t = i / N * TAU, p = [0, 1, 2].map(n => A[n] * c + sn * (Math.cos(t) * U[n] + Math.sin(t) * V[n])); if (prev && p[1] > -.02 && prev[1] > -.02) lines.line(prev, p, ink, k * smooth(-.02, .12, Math.min(p[1], prev[1])), 1.8); prev = p; } }); });
     // A salmon farm in the fjord: two rows of floating pen rings out from the shore, rocking a little, a feed barge moored at the end of the rows.
     QUIET.fishFarm = { off: [24, 34], r: 10, tall: 3, sight: 520, wet: true, again: 220,
         make(p) { const W = flight.world, w = W.water(p.x, p.z), [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, cols = 3 + Math.floor(rand() * 2), S = 1.1, gap = 18 * S; p.items = []; p.w = w;
