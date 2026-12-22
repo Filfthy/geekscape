@@ -142,6 +142,12 @@
             p.drops = p.drops.filter(d => d.y > SEA); } };
     const onIce = (W, x, z) => glaciers.some(G => { if (G.W !== W) return false; const q = inIce(G, x, z); return q && q[0] > G.cw - 8 && q[0] < 335 && Math.abs(q[1]) < G.w + 12; });
     const patch = World.prototype.patch; World.prototype.patch = function (i, j) { const had = this.patches.has(i + ',' + j), list = patch.call(this, i, j); if (!had && glaciers.length) for (let n = list.length - 1; n >= 0; n--) if (onIce(this, list[n].x, list[n].z)) list.splice(n, 1); return list; };
+    // Pines clinging to ledges on the cliff faces, in clumps, low enough down the walls to be seen from the water: ordinary scenery passes over ground this steep.
+    { const before = World.prototype.patch; World.prototype.patch = function (i, j) { const had = this.patches.has(i + ',' + j), list = before.call(this, i, j); if (had) return list; const r = randomFrom(hash(i, j, this.seed + 517) * 4e9), S = PATCH, kinds = ['pineYoung', 'pineBroad', 'pineTall', 'pineLeaning', 'pineYoung'];
+        for (let n = 0; n < 140; n++) { const x = (i + r()) * S, z = (j + r()) * S, pick = kinds[Math.floor(r() * kinds.length)], s = .9 + r() * .8, [a, b, t] = this.country(x, z), K = t < .5 ? a : b; if (!K.fjord) continue; const h = this.height(x, z); if (h < SEA + 3 || h > SEA + 58) continue;
+            const e = 1.5, low = Math.min(this.height(x + e, z), this.height(x - e, z), this.height(x, z + e), this.height(x, z - e)); if (h - low < 2.6 || h - low > 30 || noise(x / 40, z / 40, this.seed + 77) < -.05) continue;
+            const Lm = this.landmark(Math.floor(x / LAND_CELL), Math.floor(z / LAND_CELL)); if (Lm && Math.hypot(x - Lm.x, z - Lm.z) < Lm.flat) continue; const M = MODELS[pick]; list.push({ m: pick, x, z, y: (h + low) / 2 - M.low * s - .1, yaw: r() * TAU, s, ink: INK.g, big: M.wide * s * .5, step: 0 }); }
+        return list; }; }
     const nearIce = (W, p) => glaciers.some(G => G.W === W && Math.hypot(G.x - p.x, G.z - p.z) < 220);
     // Bands across the ice, bowed down towards the water, as the glacier flows; drawn on the ice as we come near.
     FRAME.push((dt, light) => { const f = flight; for (const G of glaciers) { if (G.W !== f.world) continue; const d = Math.hypot(G.x - f.x, G.z - f.z); if (d > 1300) continue; const k = light * smooth(1300, 900, d);
