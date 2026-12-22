@@ -3,7 +3,7 @@
 // And the giant who wakes as we come, breaks out of the ground beside the way, and heaves himself across it on his hands with his chest over our heads, reaching for us.
 (() => {
     const { share, BONE, FIRE, flame, plot } = GRAVES, { place, add } = GRAND, RED = [1, .06, .04], BRIGHT = 1, BEAT = 1.15;
-    const LAND = GRAND.land({ share, plot, order: ['boneTown', null, 'wyrmBones', null, 'risenGiant', null] });
+    const LAND = GRAND.land({ share, plot, order: ['boneHold', null, 'boneTown', null, 'wyrmBones', null, 'risenGiant', null] });
     const level = (W, O, ds) => { const h = ds.map(d => { const [x, , z] = place(O, d, 0); return W.height(x, z); }).sort((a, b) => a - b); return h[h.length >> 1]; }, ripple = (x, z) => 1.1 * noise(x / 26, z / 26, 77);
     // Where a point of a model is, with the model tipped up or down as well as turned.
     const onBone = (q, x, y, z) => { const c = Math.cos(q.tip || 0), t = Math.sin(q.tip || 0); return onModel(q, x, y * c - z * t, y * t + z * c); };
