@@ -651,6 +651,15 @@
         for (let k = 0; k < 14; k++) { const th = .35 + (Math.PI - .7) * (k + .5) / 14 + rnd() * .1, cx = S / 2 * Math.cos(th), cy = U * Math.sin(th) - 4.5 - 3 * (1 - Math.sin(th)), z = rnd() * D * .8, l = 3 + Math.abs(rnd()) * 12;      // vines hanging from the underside
             M.line([[cx, cy, z], [cx + rnd() * .8, cy - l * .5, z + rnd() * .6], [cx + rnd(), cy - l, z + rnd()]], 3); } });
 
+    // A howdah for a festival elephant, set on its back at y 0: a gold-railed seat under a peaked canopy on four posts, a cloth draped down both flanks fringed in gold, and the mahout sitting on the neck.
+    make('howdah', M => {
+        for (const sd of [-1, 1]) { const C = [[sd * .78, .02, -1], [sd * .78, .02, 1.15], [sd * 1.22, -1.3, 1.3], [sd * 1.22, -1.3, -1.15]]; M.faces(C, [0, 1, 2, 0, 2, 3]); M.line(C, 0, true);
+            M.line(Array.from({ length: 11 }, (_, i) => [sd * 1.23, -1.3 - (i % 2) * .22, -1.15 + i / 10 * 2.45]), 4); M.line([[sd * 1.0, -.62, -1.08], [sd * 1.0, -.62, 1.22]], 4); }      // the cloth on each flank, a gold band and fringe
+        const B = [[-.72, 0, -.55], [.72, 0, -.55], [.72, 0, .85], [-.72, 0, .85]], T = B.map(([x, y, z]) => [x, .55, z]); M.faces([...B, ...T], [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]); M.line(T, 4, true); M.line(B, 4, true);      // the seat box, gold-railed
+        const R = B.map(([x, y, z]) => [x, 1.7, z]); for (let i = 0; i < 4; i++) M.line([T[i], R[i]], 4); const peak = [0, 2.35, .15]; M.faces([...R, peak], [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4]); M.line(R, 0, true); for (const c of R) M.line([c, peak], 0); M.line([peak, [0, 2.75, .15]], 4);      // the canopy and its finial
+        M.line(Array.from({ length: 7 }, (_, i) => { const a = i / 6 * TAU; return [Math.cos(a) * .17, .95 + Math.sin(a) * .17, .15]; }), 1);      // a passenger's head under the canopy
+        M.line([[0, .05, -1.35], [0, .6, -1.4]], 1); M.line(Array.from({ length: 7 }, (_, i) => { const a = i / 6 * TAU; return [Math.cos(a) * .15, .78 + Math.sin(a) * .15, -1.42]; }), 1); M.line([[-.32, -.25, -1.3], [0, .05, -1.35], [.32, -.25, -1.3]], 1); });      // the mahout on the neck
+
     // A piranha mid-leap: a deep, flat-sided silver body with a red belly, an underbite of white teeth and a forked tail. u runs through the leap, nose up rising, nose down falling.
     pose('piranha', 8, (M, u) => { const a = .75 - 1.5 * u, ca = Math.cos(a), sa = Math.sin(a), R = ([x, y, z]) => [x, y * ca - z * sa, y * sa + z * ca];
         const rings = [[-.55, .05, .02], [-.42, .2, .02], [-.2, .3, .01], [.05, .3, 0], [.28, .2, .02], [.42, .07, .02]].map(([z, r, dy]) => Array.from({ length: 6 }, (_, i) => R([Math.cos(i / 6 * TAU) * r * .42, Math.sin(i / 6 * TAU) * r + dy, z])));
