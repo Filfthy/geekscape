@@ -130,6 +130,16 @@
             for (const q of [-1, 1]) { M.line([[q * .14, .23, -.02], [q * .23, .38, .02], [q * .29, .23, .06]], 0); M.line(Array.from({ length: 5 }, (_, i) => [q * .15 + Math.sin(i / 5 * TAU) * .045, .08 + Math.cos(i / 5 * TAU) * .035, -.34]), 4, true);      // round ears; amber eyes
                 M.line([[q * .2, -.05, -.32], [q * .33, -.14, -.18], [q * .3, -.22, -.05]], 1); for (const y of [.12, .2]) M.line([[q * .12, y + .06, -.37], [q * .26, y, -.28]], 2); }      // white ruff; face stripes
             M.line([[-.07, -.09, -.56], [0, -.14, -.57], [.07, -.09, -.56]], 10); M.line([[0, -.14, -.57], [0, -.21, -.55]], 10); M.line([[-.05, .26, -.4], [0, .3, -.33], [.05, .26, -.4]], 10); }); });
+    // A long-necked dinosaur, a sauropod, wading slow: four pillar legs, a deep barrel of a body, the neck rising high and swaying as it walks, a little head, and a long tail held out behind.
+    walks('longNeck', 16, .6, (M, u) => { const b = .05 * wave(u, 2), sw = .22 * wave(u), r = stream(6300);
+        legs(M, u, { wide: .66, H: 2.3, front: -1.55, back: 1.45, R: .6, lift: .32, foot: .18, r: .46 });
+        const rows = [[-2.4, .45, 2.3 + b, 3 + b], [-1.8, .85, 1.75 + b, 3.4 + b], [-.4, 1.1, 1.55 + b, 3.75 + b], [1, 1.05, 1.6 + b, 3.65 + b], [2.2, .75, 1.85 + b, 3.2 + b], [2.9, .4, 2.25 + b, 2.85 + b]]; trunk(M, rows, 10, 0, { hoops: [1, 2, 3, 4] });
+        const N = [[0, 3 + b, -2.2, .55], [sw * .2, 4.7 + b, -3.3, .44], [sw * .5, 6.7 + b, -4.1, .35], [sw, 8.5 + b, -4.55, .28], [sw * 1.2, 9.6 + b, -4.75, .25]]; tube(M, N, 0, 6, { hoops: [1, 2, 3] });      // the neck
+        const h = N[4]; trunk(M, [[h[2] + .2, .16, h[1] - .28, h[1] + .18, h[0]], [h[2] - .25, .22, h[1] - .25, h[1] + .25, h[0]], [h[2] - .75, .16, h[1] - .3, h[1] + .02, h[0]], [h[2] - 1.05, .1, h[1] - .26, h[1] - .08, h[0]]], 7);      // the little head
+        for (const q of [-1, 1]) M.line(Array.from({ length: 5 }, (_, i) => [h[0] + q * .21, h[1] + .08 + Math.sin(i / 5 * TAU) * .06, h[2] - .35 + Math.cos(i / 5 * TAU) * .07]), 4, true);      // yellow eyes
+        M.line([[h[0] - .1, h[1] - .2, h[2] - 1.05], [h[0], h[1] - .22, h[2] - .6], [h[0] + .1, h[1] - .2, h[2] - 1.05]], 0);      // mouth
+        tube(M, [[0, 2.75 + b, 2.8, .45], [-sw * .5, 2.4, 4.6, .34], [-sw * 1.2, 1.8, 6.6, .22], [-sw * 2, 1.3, 8.6, .12], [-sw * 2.6, 1.1, 10, .05]], 0, 5, { hoops: [1, 2] });      // the tail, held out
+        for (let n = 0; n < 7; n++) { const z = -1.7 + n * .62; M.line([[-.5, 3.3 + b - Math.abs(z) * .05, z], [0, 3.55 + b - Math.abs(z) * .07, z + .2], [.5, 3.3 + b - Math.abs(z) * .05, z]], 4); } });      // a row of yellow markings down the back
     // A tapir: a heavy rounded body on short legs, a white saddle round its middle, a short trunk drooping from its snout, white-rimmed round ears.
     walks('tapir', 16, .45, (M, u) => { const b = .025 * wave(u, 2);
         legs(M, u, { wide: .26, H: .58, front: -.72, back: .72, R: .45, lift: .18, foot: .1, r: .11 });
