@@ -217,7 +217,7 @@ const GIANTS = {
     cthulhu: { face: true, lasts: 80, off: [155, 210], start: 900, size: 7.5, speed: 8, ink: [.45, .95, .8], puff: true }, skyInvader: { lasts: 55, off: [30, 70], start: 760, high: 92, size: 3.4, rate: .5, speed: 8, ink: [.55, 1, .5] }, dragon: { lasts: 46, escort: 88, off: [40, 54], start: 460, size: 3.1, speed: 15, rate: .42, high: 36, ink: 'r', breath: true }, lung: { lasts: 52, escort: 96, off: [42, 56], start: 460, size: 1.45, speed: 10, rate: .16, high: 36, ink: 'r' }
 };
 // Now and then, instead of the land's own giant, one of the wanderers: never the same one twice running, and the ape and the lizard keep out of the sea.
-function roamer(K) { const f = flight; if (rand() > (K.spook || K.magma || K.heaven ? .16 : .32)) return null; const l = ['bigApe', 'megaLizard', 'cthulhu', 'skyInvader'].filter(k => k !== f.lastRoam && !(GIANTS[k].dry && K.sea)); return f.lastRoam = l[Math.floor(rand() * l.length)]; }
+function roamer(K) { const f = flight; if (rand() > (K.spook || K.magma || K.heaven ? .16 : .32)) return null; const l = ['bigApe', 'megaLizard', 'cthulhu', 'skyInvader'].filter(k => k !== f.lastRoam && !(GIANTS[k].dry && K.sea) && !(k === 'skyInvader' && K.fjord)); return f.lastRoam = l[Math.floor(rand() * l.length)]; }
 const BULKY = /^(haunt|lab|wicker)$/;
 function callGiant(want) {
     const f = flight, W = f.world; for (const d of [0, 400, 1000]) { const [x, z] = onWay(way.at + d); if (W.depth(x, z) > 0 || W.caved(x, z) > 0) return false; }      // nothing great comes by where the sea is near, nor under a roof
@@ -293,7 +293,7 @@ function moveGiant(dt, all) {
         const m = g.march || (g.march = { off: (rand() < .5 ? -1 : 1) * 40, row: 0, clock: 0, steps: 0, n: 3 + Math.floor(rand() * 2), at: way.at + 900 }); m.dir = m.dir || -Math.sign(m.off);
         m.clock += dt; const beat = .55 - .25 * u; while (m.clock > beat) { m.clock -= beat; m.steps++; if (Math.abs(m.off + m.dir * 6) > 45) { m.row++; m.dir = -m.dir; } else m.off += m.dir * 6; }
         m.at += (G.speed || 0) * dt; g.s = m.at; const [px, pz, ph] = onWay(g.s), [ax, az] = ahead(ph), sky = Math.max(W.height(px, pz), W.water(px, pz)) + 92; g.base = g.base === undefined ? sky : g.base + (sky - g.base) * Math.min(1, dt * .3);      // they keep their own place in the sky, drifting slowly along; we fly up to them and under them
-        const y = g.base - m.row * 4.5, k = smooth(0, 3, g.t) * smooth(G.lasts, G.lasts - 4, g.t), step = m.steps % 2 ? .75 : .25, apart = 13 * size;
+        let hills = -1e9; for (const o of [-84, -56, -28, 0, 28, 56, 84]) hills = Math.max(hills, overHills(px - az * o, pz + ax * o, ax, az, 14, 12)); g.hills = g.hills === undefined ? hills : g.hills + clamp((hills - g.hills) * 1.5, -8, 34) * dt; const y = Math.max(g.base - m.row * 4.5, g.hills), k = smooth(0, 3, g.t) * smooth(G.lasts, G.lasts - 4, g.t), step = m.steps % 2 ? .75 : .25, apart = 13 * size;
         for (let i = 0; i < m.n; i++) { const o = m.off + (i - (m.n - 1) / 2) * apart, x = px - az * o, z = pz + ax * o; all.push(g.it = { m: g.kind, x, y, z, s: size, yaw: Math.atan2(f.x - x, -(f.z - z)), step, ink: g.ink, bright: k }); if (rand() < dt * .3) g.bits.push([x, y - 1, z, 0, -48, 0, 0, 0]); }
         g.x = px - az * m.off; g.z = pz + ax * m.off; g.y = y;
         for (const b of g.bits) { b[6] += dt; b[1] += b[4] * dt; loose.line([b[0], b[1] + 3, b[2]], [b[0], b[1], b[2]], g.ink, .9 * (1 - b[6] / 1.7), 1.3); } g.bits = g.bits.filter(b => b[6] < 1.7);
@@ -309,7 +309,7 @@ function moveGiant(dt, all) {
     if (v) { const [px, pz, h] = onWay(g.s), [ax, az] = ahead(h); g.x = px - az * g.off; g.z = pz + ax * g.off; g.yaw = h + g.turn; }
     g.step = (g.step + dt * (G.rate || v / (M.stride * size))) % 1; const ground = W.height(g.x, g.z), water = W.water(g.x, g.z); let y;
     if (G.wet) { g.wet = (g.wet ?? 1) + ((ground < water - .3 ? 1 : 0) - (g.wet ?? 1)) * Math.min(1, dt * .5); y = water - G.deep * (1 - smooth(0, .16, u) * smooth(1, .86, u) * g.wet); }
-    else if (G.high) { const want = Math.max(ground, water) + (G.escort ? (within(g.s - 30, g.s + 70) ? 46 : 25) : G.high) + 4 * Math.sin(f.time * .35) + (g.rise || 0) * 4; y = g.y = g.y === undefined ? want : g.y + (want - g.y) * Math.min(1, dt * .25); }
+    else if (G.high) { const want = Math.max(ground, water) + (G.escort ? (within(g.s - 30, g.s + 70) ? 46 : 25) : G.high) + 4 * Math.sin(f.time * .35) + (g.rise || 0) * 4; { const [ax, az] = ahead(g.yaw); g.own = g.own === undefined ? want : g.own + (want - g.own) * Math.min(1, dt * .25); const low = overHills(g.x, g.z, ax, az, 9 * size, 14); g.low = g.low === undefined ? low : g.low + clamp((low - g.low) * 2.5, -16, 46) * dt; y = g.y = aloft(g.own, g.low); } }
     else { const want = Math.max(ground, water) - .6; y = g.y = g.y === undefined ? want : g.y + (want - g.y) * Math.min(1, dt * 1.2); }
     if (g.kind === 'colossus') { // its reactor beats, its exhausts smoke, and it looks about with a beam of light
         const k = smooth(0, 4, g.t) * smooth(G.lasts, G.lasts - 4, g.t) * smooth(560, 420, gap), at = (x, v, z) => onModel({ x: g.x, y, z: g.z, yaw: g.yaw, s: size }, x, v, z), beat = .4 + .6 * Math.pow(.5 + .5 * Math.sin(g.t * 3), 3); for (const r of [.5, .62]) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, b = (i + 1) / 12 * TAU; loose.line(at(Math.cos(a) * r, 6.2 + Math.sin(a) * r, -1.42), at(Math.cos(b) * r, 6.2 + Math.sin(b) * r, -1.42), INK.c, k * beat, 1.8); }
@@ -369,17 +369,27 @@ function callShip(want) { // a fighter or two, or a low swarm of drones
     const s = drone ? .55 + rand() * .25 : 1.5 + rand() * 1.1, [bx, bz] = ahead(yaw), list = []; for (let i = 0; i < n; i++) { const row = Math.ceil(i / 2), w = i ? (i % 2 ? 1 : -1) * 15 * s * row : 0, b = -13 * s * row; list.push([bx * b - bz * w, i * 1.5, bz * b + bx * w]); }
     f.ships.push({ m, s, x: f.x + ax * along - az * off, z: f.z + az * along + ax * off, y: f.y + up, yaw, speed, drone, climb: (rand() - .3) * 5, list, life: 0, ink: INK['cwymo'[Math.floor(rand() * 5)]] });
 }
+// Whatever flies goes over the hills and never through them. How high the land along its way makes it keep: (dx, dz) the way it is going, wide its reach to either side. It is climbing well before a hill, and comes down gently beyond.
+function overHills(x, z, dx, dz, wide, gap, lean = .45) { const W = flight.world; let y = -1e9; for (let d = -84; d <= 168; d += 12) for (const o of [0, -wide, wide]) y = Math.max(y, W.top(x + dx * d - dz * o, z + dz * d + dx * o) + gap - Math.max(0, Math.abs(d) - 12) * lean); return y; }
+function aloft(y, low) { const k = y - low; return (y + low + Math.sqrt(k * k + 16)) / 2; }      // the higher of the two, with the corner between them rounded off
+// A whole flight worked out beforehand: one smooth line over every hill on it. at(d) gives [x, z, dx, dz] that far along; the line is over the land by gap across its full width, climbs no steeper than lean, and is rounded at the top and the foot. Gives the lowest it may be at any distance.
+function skyway(at, from, to, wide, gap, lean = .45, S = 8) {
+    const W = flight.world, n = Math.ceil((to - from) / S) + 1, m = Math.max(1, Math.ceil(wide / 9)), raw = Array.from({ length: n }, (_, i) => { const [x, z, dx, dz] = at(from + i * S); let y = -1e9; for (let k = -m; k <= m; k++) y = Math.max(y, W.top(x - dz * wide * k / m, z + dx * wide * k / m)); return y + gap; });
+    const flat = Math.ceil(40 / S), blur = Math.floor(18 / S); let y = raw.map((_, i) => { let v = -1e9; for (let k = Math.max(0, i - flat); k <= Math.min(n - 1, i + flat); k++) v = Math.max(v, raw[k]); return v; });
+    for (let i = 1; i < n; i++) y[i] = Math.max(y[i], y[i - 1] - S * lean); for (let i = n - 2; i >= 0; i--) y[i] = Math.max(y[i], y[i + 1] - S * lean);
+    for (let r = 0; r < 2; r++) y = y.map((_, i) => { let v = 0; for (let k = i - blur; k <= i + blur; k++) v += y[clamp(k, 0, n - 1)]; return v / (blur * 2 + 1); });
+    return d => { const q = clamp((d - from) / S, 0, n - 1.001), i = Math.floor(q), t = q - i, a = y[Math.max(0, i - 1)], b = y[i], c = y[i + 1], e = y[Math.min(n - 1, i + 2)]; return b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - e + t * (3 * (b - c) + e - a))); };
+}
 // The lowest a ship may be now and still clear every hill along its path, climbing no steeper than it can: under the whole width of its wing of ships.
 function shipFloor(k) {
-    const W = flight.world, [bx, bz] = ahead(k.yaw), wide = k.wide ??= Math.max(0, ...k.list.map(q => Math.abs(q[2] * bx - q[0] * bz))) + 6, back = k.back ??= Math.max(0, ...k.list.map(q => -(q[0] * bx + q[2] * bz))) + 20; let y = -1e9;
-    for (let d = -back; d <= 420; d += d < 60 ? 20 : 30) for (const o of [0, -wide, wide]) y = Math.max(y, W.top(k.x + bx * d - bz * o, k.z + bz * d + bx * o) + 15 - Math.max(0, d - 20) * .42);
-    return y;
+    if (!k.sky) { const [bx, bz] = ahead(k.yaw), x = k.x, z = k.z, wide = Math.max(0, ...k.list.map(q => Math.abs(q[2] * bx - q[0] * bz))) + MODELS[k.m].wide * k.s * .5 + 3; k.from = [x, z]; k.sky = skyway(d => [x + bx * d, z + bz * d, bx, bz], -80, 1150, wide, 15, .42, 10); }
+    return k.sky(Math.hypot(k.x - k.from[0], k.z - k.from[1]));
 }
 function moveShips(dt, far) { // giants go in far, as they are seen from further off
     const f = flight, all = []; if (f.giant) f.giant.dragon ? moveDragon(dt, all, far) : moveGiant(dt, far); company(dt, all); const gone = f.phase === 'lift' ? 1 - smooth(1, 3, f.since) : 1;
     for (const k of f.ships) {
         const [bx, bz] = ahead(k.yaw); k.life += dt; k.x += bx * k.speed * dt; k.z += bz * k.speed * dt; const floor = shipFloor(k), fresh = k.rise === undefined; if (fresh) k.y = Math.max(k.y, floor);
-        const near = Math.hypot(k.x - f.x, k.z - f.z), want = Math.max(floor, near < 60 ? f.y + 11 : -1e9); k.rise = (k.rise ?? k.climb) + (clamp(k.climb + Math.max(0, want + 4 - k.y) * 1.4, -8, k.speed * .55) - (k.rise ?? k.climb)) * Math.min(1, dt * 2.4); k.y = Math.max(k.y + k.rise * dt, near < 40 ? f.y + 8 : -1e9, Math.min(floor, k.y + k.speed * .6 * dt));
+        const near = Math.hypot(k.x - f.x, k.z - f.z), want = Math.max(floor, near < 60 ? f.y + 11 : -1e9); k.rise = (k.rise ?? k.climb) + (clamp(k.climb + Math.max(0, want + 4 - k.y) * 1.4, -8, k.speed * .55) - (k.rise ?? k.climb)) * Math.min(1, dt * 2.4); k.y = Math.max(k.y + k.rise * dt, near < 40 ? f.y + 8 : -1e9, floor);
         const light = gone * smooth(0, 1.2, k.life) * smooth(430, 330, near); k.near = near;
         k.list.forEach(([a, b, c], i) => { const sway = k.drone ? 1.6 * Math.sin(f.time * (1.3 + i * .17) + i * 2) : 0, x = k.x + a - bz * sway, y = k.y + b + (k.drone ? Math.sin(f.time * 1.9 + i * 1.7) : 0), z = k.z + c + bx * sway; all.push({ m: k.m, x, y, z, s: k.s, yaw: k.yaw, tip: clamp(k.rise / k.speed, -.3, .4), ink: k.ink, bright: light }); exhaust(x, y, z, bx, bz, k, light); });
     }

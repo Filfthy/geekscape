@@ -18,22 +18,22 @@ QUIET.biplane = { off: [0, 18], r: 2, tall: 3, slope: 2, sight: 460, again: 420,
         const W = flight.world, roll = rand(), mode = QUIET.biplane.force || (roll < .22 ? 'over' : roll < .42 ? 'loop' : 'cross'), n = mode === 'cross' ? (rand() < .55 ? 1 : rand() < .6 ? 2 : 3) : 1, ink = any(PLANE_INKS);
         const [ax, az] = ahead(p.h), dir = side(), tilt = (rand() - .5) * .7, c = Math.cos(tilt), s = Math.sin(tilt), dx = -az * dir * c + ax * s, dz = ax * dir * c + az * s;      // across our way, a little askew
         Object.assign(p, { mode, dx, dz, R: 11, banner: mode === 'cross' && n === 1 && rand() < .4, smoke: mode === 'loop' || n > 1 && rand() < .45, trails: [], to: p.s + (mode === 'over' ? 0 : 160) }); if (p.banner) { p.msg = any(BANNERS); p.len = Math.max(15, 3 + p.msg.length * 1.15); }
-        let high = -1e9; if (mode === 'over') { for (let d = -260; d <= 220; d += 20) { const [x, z] = onWay(p.s + d); high = Math.max(high, W.surface(x, z)); } p.lane = side() * between(6, 12); p.start = p.s + 220; }
+        let high = -1e9; if (mode === 'over') { for (let d = -260; d <= 220; d += 20) { const [x, z] = onWay(p.s + d); high = Math.max(high, W.surface(x, z)); } p.lane = side() * between(6, 12); p.start = p.s + 220; p.sky = skyway(d => { const [x, z, h] = onWay(p.start - d), [a, b] = ahead(h); return [x - b * p.lane, z + a * p.lane, -a, -b]; }, 0, 520, 10, 10); }
         else for (let d = -150; d <= 150; d += 15) high = Math.max(high, W.surface(p.x + dx * d, p.z + dz * d));
-        p.H = high + 12 + (mode === 'over' ? 0 : skyHeight() * .6); if (high - p.y > 60) return false;
+        if (mode !== 'over') p.sky = skyway(d => [p.x + dx * d, p.z + dz * d, dx, dz], -260, 260, n > 1 ? 24 : 10, 10); p.H = high + 12 + (mode === 'over' ? 0 : skyHeight() * .6); if (high - p.y > 60) return false;
         const back = [[0, 0], [-11, 15], [-11, -15]];      // wingmen well clear of the leader's wingtips
         p.items = back.slice(0, n).map(([b, l]) => ({ m: 'biplane', x: p.x, y: p.H, z: p.z, s: 2.1, yaw: 0, tip: 0, step: rand(), ink: n > 1 ? PLANE_INKS[(PLANE_INKS.indexOf(ink) + (b ? (l > 0 ? 1 : 3) : 0)) % PLANE_INKS.length] : ink, b, l, show: false }));
     },
     tick(p, k, dt) {
         const f = flight, W = f.world, gap = p.s - way.at, R = p.R;
         let x, y, z, yaw, tip = 0, fx, fz;
-        if (p.mode === 'over') { const sP = p.start - p.t * 30, [wx, wz, h] = onWay(sP), [ax, az] = ahead(h); x = wx - az * p.lane; z = wz + ax * p.lane; yaw = h + Math.PI; fx = -ax; fz = -az; if (sP < way.at - 60) p.to = 0; }
+        if (p.mode === 'over') { const sP = p.start - p.t * 30, [wx, wz, h] = onWay(sP), [ax, az] = ahead(h); x = wx - az * p.lane; z = wz + ax * p.lane; yaw = h + Math.PI; fx = -ax; fz = -az; p.along = p.t * 30; if (sP < way.at - 60) p.to = 0; }
         else { let L = (125 - gap) * .62; fx = p.dx; fz = p.dz; yaw = Math.atan2(fx, -fz); let up = 0;
             if (p.mode === 'loop') { const T = TAU * R, L0 = -60; if (L > L0 && L < L0 + T) { const a = (L - L0) / R; up = R * (1 - Math.cos(a)); L = L0 + R * Math.sin(a); tip = a; } else if (L >= L0 + T) L -= T; }
-            x = p.x + fx * L; z = p.z + fz * L; y = up; }
+            x = p.x + fx * L; z = p.z + fz * L; y = up; p.along = L; }
         // How high: clear of the ground under it and just ahead of it, and low enough in the sky for us to see it; eased, and held still while it loops.
-        { const d = Math.hypot(x - f.x, z - f.z), clear = Math.max(W.surface(x, z), W.surface(x + fx * 30, z + fz * 30), W.surface(x + fx * 60, z + fz * 60)) + 11, view = p.mode === 'over' ? f.y + 9 + d * .06 : f.y + 4 + d * .085, want = Math.max(clear, view);
-            p.Y = p.Y === undefined ? want : tip ? p.Y : mix(p.Y, want, Math.min(1, dt * .7)); p.Y = Math.max(p.Y, clear - (tip ? 30 : 0)); y = (p.mode === 'over' ? 0 : y) + p.Y + Math.sin(p.t * .6) * .6; }
+        { const d = Math.hypot(x - f.x, z - f.z), clear = p.sky(p.along), view = p.mode === 'over' ? f.y + 9 + d * .06 : f.y + 4 + d * .085, want = Math.max(clear, view);
+            p.ease = (p.ease ?? 1) + ((tip ? 0 : 1) - (p.ease ?? 1)) * Math.min(1, dt * 2); p.own = p.own === undefined ? want : mix(p.own, want, Math.min(1, dt * .7 * p.ease)); p.Y = aloft(p.own, clear); y = (p.mode === 'over' ? 0 : y) + p.Y + Math.sin(p.t * .6) * .6; }
         const nx = -fz, nz = fx;      // the plane's left-right, flat
         for (const q of p.items) { const lead = q.b === 0, b = q.b * (p.mode === 'loop' ? 0 : 1); q.x = x + fx * b + nx * q.l; q.z = z + fz * b + nz * q.l; q.y = y - (lead ? 0 : .6) + Math.sin(p.t * .9 + q.l) * .25; q.yaw = yaw; q.tip = tip; q.step = (q.step + dt * 3.6) % 1; q.show = true; q.fade = smooth(0, 1.2, p.t); }
         // Smoke: a trail of puffs from each tail, fading as it goes.
