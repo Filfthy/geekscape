@@ -107,8 +107,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro avalanche submarine wing dory shoreReindeer cruiseShip sauna iceClimb';
-    LANDS.sound = 'veilFalls veilFalls veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip ferry ferry hydro submarine boats wing dory shoreReindeer cruiseShip cruiseShip sauna';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro avalanche submarine wing dory shoreReindeer cruiseShip sauna iceClimb heliRescue';
+    LANDS.sound = 'veilFalls veilFalls veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip ferry ferry hydro submarine boats wing dory shoreReindeer cruiseShip cruiseShip sauna heliRescue';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -529,4 +529,26 @@ QUIET.iceClimb = { off: [18, 30], r: 3, tall: 2, sight: 700, wet: true, blind: t
             if (rand() < dt * 1.5) for (let c = 0; c < 3; c++) p.chips.push({ x: q.x + (rand() - .5), y: q.y + 3, z: q.z + (rand() - .5), vy: 0, age: 0 }); }      // chips of ice from the axes
         const A = [p.lead.x, p.lead.y + 1.4, p.lead.z], B = [p.second.x, p.second.y + 1.4, p.second.z], mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 - 1.2, (A[2] + B[2]) / 2]; loose.line(A, mid, [1, .85, .2], k, 1.2); loose.line(mid, B, [1, .85, .2], k, 1.2);      // the rope
         for (const c of p.chips) { c.age += dt; c.vy -= 14 * dt; c.y += c.vy * dt; loose.line([c.x, c.y, c.z], [c.x, c.y + .35, c.z], ice, k * Math.max(0, 1 - c.age / 1.6), 1.2); } p.chips = p.chips.filter(c => c.age < 1.6); } };
+// A cliff rescue: a helicopter hovering off the cliff face, its searchlight on two people stranded on a ledge, the winchman going down on the cable and bringing them up one at a time, snow whirling in the downwash; then it peels away.
+QUIET.heliRescue = { off: [18, 30], r: 3, tall: 2, sight: 900, wet: true, blind: true, again: 300,
+    make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out;
+        const { foot, top, prof } = across(W, p.x, p.z, dx, dz); if (foot === null || top === null || prof.length < 8) return false;
+        const i = Math.floor(prof.length * (.35 + rand() * .2)), P = prof[i], L = [P[0] - dx * 1, P[1], P[2] - dz * 1], H = [P[0] - dx * 10, P[1] + 13, P[2] - dz * 10];
+        if (fromWay(H[0], H[2]) < 14 || H[1] < W.height(H[0], H[2]) + 8) return false;
+        for (const Q of prof) if (Q[1] > L[1] && Q[1] < H[1] + 4 && (Q[0] - H[0]) * dx + (Q[2] - H[2]) * dz < 8.8) return false;      // room for the rotor
+        const heli = { m: 'rescueHeli', x: H[0], y: H[1], z: H[2], s: 1, yaw: Math.atan2(ax, -az), ink: [1, .15, .12], step: 0 }; const side = onModel(heli, 3, 0, 0); if ((side[0] - H[0]) * dx + (side[2] - H[2]) * dz < 0) heli.yaw += Math.PI;      // the door towards the cliff
+        const man = { m: 'batherJump', x: 0, y: 0, z: 0, s: 1.3, yaw: Math.atan2(-dx, dz), ink: [1, .5, .1], step: 0, show: false }, folk = [-1.2, 1.1].map(o => ({ m: 'batherJump', x: L[0] + ax * o, y: L[1], z: L[2] + az * o, s: 1.3, yaw: Math.atan2(-dx, dz), ink: [1, .9, .2], step: 0 }));
+        p.items = [heli, man, ...folk]; Object.assign(p, { heli, man, folk, L, H, dx, dz, ax, az, now: 'down', tt: rand() * 3, who: 0, swirl: rand() * 9 }); },
+    tick(p, k, dt) { const T = flight.time, h = p.heli, L = p.L, man = p.man; p.tt += dt;
+        h.step = (h.step + dt * 2.4) % 1; if (p.now !== 'away') { h.y = p.H[1] + Math.sin(T * .8) * .4; h.tip = Math.sin(T * .6) * .03; }
+        const C = onModel(h, 2.9, 3.1, -.8), lerp = (u, a, b) => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)], put = (o, P) => { o.x = P[0]; o.y = P[1]; o.z = P[2]; }, person = p.folk[p.who];
+        if (p.now === 'down') { man.show = true; const u = Math.min(1, p.tt / 5), at = lerp(u, [C[0], C[1] - 2.2, C[2]], L); put(man, at); if (u >= 1) { p.now = 'hook'; p.tt = 0; } }
+        else if (p.now === 'hook') { Object.assign(man, { x: L[0], y: L[1], z: L[2] }); if (person) Object.assign(person, { x: L[0] + p.ax * .5, z: L[2] + p.az * .5 }); if (p.tt > 2.5) { p.now = 'up'; p.tt = 0; } }
+        else if (p.now === 'up') { const u = Math.min(1, p.tt / 5), at = lerp(u, L, [C[0], C[1] - 2.2, C[2]]); put(man, at); if (person) Object.assign(person, { x: at[0] + .4, y: at[1] - 1.6, z: at[2] }); if (u >= 1) { man.show = false; if (person) person.show = false; p.who++; p.now = p.who < p.folk.length ? 'wait' : 'away'; p.tt = 0; } }
+        else if (p.now === 'wait') { if (p.tt > 2) { p.now = 'down'; p.tt = 0; } }
+        else { const u = p.tt; h.x -= p.dx * dt * u * 3 - p.ax * dt * u * 6; h.z -= p.dz * dt * u * 3 - p.az * dt * u * 6; h.y += dt * u * 2.5; h.tip = Math.min(.25, u * .08); }      // peeling away
+        if (man.show) loose.line(C, [man.x, man.y + 2.4, man.z], INK.w, k * .9, 1.1);      // the cable
+        if (p.now !== 'away') { const b = onModel(h, 0, .3, -3.5); for (const o of [-2, 2]) loose.line(b, [L[0] + p.ax * o, L[1] + .2, L[2] + p.az * o], [1, .95, .6], k * .3, 1.6);      // the searchlight
+            for (let i = 0; i < 8; i++) { const a = T * 2.2 + i / 8 * TAU + p.swirl, r = 2 + (i % 3), q = [L[0] + Math.cos(a) * r, L[1] + .6 + (i % 4) * .5, L[2] + Math.sin(a) * r]; loose.line(q, [q[0] - Math.sin(a) * .7, q[1] + .1, q[2] + Math.cos(a) * .7], INK.w, k * .55, 1.1); } }      // snow whirling in the downwash
+        loose.line([L[0] - p.ax * 2.6 + p.dx * .6, L[1] - .05, L[2] - p.az * 2.6 + p.dz * .6], [L[0] + p.ax * 2.6 + p.dx * .6, L[1] - .05, L[2] + p.az * 2.6 + p.dz * .6], [.75, .8, .9], k * .7, 1.3); } };      // the ledge
 })();

@@ -373,4 +373,16 @@
             M.line([[hand[0], hand[1] - .12, hand[2] + .04], [hand[0], hand[1] + .3, hand[2] - .02], [hand[0], hand[1] + .3, hand[2] - .2]], 1); }      // the axes
         for (const [s, r] of [[-1, b], [1, a]]) { const knee = [s * .16, .55 + r * .15, -.18], foot = [s * .2, .12 + r * .25, -.3]; M.line([[s * .1, .9, .05], knee, foot], 0); M.line([foot, [foot[0], foot[1] - .04, foot[2] - .12]], 1); } });      // legs and crampons
 
+    // A rescue helicopter: a red cabin with white bands, an open side door with the winch arm over it, a slim tail boom with a fin and tail rotor, four main blades turning.
+    pose('rescueHeli', 16, (M, u) => { const ring = (z, w, h, y, n = 8) => Array.from({ length: n }, (_, i) => { const a = (i + .5) / n * TAU; return [Math.cos(a) * w, y + Math.sin(a) * h, z]; });
+        M.loft([ring(-6.2, .3, .35, 1.4), ring(-5.4, 1.05, 1.05, 1.55), ring(-3.4, 1.5, 1.55, 1.7), ring(.8, 1.5, 1.55, 1.7), ring(3, 1, 1.1, 2.1), ring(6.5, .38, .42, 2.6), ring(10.2, .25, .3, 2.8)], 0, { hoops: [1, 3, 4], caps: true });
+        for (const sx of [-1, 1]) M.line([[sx * .7, 2.1, -5.7], [sx * 1.25, 2.75, -4.6], [sx * 1.4, 2.7, -3.6], [sx * 1.45, 1.6, -3.6], [sx * 1.15, 1.2, -5.2]], 5, true);      // the windscreen
+        for (const z of [-2.4, 2.2]) M.line(ring(z, 1.53, 1.58, 1.7, 8), 1, true);      // white bands
+        M.line([[1.52, .6, -2], [1.52, 2.8, -2], [1.52, 2.8, .4], [1.52, .6, .4]], 1); M.line([[1.5, 3.25, -.8], [2.9, 3.35, -.8], [2.9, 3.1, -.8]], 1);      // the open door and the winch arm
+        M.box(0, 3.15, -.4, 1.6, .7, 4.2, 0); M.line([[0, 3.85, -.6], [0, 4.25, -.6]], 1);      // engine housing and rotor mast
+        const fin = [[0, 2.7, 9.2], [0, 5, 10.3], [0, 5, 10.9], [0, 2.7, 10.4]]; M.faces(fin, [0, 1, 2, 0, 2, 3]); M.line(fin, 0, true); M.line([[-1.4, 2.9, 9.6], [1.4, 2.9, 9.6]], 0);
+        for (const sx of [-1, 1]) { M.box(sx * 1.55, .55, -1.8, .5, .5, 2.6, 0); M.line([[sx * 1.6, .25, -3.6], [sx * 1.6, .25, -3.2]], 1); M.line([[sx * 1.75, .3, -1], [sx * 1.75, 0, -1]], 1); }      // sponsons and wheels
+        for (let b = 0; b < 4; b++) { const a = (u / 4 + b / 4) * TAU, c = Math.cos(a), d = Math.sin(a); M.line([[c * .4, 4.25, -.6 + d * .4], [c * 7.6, 4.3, -.6 + d * 7.6]], 1); }      // main rotor
+        for (let b = 0; b < 2; b++) { const a = (u / 2 + b / 2) * TAU; M.line([[.45, 4.1, 10.5], [.45, 4.1 + Math.cos(a) * 1.3, 10.5 + Math.sin(a) * 1.3]], 1); } });      // tail rotor
+
 })();
