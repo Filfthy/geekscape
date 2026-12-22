@@ -131,7 +131,7 @@ function gather(pi, pj) { // everything within sight, but nothing standing on th
     }
     const W = flight.world, x0 = (pi + .5) * PATCH, z0 = (pj + .5) * PATCH;
     for (const q of way.items) {
-        if (Math.abs(q.x - x0) > 540 || Math.abs(q.z - z0) > 540) continue;
+        if (Math.abs(q.x - x0) > 540 || Math.abs(q.z - z0) > 540 || stage.clear(q)) continue;      // the wayside planting gives way to a sight's clearing too
         if (window.CAVE_MODELS && W.caved(q.x, q.z) >= .02 && (!CAVE_MODELS.has(q.m) || !caveTint(W, q))) { q.dry = false; continue; }      // nothing from outside comes in under the roof
         if (q.y === undefined && /^stalactite/.test(q.m)) { q.y = W.ceiling(q.x, q.z) + .4; q.dry = q.y < 9000; }
         if (q.y === undefined && FOOTED.test(q.m)) { q.y = footY(W, q.m, q.x, q.z, q.s, q.yaw); q.dry = footDry(W, q.m, q.x, q.z, q.s, q.yaw); }
