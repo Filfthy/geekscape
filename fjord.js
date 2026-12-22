@@ -4,6 +4,18 @@
 (() => {
     const TAU = Math.PI * 2, { stream, pose, make, gable, pane, placed, tube } = BUILD;
 
+    // ---------- Gannets ----------
+    // A gannet gliding and flapping: white, long narrow pointed wings, a pointed tail, a dagger bill and a yellow head.
+    pose('gannetFly', 8, (M, u) => { const f = Math.sin(u * TAU), wy = f * .45;
+        tube(M, [[0, 0, -1.05, .02], [0, 0, -.78, .08], [0, .02, -.5, .16], [0, 0, .05, .2], [0, 0, .55, .1], [0, 0, .75, .04]], 0, 6, { hoops: false });
+        M.line(Array.from({ length: 8 }, (_, i) => { const q = i / 8 * TAU; return [Math.cos(q) * .15, .02 + Math.sin(q) * .15, -.55]; }), 4, true); M.line([[-.1, 0, .6], [0, 0, 1.15], [.1, 0, .6]], 0);
+        for (const s of [-1, 1]) { const r0 = [s * .14, .03, -.3], w = [s * .95, wy * .5, -.32], tp = [s * 2.15, wy * 1.1, .2], tr = [s * .95, wy * .5, .05], r1 = [s * .14, .02, .15];
+            M.faces([r0, w, tp, tr, r1], [0, 1, 4, 1, 3, 4, 1, 2, 3]); M.line([r0, w, tp, tr, r1], 0); M.line([[s * 1.75, wy * .9, .02], tp, [s * 1.75, wy * .9, .16]], 7); } });
+    // A gannet diving: folded into a dart, bill straight down, wings swept back along the body.
+    make('gannetDive', M => { tube(M, [[0, -1.15, 0, .02], [0, -.88, 0, .08], [0, -.6, 0, .16], [0, 0, 0, .18], [0, .55, 0, .1], [0, .85, 0, .03]], 0, 6, { hoops: false });
+        M.line(Array.from({ length: 8 }, (_, i) => { const q = i / 8 * TAU; return [Math.cos(q) * .15, -.65, Math.sin(q) * .15]; }), 4, true);
+        for (const s of [-1, 1]) { const a = [s * .12, -.35, 0], b = [s * .5, .45, .04], c = [s * .3, 1.15, .06], d = [s * .08, .55, 0]; M.faces([a, b, c, d], [0, 1, 3, 1, 2, 3]); M.line([a, b, c, d], 0, true); } });
+
     // ---------- Houses by the water ----------
     // A wooden house, gable end to the front: white trim at the corners and round the windows, a door, a chimney.
     // turf: a grass roof, drawn green, as on the old cabins.
