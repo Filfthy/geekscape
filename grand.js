@@ -7,7 +7,9 @@ const GRAND = (() => {
     const place = (O, d, o, y = 0) => [O.x + Math.sin(O.h) * d + Math.cos(O.h) * o, y, O.z - Math.cos(O.h) * d + Math.sin(O.h) * o], local = (O, x, z) => { const a = x - O.x, b = z - O.z; return [a * Math.sin(O.h) - b * Math.cos(O.h), a * Math.cos(O.h) + b * Math.sin(O.h)]; };
     const on = g => g.W === flight.world && g.points === way.points;
     // land: { share(W, x, z), order: names with null for one of the land's ordinary avenues, plot(circles)?: keeps its hills off them }
-    const land = L => { lands.push(Object.assign(L, { turn: 0, wait: 0, shown: undefined, seen: {}, count: 0 })); return L; };
+    // What has been seen is remembered from one visit to the next, so that each starts with whatever we have gone longest without.
+    const KEY = 'drift1-seen', known = (() => { try { return /[?&]hold/.test(location.search) ? {} : JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })(), note = (name, n) => { known[name] = n; if (/[?&]hold/.test(location.search)) return; try { localStorage.setItem(KEY, JSON.stringify(known)); } catch (e) { /* not allowed to: then only for this visit */ } };
+    const land = L => { const seen = {}; for (const k of L.order) if (k && known[k] > 0) seen[k] = known[k]; lands.push(Object.assign(L, { turn: 0, wait: 0, shown: undefined, seen, count: Math.max(0, ...Object.values(seen)) })); return L; };
     // K: { land, len, after: how far behind us it is still kept going, site: [long, wide], tail: steps after, river, hall, base(W, O) => floor height, mid: d of its middle, reach: how far round it the land is touched,
     //      lie(g, d, o, h) => h, clear(d, o, b), over: [d0, d1, half width, height] (or overs, several of them), berth: [half width, d0, d1], span: [d0, d1], plots(g), lay(g, put), tick(g, dt, light, gap) => gaze, twin: the landmark it should not be seen beside }
     const add = (name, K) => { K.name = name; kinds[name] = K; PASSAGES[name] = { m: [K.filler || 'cypress0'], size: [1, 0], rows: [60], gap: 1e9, ink: 'T', whole: true, river: K.river, hall: K.hall, grand: name, long: LEAD + Math.ceil(K.len / STEP) + (K.tail || 16) }; };
@@ -30,7 +32,7 @@ const GRAND = (() => {
         if (L && !way.in && n >= way.next && !busy) { const [a, b, t] = W.country(spot[0], spot[1]); want = L.order[L.turn % L.order.length]; const next = want && [...new Set(L.order.map((_, i) => L.order[(L.turn + i) % L.order.length]))].filter(k => k).sort((a, b) => (L.seen[a] || 0) - (L.seen[b] || 0)); if (want) want = next[0];      // the one we have gone longest without
             if (want && !suits(n, spot, want)) { const other = next.find(k => k !== want && k !== L.shown && suits(n, spot, k)); L.wait++; if (other) want = other; else if (L.wait < 24) { way.next = n + 20; return; } else { want = null; L.turn--; } }      // no room for it here: another, or a little further on
             if (want) { K = t < .5 ? a : b; list = K.through; K.through = [want]; } }
-        const had = way.in; passage0(n, spot, busy); if (K) K.through = list; const I = way.in; if (!had && I && L) { L.turn++; L.wait = 0; if (I.P.grand) { L.shown = I.P.grand; L.seen[L.shown] = ++L.count; } } if (had && !I && had.P.grand) way.next = n + 230 + Math.floor(rand() * 170);
+        const had = way.in; passage0(n, spot, busy); if (K) K.through = list; const I = way.in; if (!had && I && L) { L.turn++; L.wait = 0; if (I.P.grand) { L.shown = I.P.grand; L.seen[L.shown] = ++L.count; note(L.shown, L.count); } } if (had && !I && had.P.grand) way.next = n + 230 + Math.floor(rand() * 170);
         if (!I || !I.P.grand) return; const j = n - I.from; if (j < LEAD) { way.bend *= .7; return; } if (j === LEAD) lay(I, n, spot); if (j > I.P.long - 8) return;
         const O = I.O, [x, , z] = place(O, (j - LEAD) * STEP, 0); spot[0] = x; spot[1] = z; spot[2] = way.heading = O.h; way.bend = 0;      // dead straight up to it and through
     };
