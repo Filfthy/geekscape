@@ -107,8 +107,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro avalanche submarine wing dory shoreReindeer';
-    LANDS.sound = 'veilFalls veilFalls veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip ferry ferry hydro submarine boats wing dory shoreReindeer';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro avalanche submarine wing dory shoreReindeer cruiseShip';
+    LANDS.sound = 'veilFalls veilFalls veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip ferry ferry hydro submarine boats wing dory shoreReindeer cruiseShip cruiseShip';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -481,4 +481,10 @@ QUIET.shoreReindeer = { off: [0, 0], r: 0, tall: 6, sight: 600, wet: true, blind
             const vx = Math.sin(q.yaw), vz = -Math.cos(q.yaw), v = 1.4, nx = q.x + vx * v * dt, nz = q.z + vz * v * dt, h = p.land(nx + vx * 2, nz + vz * 2);
             if (h === null) { q.yaw += Math.PI * (.6 + rand() * .5); continue; }      // the water's edge, or too steep: turn back
             q.x = nx; q.z = nz; q.y = W.height(q.x, q.z) - .1; q.step = (q.step + dt * v / (4.47 * q.s)) % 1; q.go -= dt; if (q.go <= 0) q.wait = 3 + rand() * 7; } } };
+// A cruise liner sailing slowly up or down the fjord, towering over the water beside the way, her windows lit.
+QUIET.cruiseShip = { off: [10, 16], r: 10, tall: 26, sight: 1500, wet: true, blind: true, again: 500,
+    make(p) { const W = flight.world; p.toward = rand() < .6; p.along = p.s + (p.toward ? 320 : -60); p.v = p.toward ? 6 : flight.speed * .5; p.side = Math.sign(p.off) * 21;
+        for (let d = -40; d <= 40; d += 10) { const [x, z, h] = onWay(p.s + d), [ax, az] = ahead(h); for (const o of [p.side - 9, p.side + 9]) if (W.height(x - az * o, z + ax * o) > SEA - 3) return false; }      // room for her beam all along
+        p.items = [{ m: 'cruiseShip', x: p.x, y: SEA - .2, z: p.z, s: 1, yaw: 0, ink: [.2, .42, 1], step: 0 }]; },
+    tick(p, k, dt) { p.along += (p.toward ? -1 : 1) * p.v * dt; p.to = p.along + 60; const [x, z, h] = onWay(p.along), [ax, az] = ahead(h), q = p.items[0]; Object.assign(q, { x: x - az * p.side, z: z + ax * p.side, yaw: h + (p.toward ? Math.PI : 0), y: SEA - .2 + Math.sin(flight.time * .5) * .1 }); } };
 })();
