@@ -71,9 +71,9 @@ function passage(n, spot, busy) {
     const [x, z, h] = spot, W = flight.world;
     if (!way.in) {
         if (n < way.next || busy) return; const [a, b, t] = W.country(x, z), K = t < .5 ? a : b;
-        let pick = K.through[Math.floor(rand() * K.through.length)]; { const Q = PASSAGES[pick], long = (Q.long || 105) * STEP + 60; if (Q.sea || Q.level || Q.link) { const A = W.leg(-z - 140), B = W.leg(-z + long + 140); if (A[0] !== B[0] || A[2] > 0 || B[2] > 0) { way.next = n + 30; return; } } }      // no cave or channel where the land is turning
+        let pick = K.through[Math.floor(rand() * K.through.length)]; if (pick === way.lastPick) { const L = K.through.filter(q => q !== pick); if (L.length) pick = L[Math.floor(rand() * L.length)]; } { const Q = PASSAGES[pick], long = (Q.long || 105) * STEP + 60; if (Q.sea || Q.level || Q.link) { const A = W.leg(-z - 140), B = W.leg(-z + long + 140); if (A[0] !== B[0] || A[2] > 0 || B[2] > 0) { way.next = n + 30; return; } } }      // no cave or channel where the land is turning
         if (pick === 'city' && way.last === 'city') pick = K.through[0]; way.last = pick;
-        way.in = { P: PASSAGES[pick], from: n, to: n + (PASSAGES[pick].long || 60 + Math.floor(rand() * 45)), rows: {}, y: Math.max(W.height(x, z), W.water(x, z) + .5) }; way.places.push(way.in);
+        way.lastPick = pick; way.in = { P: PASSAGES[pick], from: n, to: n + (PASSAGES[pick].long || 60 + Math.floor(rand() * 45)), rows: {}, y: Math.max(W.height(x, z), W.water(x, z) + .5) }; way.places.push(way.in);
     }
     const I = way.in, P = I.P; if (n >= I.to) { way.in = null; way.next = n + 420 + Math.floor(rand() * 420); return; }
     const [ax, az] = ahead(h), end = Math.min(n - I.from, I.to - n); spot[3] = P.rows[P.rows.length - 1] + 4;
@@ -135,7 +135,7 @@ function gather(pi, pj) { // everything within sight, but nothing standing on th
         if (window.CAVE_MODELS && W.caved(q.x, q.z) >= .02 && (!CAVE_MODELS.has(q.m) || !caveTint(W, q))) { q.dry = false; continue; }      // nothing from outside comes in under the roof
         if (q.y === undefined && /^stalactite/.test(q.m)) { q.y = W.ceiling(q.x, q.z) + .4; q.dry = q.y < 9000; }
         if (q.y === undefined && FOOTED.test(q.m)) { q.y = footY(W, q.m, q.x, q.z, q.s, q.yaw); q.dry = footDry(W, q.m, q.x, q.z, q.s, q.yaw); }
-        if (q.y === undefined) { const g = Math.min(...[[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].map(([a, b]) => W.height(q.x + a, q.z + b))); q.dry = g > W.water(q.x, q.z) - (/gnarl|stack/.test(q.m) ? 20 : /serac|crystal/.test(q.m) ? 2 : /^mangrove/.test(q.m) ? 3.5 : -.2); if (q.sea) { q.dry = true; q.y = /^(karst|cave|seaArch|iceberg|iceArch|floe)/.test(q.m) ? W.water(q.x, q.z) + (/^floe/.test(q.m) ? .05 : 0) : g - MODELS[q.m].low * q.s - .3; } else if (/gnarl|stack/.test(q.m)) q.y = Math.max(g, W.water(q.x, q.z) - 1) - .4; else if (/^mangrove/.test(q.m)) q.y = Math.max(g, W.water(q.x, q.z) - 1) - MODELS[q.m].low * q.s - .08; else if (/^crookHouse/.test(q.m)) q.y = g + .1; else q.y = g - MODELS[q.m].low * q.s - .1; }
+        if (q.y === undefined) { const g = Math.min(...[[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].map(([a, b]) => W.height(q.x + a, q.z + b))); q.dry = g > W.water(q.x, q.z) - (/gnarl|stack/.test(q.m) ? 20 : /serac|crystal/.test(q.m) ? 2 : /^mangrove/.test(q.m) ? 3.5 : -.2); if (q.sea) { q.dry = true; q.y = /^(karst|cave|seaArch|iceberg|iceArch|floe)/.test(q.m) ? W.water(q.x, q.z) + (/^floe/.test(q.m) ? .05 : 0) : g - MODELS[q.m].low * q.s - .3; } else if (/gnarl|stack/.test(q.m)) q.y = Math.max(g, W.water(q.x, q.z) - 1) - .4; else if (/^mangrove/.test(q.m)) q.y = Math.max(g, W.water(q.x, q.z) - 1) - MODELS[q.m].low * q.s - .08; else if (/^crookHouse|^nave/.test(q.m)) q.y = g + .1; else q.y = g - MODELS[q.m].low * q.s - .1; }
         if (q.dry && W.sheer && /^pine/.test(q.m) && W.sheer(q.x, q.z)) q.dry = false;      // no tree stands on a cliff face
         if (q.dry && W.depth(q.x, q.z) > .05 && !/^mangrove/.test(q.m) && (q.deep ? q.y + MODELS[q.m].high * q.s > SEA - 2 : q.y < SEA + .3)) q.dry = false;
         if (q.dry) list.push(q);

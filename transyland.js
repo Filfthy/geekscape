@@ -113,7 +113,10 @@
     INK.J = [1, .72, .22]; const HOUSES = ['crookHouse0', 'crookHouse1', 'crookHouse2', 'crookHouse3'], AMBER = INK.J;
     PASSAGES.crookStreet = { m: HOUSES, size: [1.75, .35], rows: [18.5, 36], gap: 17, ink: 'J', level: [44, 84], facing: .24, long: 64,
         each(n, I, x, z, h, end) { if (n % 4 || end < 4) return; const [ax, az] = ahead(h), s = n % 8 ? 1 : -1, o = s * 11.2; way.items.push({ n, m: 'lantern', x: x - az * o, z: z + ax * o, s: 1.7, yaw: h + Math.PI + s * .6, ink: INK.W, big: 0, step: 0 }); } };      // carved pumpkins on the doorsteps
-    THROUGH.crags = CRAGS.through = ['darkPines', 'crookStreet', 'deadAve', 'crookStreet']; THROUGH.hollow = HOLLOW.through = ['crookStreet', 'darkOaks', 'crookStreet', 'graves', 'deadAve'];
+    // The ruined cathedral, its churchyard on either side. The bats come out of the west door as we go in.
+    INK.S = [.42, .55, 1];
+    PASSAGES.nave = { m: ['grave0', 'grave1', 'grave2'], size: [2.2, .8], rows: [30, 38], gap: 13, ink: 'S', level: [34, 82], link: ['naveBay0', 'naveBay1', 'naveBay3', 'naveBay2', 'naveBay0', 'naveBay4', 'naveBay3', 'naveBay1'], from: 'naveIn', to: 'naveOut', long: 104 };
+    THROUGH.crags = CRAGS.through = ['nave', 'crookStreet', 'darkPines', 'nave', 'crookStreet', 'deadAve']; THROUGH.hollow = HOLLOW.through = ['crookStreet', 'nave', 'darkOaks', 'crookStreet', 'graves', 'nave', 'deadAve'];
     { const put = (L, m, a, d, s, yaw, ink) => ({ m, x: L.x + Math.cos(a) * d, z: L.z + Math.sin(a) * d, y: L.y - .25, yaw, s, ink }), pale = [.8, .84, 1];
       VILLAGES.hamlet = (L, r) => { const out = [put(L, 'leanChurch', 0, 1, 1.5, L.yaw, pale)]; for (let i = 0; i < 16; i++) { const a = r() * TAU, d = 17 + r() * 7; out.push(put(L, 'grave' + Math.floor(r() * 3), a, d, 2 + r() * .5, L.yaw + (r() - .5) * .4, pale)); }
           for (const [d, n, q] of [[34, 7, 0], [49, 10, .3]]) for (let i = 0; i < n; i++) if (r() > .1) { const a = (i + q + (r() - .5) * .3) / n * TAU; out.push(put(L, HOUSES[Math.floor(r() * 4)], a, d + (r() - .5) * 4, 1.7 + r() * .3, a - Math.PI / 2 + (r() - .5) * .3, AMBER)); }
@@ -228,7 +231,9 @@
     LANDS.crags = 'mob carriage lab haunt werewolves count graveyard witches webGate horseman ghostTrain haunt werewolves owls'; LANDS.hollow = 'mob graveyard carriage count haunt lab witches horseman webGate ghostTrain graveyard werewolves owls';
     // Smoke from some of the village chimneys.
     FRAME.push((dt, light) => { if (!light) return; const f = flight; let n = 0; for (const q of way.items) if (q.y !== undefined && n < 7 && /^crookHouse/.test(q.m) && Math.abs(Math.round(q.x * 3)) % 3 === 0) { const d = Math.hypot(q.x - f.x, q.z - f.z); if (d < 26 || d > 260) continue; n++; puffs(...onModel(q, ...MODELS[q.m].pot), f.time, light * .8, { n: 4, rise: 11, size: 1.9, q: (q.x * .37) % 1 }); } });
+    FRAME.push((dt, light) => { if (!light) return; const f = flight, I = way.places.find(q => q.P === PASSAGES.nave && way.at < (q.from + 40) * STEP); if (!I || !way.items.some(q => q.m === 'naveIn')) return; const s0 = (I.from + 27) * STEP, gap = s0 - way.at; if (gap > 200 || gap < -20) return; I.t = (I.t || 0) + dt;
+        for (let i = 0; i < 26; i++) { const t = I.t - i * .085, u = t / 3.4; if (u <= 0 || u >= 1) continue; const s = s0 - u * 62, w = Math.sin(i * 2.4) * (4 + u * 20) + Math.sin(f.time * 2 + i) * 1.5, [px, pz, h] = onWay(s), [ax, az] = ahead(h); bat(px - az * w, f.world.surface(px, pz) + 8 + Math.cos(i * 1.7) * 4 + u * u * 34, pz + ax * w, -ax, -az, Math.sin(f.time * 13 + i * 2), 1.25, i % 4 ? BLOOD : INK.m, light * smooth(0, .06, u) * smooth(1, .85, u)); } });
     // Only one of these keeps us company at a time, or it is all noise.
-    { const CHASE = ['count', 'witches', 'horseman', 'ghostTrain', 'werewolves', 'carriage']; for (const k of CHASE) { const make0 = QUIET[k].make; QUIET[k].make = function (p) { if (stage.props.some(q => q !== p && CHASE.includes(q.kind))) return false; return make0.call(this, p); }; } }
+    { const CHASE = ['count', 'witches', 'horseman', 'ghostTrain', 'werewolves', 'carriage']; for (const k of CHASE) { const make0 = QUIET[k].make; QUIET[k].make = function (p) { if (stage.props.some(q => q !== p && CHASE.includes(q.kind)) || way.places.some(q => q.P.link && q.to * STEP > way.at && q.from * STEP < way.at + 1150)) return false; return make0.call(this, p); }; } }
     window.TRANSY = { redo, share, fromWay, steepAt, forget, MOON, PURPLE, BLOOD, teeth };
 })();
