@@ -570,4 +570,20 @@
         for (let c = 0; c < 22; c++) { const a = r() * TAU, d = 4 + r() * 30, x = Math.cos(a) * d, z = Math.sin(a) * d, w = 2 + r() * 2.5;
             M.line(Array.from({ length: 7 }, (_, i) => { const b = i / 7 * TAU; return [x + Math.cos(b) * w, 48.3 + Math.abs(Math.sin(b)) * w * .7, z + Math.sin(b) * w]; }), 3, true); M.line([[x, 48.1, z], [x, 48.3 + w * .3, z]], 3); } });      // the forest on top
 
+    // A living root bridge: the aerial roots of two great fig trees trained across a stream until they grew into one, a sagging deck of twisted roots laid with flat stones, root handrails, roots knotted between them, and roots spreading up into the trees at each end.
+    const rootSpan = (M, L) => { const r = stream(7900 + L), H = L / 2, D = L * .055, sag = x => -(1 - (x / H) ** 2) * D, n = Math.round(L / 1.8);
+        for (let k = 0; k < 6; k++) { const z0 = -.75 + k * .3, ph = r() * TAU, rad = .1 + r() * .08; tube(M, Array.from({ length: n + 1 }, (_, i) => { const x = -H - .6 + i / n * (L + 1.2); return [x, sag(x) + Math.sin(x * 1.1 + ph) * .06, z0 + Math.sin(x * .9 + ph) * .1, rad]; }), 0, 4, { hoops: false }); }      // the deck of roots
+        for (let x = -H + 1.6; x < H - 1.4; x += 1.4 + (r() - .5) * .3) { const y = sag(x) + .14; M.faces([[x - .5, y, -.6], [x + .5, y, -.6], [x + .5, y, .6], [x - .5, y, .6]], [0, 1, 2, 0, 2, 3]); M.line([[x - .5, y, -.6], [x + .5, y, -.6], [x + .5, y, .6], [x - .5, y, .6]], 3, true); }      // flat mossy stones laid on it
+        for (const sz of [-1, 1]) { for (let k = 0; k < 2; k++) { const ph = r() * TAU; tube(M, Array.from({ length: n + 1 }, (_, i) => { const x = -H - .6 + i / n * (L + 1.2); return [x, sag(x) * .85 + 1.25 + k * .18 + Math.sin(x * 1.3 + ph) * .05, sz * (.95 + Math.sin(x + ph) * .06), .07]; }), 0, 4, { hoops: false }); }      // the handrails
+            for (let x = -H + .8; x < H - .6; x += 1.3 + (r() - .5) * .4) { const d = (r() - .5) * 1.2; M.line([[x, sag(x) + .05, sz * .8], [x + d * .5, sag(x) * .92 + .7, sz * .9], [x + d, sag(x + d) * .85 + 1.3, sz * .97]], 0); } }      // roots knotted between
+        for (const ex of [-1, 1]) for (let k = 0; k < 8; k++) { const z = -1 + k * .29, up = k % 2 === 0; M.line([[ex * (H + .4), up ? 1 : .1, z], [ex * (H + 1.2 + r()), up ? 2.5 + r() * 2 : -1 - r(), z * 1.3], [ex * (H + 2.4 + r()), up ? 5 + r() * 3 : -D - 3, z * 1.6]], 0); } };      // spreading up into the trees and down into the banks
+    for (const L of [20, 35, 50, 65, 80]) make('rootSpan' + L, M => rootSpan(M, L));
+    // A villager walking, a basket on her head steadied with one hand, a red wrap.
+    pose('villagerWalk', 16, (M, u) => { const a = Math.sin(u * TAU), b = .03 * Math.abs(Math.cos(u * TAU)), hip = [0, .85 + b, 0], sh = [0, 1.38 + b, 0];
+        M.line([hip, sh], 0); M.box(0, 1.42 + b, 0, .2, .22, .2, 0); M.line([[-.16, 1.36 + b, 0], [.16, 1.36 + b, 0]], 0);
+        M.line([[-.16, 1.36 + b, 0], [-.22, 1.62 + b, -.02], [-.12, 1.74 + b, 0]], 0); M.line([[.16, 1.36 + b, 0], [.2, 1.1 + b, -.2 * a], [.2, .86 + b, -.3 * a]], 0);      // one hand up at the basket, the other swinging
+        M.line(Array.from({ length: 6 }, (_, i) => [Math.cos(i / 6 * TAU) * .22, 1.66 + b, Math.sin(i / 6 * TAU) * .22]), 4, true); M.line(Array.from({ length: 6 }, (_, i) => [Math.cos(i / 6 * TAU) * .28, 1.86 + b, Math.sin(i / 6 * TAU) * .28]), 4, true); for (let i = 0; i < 6; i += 2) M.line([[Math.cos(i / 6 * TAU) * .22, 1.66 + b, Math.sin(i / 6 * TAU) * .22], [Math.cos(i / 6 * TAU) * .28, 1.86 + b, Math.sin(i / 6 * TAU) * .28]], 4);      // the basket
+        M.line([[-.14, 1.05 + b, 0], [-.2, .5 + b, 0], [.2, .5 + b, 0], [.14, 1.05 + b, 0]], 2, true);      // the red wrap
+        for (const q of [-1, 1]) { const st = .28 * a * q; M.line([[q * .07, .6 + b, 0], [q * .08, .3, -st * .5 + .02], [q * .08, 0, -st]], 0); } });
+
 })();
