@@ -86,4 +86,23 @@
     make('pavilion', M => { M.box(0, 0, 2.5, 18, .8, 9); M.box(0, .8, 4, 17, 4.6, 6); for (const x of [-8.5, -5.1, -1.7, 1.7, 5.1, 8.5]) skin(M, [[x, .8, -1.7, .14], [x, 4.6, -1.7, .14]], { n: 4, posts: 1, hoops: false }); M.loft([[[-9.4, 4.6, -2.4], [9.4, 4.6, -2.4], [9.4, 4.7, 7.6], [-9.4, 4.7, 7.6]], [[-7, 8.4, 2.4], [7, 8.4, 2.4], [7, 8.4, 3.2], [-7, 8.4, 3.2]]], 2, { hoops: true, posts: 1 }); for (const x of [-6, -3, 3, 6]) M.line([[x, 4.62, -2.42], [x * .78, 8.4, 2.38]], 2); for (const x of [-6.6, -3.4, 3.4, 6.6]) M.line([[x - .9, 2, .98], [x + .9, 2, .98], [x + .9, 4.2, .98], [x - .9, 4.2, .98]], 4, true); M.line([[-.9, .8, .98], [.9, .8, .98], [.9, 4, .98], [-.9, 4, .98]], 4, true); M.box(0, 7.4, 2, 2.6, 3, 2.4); M.loft([[[-1.6, 10.4, .6], [1.6, 10.4, .6], [1.6, 10.4, 3.4], [-1.6, 10.4, 3.4]], ring(4, .08, 12.4, 0, 2)], 2, { hoops: [0], posts: 1 }); M.line(ring(12, .95, 0).map(([a, , b]) => [a, 9 + b, .78]), 4, true); M.line([[0, 9.7, .76], [0, 9, .76], [.5, 9, .76]], 4); for (const s of [-1, 1]) M.line([[s * 8.6, .8, -1.9], [s * 8.6, 1.9, -1.9], [s * 1.7, 1.9, -1.9], [s * 1.7, .8, -1.9]], 0); });
 
     BUILD.critters.push('sheepGraze', 'ricePlanter', 'ploughman', 'buffaloWade', 'fielder', 'bowler', 'batsman', 'tractor');
+
+    // A gate is always red and bamboo always green, whatever is planted beside them.
+    Object.assign(MODELS.torii, { tint: [1, .1, .06], bold: 1 }); for (const m of ['bamboo0', 'bamboo1']) Object.assign(MODELS[m], { tint: [.1, 1, .12], bold: 1 });
+
+    // Hedges and rows lie from front to back rather than side to side, so that they can tip with the slope they run up.
+    for (const m of ['hedge0', 'hedge1', 'hedge2', 'lavenderRow', 'vineRow', 'sunRow', 'riceRow']) for (const P of MODELS[m].p) for (let i = 0; i < P.length; i += 3) { const x = P[i]; P[i] = P[i + 2]; P[i + 2] = -x; }
+
+    // ---------- The white horse ----------
+    // Cut in the chalk: nothing but a few long tapering strokes, seen from its side. a is how far it has got up: 0 flat on a hillside sloping up to one side of us, 1 standing.
+    const stroke = (M, pts, at, n = 3) => { const c = BUILD.flesh.curve(pts.map(([z, y, w]) => [0, y, z, w]), n), L = [], R = []; c.forEach((p, i) => { const q = c[Math.max(0, i - 1)], r = c[Math.min(c.length - 1, i + 1)], dy = r[1] - q[1], dz = r[2] - q[2], l = Math.hypot(dy, dz) || 1; L.push(at(p[1] + dz / l * p[3], p[2] - dy / l * p[3])); R.push(at(p[1] - dz / l * p[3], p[2] + dy / l * p[3])); }); const m = c.length, t = []; for (let i = 0; i < m - 1; i++) t.push(i, i + 1, m + i + 1, i, m + i + 1, m + i); M.faces([...L, ...R], t); M.line([...L, ...R.slice().reverse()], 1, true); };
+    const chalk = (M, u, tilt, side) => { const ct = S(tilt), st = C(tilt), at = (y, z) => [side * y * st, y * ct, z], b = .35 * wave(u), n = .3 * wave(u, 1, .12), w = u * TAU;
+        stroke(M, [[-7.4, 6.5 + n, .12], [-6.7, 7.3 + n, .42], [-5.6, 7.5 + n, .5], [-4.4, 6.9 + n * .7, .55], [-3, 5.7 + b, .8], [-1, 5 + b, .95], [1, 5.1 + b, .8], [2.9, 5.5 + b, .85], [4.4, 5.3 + b, .5], [6, 5.6 + .5 * S(w - 1), .3], [7.8, 5 + .9 * S(w - 2), .2], [9.4, 5.2 + 1.2 * S(w - 3), .05]], at);
+        for (const k of [0, 1]) stroke(M, [[-6 + k * .3, 8 + n, .16], [-6.1 + k * .5, 9 + n, .02]], at, 1);
+        const leg = (z, y, l1, l2, ph, f, near) => { const a = .85 * S(w + ph), kn = f * (.55 + .55 * Math.max(0, C(w + ph))), k = [z - S(a) * l1, y - C(a) * l1], c = a - kn, e = [k[0] - S(c) * l2, k[1] - C(c) * l2]; stroke(M, near ? [[z, y, .55], [mix(z, k[0], .6), mix(y, k[1], .6), .4], [k[0], k[1], .28], [mix(k[0], e[0], .5), mix(k[1], e[1], .5), .2], [e[0], e[1], .14], [e[0] - .7, e[1] - .15, .05]] : [[mix(z, k[0], .3), mix(y, k[1], .3), .12], [k[0], k[1], .26], [mix(k[0], e[0], .5), mix(k[1], e[1], .5), .18], [e[0], e[1], .13], [e[0] - .7, e[1] - .15, .05]], at); };
+        leg(-2.7, 5 + b, 2.3, 2.6, 0, -1, true); leg(-3.2, 4.8 + b, 2.3, 2.6, -.9, -1, false); leg(3, 5.2 + b, 2.4, 2.7, 2.6, 1, true); leg(2.5, 5 + b, 2.4, 2.7, 1.8, 1, false);
+        M.line(Array.from({ length: 7 }, (_, i) => at(7.6 + n + S(i / 7 * TAU) * .16, -6 + C(i / 7 * TAU) * .16)), 7, true); };
+    pose('chalkGallop', 16, (M, u) => chalk(M, u, Math.PI / 2, 1));
+    // Getting up off a hill that rises to its right; and lying down on another.
+    pose('chalkRise', 24, (M, u) => chalk(M, u, mix(.5, Math.PI / 2, ease(u)), 1), true); pose('chalkRest', 24, (M, u) => chalk(M, u, mix(Math.PI / 2, .5, ease(u)), 1), true);
 })();
