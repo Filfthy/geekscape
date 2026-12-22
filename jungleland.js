@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate canoes canoes bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda camp elephantBath monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate canoes canoes bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda camp elephantBath monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate canoes canoes bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda camp elephantBath rapids rapids monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate canoes canoes bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda camp elephantBath rapids rapids monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -240,6 +240,21 @@
             p.drops = p.drops.filter(d => !d.gone);
             for (const g of p.rings) { g[2] += dt; const r = .3 + g[2] * 2.2, f = k * (1 - g[2]) * .6; if (f <= 0) continue; let last = null; for (let j = 0; j <= 8; j++) { const a = j / 8 * TAU, P = [g[0] + Math.cos(a) * r, w + .05, g[1] + Math.sin(a) * r]; if (last) loose.line(last, P, wet, f, 1); last = P; } }
             p.rings = p.rings.filter(g => g[2] < 1); } };
+    // Rapids: a line of boulders across a river beside the way, the water piling white against each and spreading in V-waves behind it, foam streaming away downstream.
+    QUIET.rapids = { off: [14, 26], r: 10, tall: 3, sight: 380, wet: true, again: 160,
+        make(p) { const W = flight.world, w = W.water(p.x, p.z), wet = (x, z) => W.height(x, z) < w - .6; if (!wet(p.x, p.z)) return false;
+            let best = null, most = 9; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI, c = Math.cos(a), sn = Math.sin(a); let n = 0; for (let d = -30; d <= 30; d += 5) n += wet(p.x + c * d, p.z + sn * d) ? 1 : 0; if (n > most) { most = n; best = a; } }      // the way the river runs
+            if (best === null) return false; const sd = rand() < .5 ? -1 : 1, fx = Math.cos(best) * sd, fz = Math.sin(best) * sd, cx = -fz, cz = fx;      // downstream, and across
+            let lo = 0, hi = 0; while (lo > -14 && wet(p.x + cx * (lo - 1), p.z + cz * (lo - 1))) lo--; while (hi < 14 && wet(p.x + cx * (hi + 1), p.z + cz * (hi + 1))) hi++; if (hi - lo < 8) return false;
+            p.items = []; p.R = []; const n = Math.max(3, Math.floor((hi - lo) / 3));
+            for (let j = 0; j < n; j++) { const o = lo + 1 + (hi - lo - 2) * (j + .5) / n + (rand() - .5) * 1.2, along = (rand() - .5) * 5, x = p.x + cx * o + fx * along, z = p.z + cz * o + fz * along, s = .9 + rand() * .8; if (fromWay(x, z) < 6) continue;
+                p.items.push({ m: 'rock' + Math.floor(rand() * 8), x, z, y: w - .35 * s, s, yaw: rand() * TAU, ink: [.72, .66, .55], step: 0 }); p.R.push([x, z, s * 1.1]); }
+            if (p.R.length < 3) return false; Object.assign(p, { w, fx, fz, cx, cz, foam: [] }); },
+        tick(p, k, dt) { const T = flight.time, w = p.w + .06, white = [.85, .97, 1];
+            for (const [x, z, r] of p.R) { for (const q of [-1, 1]) { const A = [x + p.cx * q * r, w, z + p.cz * q * r], ph = Math.sin(T * 5 + x) * .3; loose.line([x - p.fx * r * .9, w, z - p.fz * r * .9], A, white, k * .8, 1.3); loose.line(A, [A[0] + p.fx * (2.4 + ph) + p.cx * q * (1.2 + ph * .5), w, A[2] + p.fz * (2.4 + ph) + p.cz * q * (1.2 + ph * .5)], white, k * .55, 1.2); }      // piling against it and the V behind
+                if (rand() < dt * 9) p.foam.push([x + p.cx * (rand() - .5) * r * 2 + p.fx * r, z + p.cz * (rand() - .5) * r * 2 + p.fz * r, 0, 3 + rand() * 2]); }
+            for (const f of p.foam) { f[2] += dt; f[0] += p.fx * f[3] * dt; f[1] += p.fz * f[3] * dt; const a = 1 - f[2] / 1.8; if (a > 0) loose.line([f[0], w, f[1]], [f[0] - p.fx * 1.1, w, f[1] - p.fz * 1.1], white, k * a * .8, 1.2); }      // foam streaming downstream
+            p.foam = p.foam.filter(f => f[2] < 1.8); } };
     // An anaconda swimming the river beside the way, S-curving through the water, steering round the bends, a ripple spreading from its head.
     QUIET.anaconda = { off: [12, 24], r: 9, tall: 2, sight: 300, wet: true, again: 220,
         make(p) { const W = flight.world, w = W.water(p.x, p.z), S = 1.3, wet = (x, z) => W.height(x, z) < w - .8 && fromWay(x, z) > 8;
