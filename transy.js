@@ -323,3 +323,19 @@
     pose('graveHand', 12, (M, u) => { const a = u * TAU, sw = .12 * Math.sin(a), curl = .5 + .4 * Math.sin(a * 2); for (const s of [-1, 1]) limb(M, [[s * .07, -.5, 0, .05], [s * .05 + sw * .5, .5, 0, .035], [s * .05 + sw, .95, 0, .05]], 0, { n: 5 }); M.loft([M.ring(sw, .95, 0, .1, 6), M.ring(sw * 1.2, 1.22, -.02, .17, 6)], 0);
         for (let i = 0; i < 5; i++) { const x = (i - 2) * .085, t = i === 0 ? .7 : 1, c = curl * (1 + .15 * Math.sin(a * 2 + i)), p0 = [sw * 1.2 + x, 1.2, -.02], p1 = [sw * 1.2 + x * 1.5, 1.2 + .2 * t, -.03 - .06 * c], p2 = [sw * 1.2 + x * 1.7, 1.2 + (.38 - .1 * c) * t, -.05 - .22 * c], p3 = [sw * 1.2 + x * 1.75, 1.2 + (.52 - .32 * c) * t, -.08 - .32 * c]; limb(M, [[...p0, .035], [...p1, .032], [...p2, .028], [...p3, .012]], 0, { n: 4 }); } });
 })();
+
+// The wicker man, for the Meadow lands: a giant woven out of withies, with a blank face, a little door in his middle and brushwood round his feet. See wicker.js.
+(() => {
+    const { make } = BUILD, { limb, section } = BUILD.kit, TAU = Math.PI * 2, mix = (a, b, k) => a + (b - a) * k;
+    make('wickerMan', M => {
+        const cross = (rings, ink = 0) => { for (let i = 0; i < rings.length - 1; i++) { const a = rings[i], b = rings[i + 1], n = a.length; for (let k = 0; k < n; k++) M.line([a[k], b[(k + 1) % n]], ink); } };      // the weave, running round on the slant
+        const woven = (pts, n, o = {}) => { const dense = []; for (let i = 0; i < pts.length - 1; i++) { const A = pts[i], B = pts[i + 1], q = Math.max(1, Math.round(Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) / (o.gap || 1.7))); for (let k = 0; k < q; k++) dense.push(A.map((v, j) => mix(v, B[j], k / q))); } dense.push(pts[pts.length - 1]); const rings = dense.map((p, i) => BUILD.kit.ringOf(dense[Math.max(0, i - 1)], dense[Math.min(dense.length - 1, i + 1)], p, p[3], n, p[4] || p[3])); M.loft(rings, 0, { hoops: true, posts: 1 }); return rings; };
+        for (const s of [-1, 1]) { woven([[s * 2.5, -1, 0, 1.55], [s * 2.4, 4.6, 0, 1.25], [s * 2, 9.6, 0, 1.75]], 9); woven([[s * 2.5, .2, 1, 1.2], [s * 2.7, .2, -2.6, .9]], 8, { gap: 1.4 });      // legs and great blunt feet
+            woven([[s * 3.2, 18, 0, 1.35], [s * 6, 16.4, -.3, 1.15], [s * 8.4, 12.4, -.9, .95], [s * 9, 10.6, -1.2, 1.25]], 8, { gap: 1.5 }); for (let i = 0; i < 4; i++) M.line([[s * 9 + (i - 1.5) * .5, 10.2, -1.2], [s * 9.2 + (i - 1.5) * .8, 8.4, -1.7]], 0); }      // arms held out stiff, straws for fingers
+        const sec = [[9, 3, 1.9], [10.6, 3.3, 2.1], [12.4, 3, 2], [14.2, 3.2, 2.1], [16, 3.8, 2.3], [17.8, 3.9, 2.2], [19.2, 2.2, 1.5]].map(([y, w, d]) => section(0, y, 0, w, d, 14, .8)); M.loft(sec, 0, { hoops: true, posts: 1 }); cross(sec);
+        const hd = [[19.4, 1.1], [20.2, 1.9], [21.8, 2.3], [23.4, 2.25], [24.8, 1.6], [25.4, .5]].map(([y, r]) => M.ring(0, y, -.1, r, 12)); M.loft(hd, 0, { hoops: true, posts: 1 }); cross(hd);
+        for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; M.line([[Math.cos(a) * 1.2, 25, Math.sin(a) * 1.2], [Math.cos(a) * 2.1, 26.4 + (i % 3) * .5, Math.sin(a) * 2.1]], 0); }      // a crown of loose ends
+        for (const s of [-1, 1]) M.line([[s * .5, 22.5, -2.42], [s * 1.35, 22.8, -2.1], [s * 1.25, 21.9, -2.12], [s * .55, 21.8, -2.45]], 2, true); M.line([[-.9, 20.7, -2.15], [-.45, 21, -2.3], [0, 20.75, -2.35], [.45, 21, -2.3], [.9, 20.7, -2.15]], 2);      // a face, of sorts
+        { const z = -2.2; M.line([[-1, 11, z - .05], [-1, 14.4, z], [1, 14.4, z], [1, 11, z - .05]], 10, true); for (const x of [-.5, 0, .5]) M.line([[x, 11, z - .05], [x, 14.4, z]], 10); }      // the little door in his middle
+        for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = 5.4 + (i % 3) * .5; limb(M, [[Math.cos(a) * r, -.6, Math.sin(a) * r * .8, .2], [Math.cos(a + .25) * 2.2, 3 + (i % 4) * .4, Math.sin(a + .25) * 1.6, .12]], 10, { n: 4 }); } });      // brushwood stacked round his feet
+})();
