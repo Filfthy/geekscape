@@ -173,6 +173,22 @@
     }
 
     // ---------- Creatures ----------
+    // A scarlet ibis in flight: neck stretched out, the long bill curving down, legs trailing behind, broad wings beating; all its own red.
+    pose('ibisFly', 8, (M, u) => {
+        const f = Math.sin(u * TAU), up = f * .8, fold = (1 - f) * .1;
+        tube(M, [[0, 0, -.45, .17], [0, .02, -.05, .25], [0, 0, .4, .17], [0, -.02, .7, .05]], 0, 6, { hoops: [1] });      // the body
+        tube(M, [[0, .02, -.45, .08], [0, .05, -.85, .055], [0, .06, -1.05, .07]], 0, 5, { hoops: false });      // the neck and head
+        M.line([[0, .06, -1.12], [0, .03, -1.4], [0, -.06, -1.62], [0, -.2, -1.78]], 0);      // the down-curved bill
+        for (const s of [-1, 1]) { M.line([[s * .05, -.08, .45], [s * .06, -.1, .95], [s * .06, -.06, 1.2]], 0);      // legs trailing
+            const root0 = [s * .14, .06, -.3], root1 = [s * .12, .04, .3], wrist = [s * (.8 - fold), up * .55 + .1, -.25], tip = [s * (1.55 - fold * 3), up + .08, .2], trail = [s * (.95 - fold * 2), up * .6 - .02, .5];
+            M.faces([root0, wrist, tip, trail, root1], [0, 1, 4, 1, 3, 4, 1, 2, 3]); M.line([root0, wrist, tip, trail, root1], 0); } });
+    // A scarlet ibis perched: body tipped forward, neck in an S, the curved bill, standing on its long legs.
+    make('ibisPerch', M => {
+        tube(M, [[0, .95, .45, .07], [0, 1.05, .15, .22], [0, 1.15, -.25, .19], [0, 1.25, -.4, .09]], 0, 6, { hoops: [1] });
+        tube(M, [[0, 1.25, -.4, .07], [0, 1.55, -.42, .055], [0, 1.75, -.55, .06]], 0, 5, { hoops: false });
+        M.line([[0, 1.75, -.62], [0, 1.68, -.85], [0, 1.52, -1.02], [0, 1.32, -1.1]], 0);
+        for (const s of [-1, 1]) M.line([[s * .07, 1, .05], [s * .08, .5, .1], [s * .08, 0, .05], [s * .08, 0, -.2]], 0); });
+
     // A macaw in flight: long pointed tail, wings beating; the body the bird's own colour, yellow coverts and blue flight feathers.
     pose('macaw', 8, (M, u) => {
         const f = Math.sin(u * TAU), up = f * .95, fold = (1 - f) * .12;
