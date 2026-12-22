@@ -10,7 +10,7 @@ const BUILD = {};
             p, e, t,
             loft(rings, ink = 0, { caps = [true, true], hoops = true, posts = true } = {}) { // rings of points, joined one to the next
                 const at = p.length / 3, n = rings[0].length; for (const r of rings) for (const q of r) p.push(...q);
-                rings.forEach((r, k) => { for (let i = 0; i < n; i++) { const A = at + k * n + i, B = at + k * n + (i + 1) % n; if (hoops === true || hoops.includes?.(k)) e.push(A, B, ink); if (k < rings.length - 1) { if (posts === true || i % posts === 0) e.push(A, A + n, ink); t.push(A, B, B + n, A, B + n, A + n); } } });
+                rings.forEach((r, k) => { for (let i = 0; i < n; i++) { const A = at + k * n + i, B = at + k * n + (i + 1) % n; if (hoops === true || hoops.includes?.(k)) e.push(A, B, ink); if (k < rings.length - 1) { if (posts === true || (posts.includes ? posts.includes(i) : i % posts === 0)) e.push(A, A + n, ink); t.push(A, B, B + n, A, B + n, A + n); } } });
                 const cap = k => { for (let i = 1; i < n - 1; i++) t.push(at + k * n, at + k * n + i, at + k * n + i + 1); }; if (caps[0]) cap(0); if (caps[1]) cap(rings.length - 1);
             },
             box(x, y, z, w, h, d, ink = 0) { const r = v => [[x - w / 2, v, z - d / 2], [x + w / 2, v, z - d / 2], [x + w / 2, v, z + d / 2], [x - w / 2, v, z + d / 2]]; M.loft([r(y), r(y + h)], ink); },

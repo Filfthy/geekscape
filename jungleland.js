@@ -241,7 +241,7 @@
     QUIET.elephantBath = { off: [16, 28], r: 12, tall: 5, sight: 420, wet: true, again: 300,
         make(p) { const W = flight.world, w = W.water(p.x, p.z), deep = (x, z) => W.height(x, z) < w - 1.2 && fromWay(x, z) > 11, n = 3 + Math.floor(rand() * 3); p.items = []; p.E = []; p.w = w; p.drops = []; p.rings = [];
             for (let i = 0; i < n * 8 && p.items.length < n; i++) { const a = rand() * TAU, d = 2 + rand() * 12, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, s = p.items.length === 1 ? 1.15 : 1.7 + rand() * .3; if (!deep(x, z) || p.items.some(q => Math.hypot(q.x - x, q.z - z) < 8 * Math.max(s, q.s) / 1.5)) continue;
-                const q = { m: 'jungleElephantStand', x, z, y: w - 1.3 * s, s, yaw: p.h + Math.PI / 2 + (rand() - .5) * 1.6 + (rand() < .5 ? Math.PI : 0), ink: [.58, .6, .68], step: 0 }; p.items.push(q); p.E.push({ q, next: 1 + rand() * 6, on: 0 }); }
+                const q = { m: 'jungleElephantStand', x, z, y: w - 1.3 * s, s, yaw: p.h + Math.PI / 2 + (rand() - .5) * 1.6 + (rand() < .5 ? Math.PI : 0), ink: COAT.jungleElephant, step: 0 }; p.items.push(q); p.E.push({ q, next: 1 + rand() * 6, on: 0 }); }
             if (p.items.length < 3) return false; },
         tick(p, k, dt) { const T = flight.time, w = p.w, wet = [.75, .95, 1];
             for (const E of p.E) { const q = E.q; q.y = w - 1.3 * q.s + Math.sin(T * .8 + q.x) * .04; E.next -= dt; if (E.next < 0 && E.on <= 0) { E.on = 2.4; E.next = 5 + rand() * 7; }
@@ -496,7 +496,7 @@
             if (least > 60 || least < 14) return false;
             const A = [p.x + cx * (lo - 5), p.z + cz * (lo - 5)], B = [p.x + cx * (hi + 5), p.z + cz * (hi + 5)], hA = W.height(...A), hB = W.height(...B); if (hA < w - .2 || hB < w - .2 || hA > w + 4 || hB > w + 4) return false;
             for (let u = 0; u <= 1; u += .1) if (fromWay(mix(A[0], B[0], u), mix(A[1], B[1], u)) < 10) return false;      // across a reach beside the way, not under us
-            const [a, b, ha, hb] = rand() < .5 ? [A, B, hA, hB] : [B, A, hB, hA], cat = { m: 'tiger', x: a[0], z: a[1], y: ha, s: 2.4, yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])), ink: [1, .55, .1], step: 0, fade: 0 };
+            const [a, b, ha, hb] = rand() < .5 ? [A, B, hA, hB] : [B, A, hB, hA], cat = { m: 'tiger', x: a[0], z: a[1], y: ha, s: 2.4, yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])), ink: COAT.tiger, step: 0, fade: 0 };
             p.items = [cat]; Object.assign(p, { cat, a, b, ha, hb, w, span: Math.hypot(b[0] - a[0], b[1] - a[1]), u: 0, now: 'wait', wake: [], drops: [], to: p.s + 110 }); },
         tick(p, k, dt) { const f = flight, q = p.cat, w = p.w, [fx, fz] = [(p.b[0] - p.a[0]) / p.span, (p.b[1] - p.a[1]) / p.span];
             if (p.now === 'wait') { q.fade = smooth(0, 1, (q.fade || 0) + dt); if (Math.hypot(p.x - f.x, p.z - f.z) < 500) p.now = 'swim'; return; }
@@ -610,7 +610,7 @@
                 if (ok) { line = [ox, oz]; break; } }
             if (!line) return false; const dir = rand() < .5 ? 1 : -1, dx = ax * dir, dz = az * dir, n = 4 + Math.floor(rand() * 3), herd = [];
             let back = 0; for (let i = 0; i < n; i++) { const calf = i === n - 1, s = calf ? 1.25 : 2 + rand() * .3, prev = herd[i - 1]; if (prev) back += 1.9 * prev.s + 3.4 * s - .15;
-                herd.push({ m: i ? 'jungleElephantLink' : 'jungleElephant', x: line[0], z: line[1], y: SEA, s, yaw: Math.atan2(dx, -dz), ink: [.58, .6, .68], step: rand(), back, last: 0 }); }
+                herd.push({ m: i ? 'jungleElephantLink' : 'jungleElephant', x: line[0], z: line[1], y: SEA, s, yaw: Math.atan2(dx, -dz), ink: COAT.jungleElephant, step: rand(), back, last: 0 }); }
             const len = back, eta = Math.max(1, (C[2] - way.at) / 50);
             p.trail = []; for (let t = -66; t <= 66; t += 8) p.trail.push([line[0] + ax * t, line[1] + az * t]);
             Object.assign(p, { items: herd, herd, line, dx, dz, C, len, lead: len / 2 - 2.8 * eta, rings: [], to: C[2] + 40 }); },
@@ -716,12 +716,12 @@
         make(p) { const W = flight.world, side = (rand() < .5 ? -1 : 1) * (19 + rand() * 6), n = 4 + Math.floor(rand() * 2), dry = (x, z) => W.water(x, z) < W.height(x, z) - .3;
             for (let a = p.s - 40; a <= p.s + 150; a += 10) { const [x, z, h] = onWay(a), [ax, az] = ahead(h); for (const d of [-4, 0, 4]) { const px = x - az * (side + d), pz = z + ax * (side + d); if (!dry(px, pz) || fromWay(px, pz) < 13) return false; } }      // dry bank all along their walk
             const cloths = [[1, .15, .15], [.75, .2, 1], [1, .5, .1], [.15, .45, 1], [1, .2, .6]], k0 = Math.floor(rand() * 5); p.side = side; p.E = [];
-            for (let i = 0; i < n; i++) { const s = 1.55 + rand() * .2, el = { m: 'jungleElephant', x: p.x, y: 0, z: p.z, s, yaw: 0, ink: [.58, .6, .68], step: (i * .27) % 1 }, hw = { m: 'howdah', x: p.x, y: 0, z: p.z, s, yaw: 0, ink: cloths[(k0 + i) % 5], step: 0 }; p.E.push({ el, hw, at: p.s + 110 + i * 9.5 }); }
+            for (let i = 0; i < n; i++) { const s = 1.55 + rand() * .2, el = { m: 'jungleElephant', x: p.x, y: 0, z: p.z, s, yaw: 0, ink: COAT.jungleElephant, step: (i * .27) % 1 }, hw = { m: 'howdah', x: p.x, y: 0, z: p.z, s, yaw: 0, ink: cloths[(k0 + i) % 5], step: 0 }; p.E.push({ el, hw, at: p.s + 110 + i * 9.5 }); }
             p.items = p.E.flatMap(E => [E.el, E.hw]); p.trail = []; for (let a = p.s - 40; a <= p.s + 160; a += 8) { const [x, z, h] = onWay(a), [ax, az] = ahead(h); for (const f of [1, .45]) p.trail.push([x - az * side * f, z + ax * side * f]); } },      // an open meadow cleared along the bank for them, so they can be seen from the way
         tick(p, k, dt) { const W = flight.world, v = 1.9; p.to = Math.max(...p.E.map(E => E.at)) + 30;
             for (const E of p.E) { E.at -= v * dt; const [x, z, h] = onWay(E.at), [ax, az] = ahead(h), X = x - az * p.side, Z = z + ax * p.side, yaw = h + Math.PI, g = W.height(X, Z) - .1, el = E.el, hw = E.hw;
                 el.step = (el.step + dt * v / ((MODELS.jungleElephant.stride || 1.2) * el.s)) % 1; Object.assign(el, { x: X, z: Z, y: g, yaw });
-                const back = 3.03 + .05 * Math.cos(el.step * 2 * TAU), [fx, fz] = ahead(yaw); Object.assign(hw, { x: X + fx * .1 * el.s, z: Z + fz * .1 * el.s, y: g + back * el.s - .03 * el.s, yaw }); } } };      // walking, the howdah riding the back's rise and fall
+                const back = 3.03 + BUILD.beast.jumboBob(el.step), [fx, fz] = ahead(yaw); Object.assign(hw, { x: X + fx * .1 * el.s, z: Z + fz * .1 * el.s, y: g + back * el.s - .03 * el.s, yaw }); } } };      // walking, the howdah riding the back's rise and fall
     // A piranha frenzy: a patch of river churning white, red-bellied piranhas leaping and snapping out of it, splashes ringing out.
     QUIET.piranhas = { off: [11, 18], r: 3, tall: 2, sight: 450, wet: true, blind: true, again: 450,
         make(p) { const W = flight.world, w = W.water(p.x, p.z), deep = (x, z) => W.height(x, z) < w - 1; if (!deep(p.x, p.z) || fromWay(p.x, p.z) < 9) return false; for (let a = 0; a < 6; a++) if (!deep(p.x + Math.cos(a) * 4, p.z + Math.sin(a) * 4)) return false;

@@ -16,6 +16,7 @@
     const lookUp = (gap, k) => { flight.gaze = Math.max(flight.gaze || 0, k * smooth(430, 250, gap) * smooth(20, 110, gap)); };
     const passed = (g, u, t) => { const was = g.wasStep ?? u; return u >= was ? was < t && u >= t : was < t || u >= t; };
 
+    Object.assign(COAT, BUILD.coats);
     // ---------- The great lizard ----------
     Object.assign(GIANTS.megaLizard, { size: 9.8, slant: .5, off: [126, 160], ink: [.12, 1, .28], deed: { m: 'megaLizardDeed', lasts: 7.4, at: () => 265 + flight.speed * 5.4 } });
     const LZ = BUILD.lizard;

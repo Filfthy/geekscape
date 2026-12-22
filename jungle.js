@@ -682,23 +682,8 @@
             const H = [sd * .32, 1.55 + bob, .3], F = [sd * .3, fy, fz], A = [sd * .3, fy + .45, fz + .32], K = [sd * .36, (H[1] + A[1]) / 2 + .05, Math.min(H[2], A[2]) - .55];
             M.loft([ring(H[2] - .05, .3, .32, H[1], H[0]), ring(K[2], .17, .18, K[1], K[0])], 0, { caps: [false, true], hoops: [0] }); M.line([K, A, F], 0); M.line([F, [F[0], F[1], F[2] - .42]], 0); } });      // the legs
 
-    // A jungle elephant walking: a round body and domed head, big ears swaying, short ivory tusks, legs like pillars stepping one after another, the tail swinging. 'Link' holds its trunk out level to take the tail of the one in front.
-    for (const mode of ['walk', 'link', 'stand']) { const link = mode === 'link', stand = mode === 'stand', name = { walk: 'jungleElephant', link: 'jungleElephantLink', stand: 'jungleElephantStand' }[mode];      // stand: legs planted, the trunk lifting up over the head and down again as u goes 0 to 1
-        pose(name, 16, (M, u) => { const bob = .05 * Math.cos(u * TAU * 2), ring = (z, rx, ry, y, x = 0) => Array.from({ length: 8 }, (_, i) => [x + Math.cos(i / 8 * TAU) * rx, y + Math.sin(i / 8 * TAU) * ry, z]);
-            M.loft([ring(-1.35, .7, .8, 2 + bob), ring(-.9, .95, 1.05, 2.02 + bob), ring(0, 1, 1.05, 1.98 + bob), ring(.9, .98, 1, 1.98 + bob), ring(1.45, .8, .85, 1.98 + bob), ring(1.75, .42, .48, 2.04 + bob)], 0, { caps: true, hoops: [1, 3] });      // the body
-            M.loft([ring(-1.2, .55, .62, 2.3 + bob), ring(-1.65, .62, .72, 2.36 + bob), ring(-2.02, .46, .56, 2.2 + bob), ring(-2.2, .3, .34, 2.02 + bob)], 0, { caps: true, hoops: [1] });      // the head
-            const sw = .12 * Math.sin(u * TAU), L = Math.sin(u * Math.PI), T = stand ? [[0, 1.98, -2.2, .27], [0, mix(1.45, 2.65, L), mix(-2.42, -2.6, L), .22], [0, mix(.9, 3.3, L), mix(-2.5, -2.45, L), .16], [0, mix(.45, 3.8, L), mix(-2.42, -2.12, L), .11], [0, mix(.3, 4.02, L), mix(-2.28, -1.85, L), .08]] : link ? [[0, 1.98 + bob, -2.2, .27], [0, 1.85 + bob, -2.55, .22], [0, 1.85 + bob, -2.95, .16], [0, 1.95 + bob, -3.3, .11], [0, 1.82 + bob, -3.42, .08]]
-                : [[0, 1.98 + bob, -2.2, .27], [sw * .3, 1.45 + bob, -2.42, .22], [sw * .7, .9, -2.5, .16], [sw, .45, -2.42, .11], [sw * 1.1, .3, -2.28, .08]];
-            tube(M, T, 0, 6, { hoops: false });      // the trunk
-            for (const sd of [-1, 1]) { const f = .06 * Math.sin(u * TAU + (sd > 0 ? 1 : 0)), E = [[sd * .55, 2.8 + bob, -1.62], [sd * (1.25 + f), 2.75 + bob, -1.3 + f], [sd * (1.42 + f), 2.05 + bob, -1.18 + f * 2], [sd * (1.05 + f), 1.42 + bob, -1.3 + f * 2], [sd * .6, 1.65 + bob, -1.62]];
-                M.faces(E, [0, 1, 2, 0, 2, 3, 0, 3, 4]); M.line(E, 0, true); M.line([[sd * .62, 2.6 + bob, -1.6], [sd * 1.15, 2.4 + bob, -1.36 + f], [sd * 1.08, 1.75 + bob, -1.38 + f * 2]], 0);      // the ears
-                M.line([[sd * .26, 1.78 + bob, -2.05], [sd * .32, 1.42 + bob, -2.42], [sd * .22, 1.36 + bob, -2.72]], 1);      // a tusk
-                M.line([[sd * .44, 2.48 + bob, -1.98], [sd * .46, 2.42 + bob, -2.08]], 1); }      // an eye
-            const ts = .18 * Math.sin(u * TAU * 2 + .5); M.line([[0, 2.32 + bob, 1.72], [ts * .5, 1.85 + bob, 1.86], [ts, 1.38 + bob, 1.92]], 0); M.line([[ts - .08, 1.3 + bob, 1.92], [ts, 1.22 + bob, 1.94], [ts + .08, 1.3 + bob, 1.92]], 0);      // the tail and its tuft
-            for (const [x, z, off, front] of [[-.55, 1.05, 0, false], [-.55, -.85, .25, true], [.55, 1.05, .5, false], [.55, -.85, .75, true]]) { const ph = stand ? .375 : (u + off) % 1, st = ph < .75, q = st ? ph / .75 : (ph - .75) / .25,
-                    fz = z + (st ? mix(-.45, .45, q) : mix(.45, -.45, q * q * (3 - 2 * q))), fy = st ? 0 : Math.sin(q * Math.PI) * .32, kn = st ? 0 : Math.sin(q * Math.PI) * (front ? -.22 : .22);
-                tube(M, [[x, 1.55 + bob, z, .44], [x, (1.55 + fy) / 2 + .1, (z + fz) / 2 + kn, .38], [x, fy + .14, fz, .4], [x, fy, fz, .46]], 0, 5, { hoops: [2] }); } });      // the legs, one after another
-        MODELS[name].stride = 1.2; }
+    // A jungle elephant walking; with its trunk held out to take the tail of the one in front; and standing, lifting its trunk up over its head and down again as u goes 0 to 1.
+    for (const [mode, name] of [['walk', 'jungleElephant'], ['link', 'jungleElephantLink'], ['stand', 'jungleElephantStand']]) { pose(name, 16, (M, u) => BUILD.beast.jumbo(M, u, mode)); MODELS[name].stride = BUILD.beast.jumboStride; }
 
     // A free-standing natural arch of mossy rock, its legs going down into the ground at either side, vines hanging from its underside. One for each span.
     for (const S of [40, 50, 60, 70, 80]) make('jungleArch' + S, M => { let seed = S * 4271; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - .5, U = S * .55, D = 12, n = 20, rings = [];

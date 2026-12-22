@@ -44,11 +44,6 @@
     // Rings down the body: how far along, half width, bottom and top.
     const trunk = (M, rows, n = 9, ink = 0, o) => M.loft(rows.map(([z, w, lo, hi, x = 0]) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU + .2; return [x + Math.cos(a) * w, (lo + hi) / 2 + Math.sin(a) * (hi - lo) / 2, z]; })), ink, o);
     const eye = (M, x, y, z, r = .07, ink = 4) => { for (const s of [-1, 1]) M.line(Array.from({ length: 5 }, (_, i) => [s * x, y + Math.sin(i / 5 * TAU) * r, z + Math.cos(i / 5 * TAU) * r]), ink, true); };
-    walks('moose', 16, .95, (M, u) => { const b = .05 * wave(u, 2), nod = .08 * wave(u, 2, .2); legs(M, u, { wide: .42, H: 2.35, front: -1.15, back: 1.25, R: .95, lift: .5, foot: .22, r: .15 }); trunk(M, [[1.9, .2, 2.5 + b, 2.9 + b], [1.6, .6, 2 + b, 3.3 + b], [.5, .72, 1.75 + b, 3.4 + b], [-.7, .75, 1.6 + b, 3.95 + b], [-1.5, .55, 1.9 + b, 3.9 + b]]);
-        placed(M, { y: 3.4 + b, z: -1.5, tip: nod }, () => { trunk(M, [[.2, .5, -1.2, .4], [-.7, .36, -.5, .6], [-1.2, .34, -.1, .75], [-1.7, .3, -.15, .62], [-2.5, .3, -.5, .22], [-2.75, .22, -.5, 0]], 8); M.line([[0, -.45, -.95], [0, -1.25, -1], [0, -.35, -1.35]], 0); eye(M, .35, .42, -1.4, .07);
-            for (const s of [-1, 1]) { M.line([[s * .3, .7, -1.05], [s * .75, .85, -.8], [s * .35, .5, -.95]], 0); const f = [[.3, .7, -1.2], [.9, .85, -1.2], [1.3, .75, -1.5], [1.6, 1.15, -1.55], [1.9, 1.05, -1.3], [2.1, 1.65, -1.2], [2.25, 1.45, -.8], [2.2, 2.1, -.7], [1.95, 1.75, -.35], [1.55, 1.7, -.5], [1, 1.2, -.95]].map(([x, y, z]) => [s * x, y, z]); M.faces(f, [1, 2, 3, 1, 3, 4, 1, 4, 5, 1, 5, 6, 1, 6, 7, 1, 7, 8, 1, 8, 9, 1, 9, 10, 0, 1, 10]); M.line(f, 4, true); } }); });
-    walks('bear', 16, .62, (M, u) => { const b = .05 * wave(u, 2), sway = .06 * wave(u); legs(M, u, { wide: .46, H: 1.15, front: -.95, back: .95, R: .62, lift: .28, foot: .18, r: .2 }); trunk(M, [[1.6, .2, 1.3 + b, 1.7 + b], [1.25, .66, .85 + b, 2 + b], [.4, .78, .7 + b, 2.1 + b], [-.5, .72, .75 + b, 2.3 + b], [-1.15, .58, .85 + b, 2.2 + b], [-1.5, .44, 1.1 + b, 2.05 + b]]);
-        placed(M, { y: 1.6 + b, z: -1.4, yaw: sway, tip: .06 * wave(u, 2) }, () => { trunk(M, [[.1, .42, -.4, .42], [-.4, .42, -.36, .46], [-.75, .3, -.3, .26], [-1.15, .19, -.28, .06], [-1.25, .1, -.2, 0]], 8); eye(M, .33, .16, -.62, .05); for (const s of [-1, 1]) M.line([[s * .2, .4, -.25], [s * .28, .68, -.2], [s * .44, .62, -.2], [s * .42, .3, -.25]], 0); M.line([[-.08, -.05, -1.27], [.08, -.05, -1.27], [0, -.14, -1.28]], 1, true); }); });
     // Small ones.
     pose('squirrel', 8, (M, u) => { const s = Math.sin(u * TAU), st = .5 + .25 * s; trunk(M, [[.5 * st * 1.6, .14, .12, .4], [0, .24, .06, .62 + .1 * s], [-.4 * st * 2, .17, .16, .56], [-.5 * st * 2 - .22, .16, .3, .66], [-.5 * st * 2 - .48, .05, .36, .5]], 6); for (const e of [-1, 1]) { M.line([[e * .08, .62, -st - .2], [e * .12, .86, -st - .16], [e * .15, .58, -st - .12]], 0); M.line([[e * .14, .2, -.35], [e * .16, -.04, -.45 - .25 * s]], 0); M.line([[e * .16, .2, .3], [e * .18, -.04, .42 + .3 * s]], 0); } eye(M, .15, .53, -st - .3, .03);
         tube(M, [[0, .3, .6 * st * 1.5, .08], [0, .55, 1.1, .22], [0, 1, 1.25 + .1 * s, .3], [0, 1.4, 1 + .12 * s, .26], [0, 1.5, .7, .06]], 8, 6); });
@@ -107,48 +102,4 @@
         placed(M, { y: 1.18, z: -.62, tip: -nod }, () => { trunk(M, [[.1, .17, -.2, .2], [-.18, .15, -.1, .27], [-.36, .14, -.04, .32]], 7);
             placed(M, { y: .16, z: -.4, tip: -.55 }, () => { trunk(M, [[.1, .14, -.15, .15], [-.15, .12, -.12, .14], [-.38, .085, -.12 - chew, .06], [-.48, .05, -.1 - chew, .02]], 7); M.line([[0, -.1, -.2], [0, -.34, -.24], [0, -.12, -.3]], 0); eye(M, .11, .06, -.12, .035, 0);      // muzzle and beard
                 for (const s of [-1, 1]) { M.line([[s * .07, .14, -.02], [s * .13, .32, .06], [s * .15, .42, .22], [s * .13, .38, .36], [s * .1, .3, .38]], 10); M.line([[s * .12, .08, .02], [s * .3, .1, .1], [s * .14, .02, .06]], 0); } }); }); });
-
-    // A jaguar, low and heavy, padding along: thick legs, a broad head with round ears, a long tail with its tip curled up, dark rosettes all over its golden coat.
-    walks('jaguar', 16, .5, (M, u) => { const b = .03 * wave(u, 2), sw = .18 * wave(u), r = stream(6100);
-        legs(M, u, { wide: .25, H: .72, front: -.72, back: .7, R: .5, lift: .22, foot: .1, r: .1 });
-        const rows = [[1.02, .14, .62 + b, .78 + b], [.86, .28, .5 + b, .9 + b], [.3, .3, .44 + b, .88 + b], [-.3, .3, .42 + b, .9 + b], [-.8, .27, .46 + b, .96 + b], [-1.02, .15, .62 + b, .9 + b]]; trunk(M, rows, 9);
-        tube(M, [[0, .78 + b, 1.02, .07], [sw * .4, .5, 1.6, .06], [sw, .36, 2.15, .05], [sw * 1.3, .5, 2.55, .04], [sw * 1.1, .7, 2.65, .035]], 0, 4, { hoops: false });      // the tail, low, the tip curled up
-        for (let n = 0; n < 26; n++) { const z = -.8 + r() * 1.6, th = .7 + r() * 1.3, side = r() < .5 ? -1 : 1, row = rows.reduce((p, q) => Math.abs(q[0] - z) < Math.abs(p[0] - z) ? q : p), cy = (row[2] + row[3]) / 2, ry = (row[3] - row[2]) / 2, x = side * Math.sin(th) * row[1] * 1.06, y = cy + Math.cos(th) * ry * 1.02;
-            M.line(Array.from({ length: 5 }, (_, i) => { const t = i / 5 * TAU; return [x, y + Math.sin(t) * .055, z + Math.cos(t) * .07]; }), 10, true); }      // rosettes
-        placed(M, { y: .86 + b, z: -1.02, tip: .05 * wave(u, 2, .3) }, () => { trunk(M, [[.12, .18, -.16, .14], [-.08, .26, -.2, .22], [-.3, .23, -.2, .2], [-.44, .15, -.2, .04], [-.5, .09, -.16, -.02]], 9);
-            for (const q of [-1, 1]) { M.line([[q * .12, .2, -.02], [q * .2, .34, .02], [q * .25, .2, .06]], 0); M.line(Array.from({ length: 5 }, (_, i) => [q * .13 + Math.sin(i / 5 * TAU) * .04, .07 + Math.cos(i / 5 * TAU) * .03, -.3]), 3, true); }      // round ears; green eyes
-            M.line([[-.06, -.08, -.49], [0, -.12, -.5], [.06, -.08, -.49]], 10); M.line([[0, -.12, -.5], [0, -.18, -.48]], 10); for (let n = 0; n < 6; n++) { const q = n % 2 ? 1 : -1; M.line(Array.from({ length: 4 }, (_, i) => [q * (.1 + (n >> 1) * .04) + Math.sin(i / 4 * TAU) * .03, .1 + Math.cos(i / 4 * TAU) * .03, -.12 - (n >> 1) * .08]), 10, true); } }); });
-
-    // A tiger, big and long, padding along: thick legs, a broad head with a white ruff and round ears, dark stripes wrapping its sides, a long ringed tail.
-    walks('tiger', 16, .6, (M, u) => { const b = .03 * wave(u, 2), sw = .16 * wave(u), r = stream(6200);
-        legs(M, u, { wide: .29, H: .84, front: -.86, back: .84, R: .6, lift: .24, foot: .12, r: .12 });
-        const rows = [[1.2, .16, .72 + b, .9 + b], [1.02, .32, .58 + b, 1.04 + b], [.36, .35, .52 + b, 1.02 + b], [-.36, .35, .5 + b, 1.04 + b], [-.95, .31, .54 + b, 1.1 + b], [-1.2, .17, .72 + b, 1.04 + b]]; trunk(M, rows, 9);
-        tube(M, [[0, .9 + b, 1.2, .08], [sw * .4, .62, 1.85, .07], [sw, .45, 2.45, .06], [sw * 1.3, .5, 2.95, .05], [sw * 1.2, .62, 3.2, .045]], 0, 4, { hoops: [1, 2, 3] });      // the tail, ringed
-        for (let n = 0; n < 15; n++) { const z = -.95 + n * .14 + (r() - .5) * .04, row = rows.reduce((p, q) => Math.abs(q[0] - z) < Math.abs(p[0] - z) ? q : p), cy = (row[2] + row[3]) / 2, ry = (row[3] - row[2]) / 2;      // stripes from the spine down each side
-            for (const side of [-1, 1]) M.line(Array.from({ length: 6 }, (_, i) => { const th = .15 + i * .36, k = i % 2 ? .05 : -.05; return [side * Math.sin(th) * row[1] * 1.13, cy + Math.cos(th) * ry * 1.1, z + k]; }), 2); }
-        placed(M, { y: 1 + b, z: -1.2, tip: .05 * wave(u, 2, .3) }, () => { trunk(M, [[.14, .21, -.19, .16], [-.1, .3, -.23, .25], [-.34, .26, -.23, .23], [-.5, .17, -.22, .05], [-.57, .1, -.18, -.02]], 9);
-            for (const q of [-1, 1]) { M.line([[q * .14, .23, -.02], [q * .23, .38, .02], [q * .29, .23, .06]], 0); M.line(Array.from({ length: 5 }, (_, i) => [q * .15 + Math.sin(i / 5 * TAU) * .045, .08 + Math.cos(i / 5 * TAU) * .035, -.34]), 4, true);      // round ears; amber eyes
-                M.line([[q * .2, -.05, -.32], [q * .33, -.14, -.18], [q * .3, -.22, -.05]], 1); for (const y of [.12, .2]) M.line([[q * .12, y + .06, -.37], [q * .26, y, -.28]], 2); }      // white ruff; face stripes
-            M.line([[-.07, -.09, -.56], [0, -.14, -.57], [.07, -.09, -.56]], 10); M.line([[0, -.14, -.57], [0, -.21, -.55]], 10); M.line([[-.05, .26, -.4], [0, .3, -.33], [.05, .26, -.4]], 10); }); });
-    // A long-necked dinosaur, a sauropod, wading slow: four pillar legs, a deep barrel of a body, the neck rising high and swaying as it walks, a little head, and a long tail held out behind.
-    walks('longNeck', 16, .6, (M, u) => { const b = .05 * wave(u, 2), sw = .22 * wave(u), r = stream(6300);
-        legs(M, u, { wide: .66, H: 2.3, front: -1.55, back: 1.45, R: .6, lift: .32, foot: .18, r: .46 });
-        const rows = [[-2.4, .45, 2.3 + b, 3 + b], [-1.8, .85, 1.75 + b, 3.4 + b], [-.4, 1.1, 1.55 + b, 3.75 + b], [1, 1.05, 1.6 + b, 3.65 + b], [2.2, .75, 1.85 + b, 3.2 + b], [2.9, .4, 2.25 + b, 2.85 + b]]; trunk(M, rows, 10, 0, { hoops: [1, 2, 3, 4] });
-        const N = [[0, 3 + b, -2.2, .55], [sw * .2, 4.7 + b, -3.3, .44], [sw * .5, 6.7 + b, -4.1, .35], [sw, 8.5 + b, -4.55, .28], [sw * 1.2, 9.6 + b, -4.75, .25]]; tube(M, N, 0, 6, { hoops: [1, 2, 3] });      // the neck
-        const h = N[4]; trunk(M, [[h[2] + .2, .16, h[1] - .28, h[1] + .18, h[0]], [h[2] - .25, .22, h[1] - .25, h[1] + .25, h[0]], [h[2] - .75, .16, h[1] - .3, h[1] + .02, h[0]], [h[2] - 1.05, .1, h[1] - .26, h[1] - .08, h[0]]], 7);      // the little head
-        for (const q of [-1, 1]) M.line(Array.from({ length: 5 }, (_, i) => [h[0] + q * .21, h[1] + .08 + Math.sin(i / 5 * TAU) * .06, h[2] - .35 + Math.cos(i / 5 * TAU) * .07]), 4, true);      // yellow eyes
-        M.line([[h[0] - .1, h[1] - .2, h[2] - 1.05], [h[0], h[1] - .22, h[2] - .6], [h[0] + .1, h[1] - .2, h[2] - 1.05]], 0);      // mouth
-        tube(M, [[0, 2.75 + b, 2.8, .45], [-sw * .5, 2.4, 4.6, .34], [-sw * 1.2, 1.8, 6.6, .22], [-sw * 2, 1.3, 8.6, .12], [-sw * 2.6, 1.1, 10, .05]], 0, 5, { hoops: [1, 2] });      // the tail, held out
-        for (let n = 0; n < 7; n++) { const z = -1.7 + n * .62; M.line([[-.5, 3.3 + b - Math.abs(z) * .05, z], [0, 3.55 + b - Math.abs(z) * .07, z + .2], [.5, 3.3 + b - Math.abs(z) * .05, z]], 4); } });      // a row of yellow markings down the back
-    // A tapir: a heavy rounded body on short legs, a white saddle round its middle, a short trunk drooping from its snout, white-rimmed round ears.
-    walks('tapir', 16, .45, (M, u) => { const b = .025 * wave(u, 2);
-        legs(M, u, { wide: .26, H: .58, front: -.72, back: .72, R: .45, lift: .18, foot: .1, r: .11 });
-        const rows = [[1.12, .2, .62 + b, .86 + b], [.92, .38, .46 + b, 1.04 + b], [.35, .44, .4 + b, 1.12 + b], [-.3, .43, .42 + b, 1.08 + b], [-.82, .35, .5 + b, 1 + b], [-1.04, .2, .62 + b, .9 + b]]; trunk(M, rows, 10, 0, { hoops: [0, 1, 4, 5] });
-        for (const [z, w, lo, hi] of [[.62, .45, .41, 1.12], [-.08, .45, .41, 1.11]]) M.line(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU + .2; return [Math.cos(a) * w * 1.02, (lo + hi) / 2 + b + Math.sin(a) * (hi - lo) / 2 * 1.02, z]; }), 1, true);      // the white saddle's edges
-        M.line([[0, .9 + b, 1.12], [0, .78 + b, 1.2]], 0);      // a stub of a tail
-        placed(M, { y: .86 + b, z: -1.04, tip: -.06 + .05 * wave(u, 2, .3) }, () => { trunk(M, [[.12, .2, -.24, .18], [-.12, .22, -.22, .16], [-.36, .16, -.2, .08], [-.52, .11, -.18, .02]], 8);
-            tube(M, [[0, -.06, -.5, .09], [0, -.1, -.64, .075], [0, -.2, -.72, .06], [0, -.3, -.73, .05]], 0, 5, { hoops: [3] });      // the short trunk, drooping
-            for (const q of [-1, 1]) { const E = [q * .14, .08, .1]; M.line(Array.from({ length: 6 }, (_, i) => { const a = i / 6 * TAU; return [E[0] + q * Math.cos(a) * .07, E[1] + .1 + Math.sin(a) * .1, E[2]]; }), 1, true);      // round ears, rimmed white
-                M.line(Array.from({ length: 4 }, (_, i) => [q * .18 + Math.sin(i / 4 * TAU) * .03, .06 + Math.cos(i / 4 * TAU) * .03, -.22]), 1, true); } }); });      // small eyes
-
 })();
