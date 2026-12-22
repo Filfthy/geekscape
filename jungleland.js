@@ -590,7 +590,7 @@
             for (const da of [0, .3, -.3, .6, -.6, .85, -.85]) { const a = Math.atan2(az, ax) + Math.PI / 2 + da, dx = Math.cos(a), dz = Math.sin(a); let ok = true;
                 for (let t = -60; t <= 60 && ok; t += 5) for (const d of [-2.6, 2.6]) if (!wet(C[0] + dx * t - dz * d, C[1] + dz * t + dx * d)) ok = false; if (ok) { best = [dx, dz]; break; } }      // a straight run of shallows across our path
             if (!best) return false; const flip = rand() < .5 ? 1 : -1, dx = best[0] * flip, dz = best[1] * flip, inks = [[.3, 1, .4], [1, .55, .2], [.45, 1, .3], [1, .75, .25], [.3, 1, .4]];
-            p.pack = [0, -2.6, 2.6, -1.3, 1.3].map((lane, i) => ({ m: 'raptor', x: C[0], y: SEA, z: C[1], s: 2.2, yaw: Math.atan2(dx, -dz), ink: inks[i], step: rand(), show: false, lane, lag: [0, 4.5, 5.5, 10, 11.5][i], last: 0 }));
+            p.pack = [0, -2.6, 2.6, -1.3, 1.3].map((lane, i) => ({ m: 'riverRaptor', x: C[0], y: SEA, z: C[1], s: 2.2, yaw: Math.atan2(dx, -dz), ink: inks[i], step: rand(), show: false, lane, lag: [0, 4.5, 5.5, 10, 11.5][i], last: 0 }));
             Object.assign(p, { items: [...p.pack], C, dx, dz, run: -1, drops: [], rings: [], to: C[2] + 30 }); },
         tick(p, k, dt) { const W = flight.world, sp = 30, C = p.C, D = Math.hypot(C[0] - flight.x, C[1] - flight.z);
             if (p.run < 0 && D < 300 && C[2] > way.at) p.run = 0; if (p.run < 0) return; p.run += dt; const lead = -78 + p.run * sp;

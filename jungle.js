@@ -671,7 +671,7 @@
             M.line([W, [W[0] + sd * .2, W[1] + .1, W[2] - .5]], 0); M.line([H, A, [A[0] + sd * .15, A[1] - .1, A[2] + .7]], 0); } });      // a thumb claw, the legs trailing
 
     // A raptor, sprinting: body level, stiff tail straight out behind, head low and forward, long legs reaching, a hooked claw raised on each foot, stripes down its back.
-    pose('raptor', 12, (M, u) => { const bob = .08 * Math.cos(u * TAU * 2), sw = .12 * Math.sin(u * TAU), ring = (z, rx, ry, y, x = 0) => Array.from({ length: 6 }, (_, i) => [x + Math.cos(i / 6 * TAU) * rx, y + Math.sin(i / 6 * TAU) * ry, z]);
+    pose('riverRaptor', 12, (M, u) => { const bob = .08 * Math.cos(u * TAU * 2), sw = .12 * Math.sin(u * TAU), ring = (z, rx, ry, y, x = 0) => Array.from({ length: 6 }, (_, i) => [x + Math.cos(i / 6 * TAU) * rx, y + Math.sin(i / 6 * TAU) * ry, z]);
         M.loft([ring(-1.15, .26, .3, 1.85 + bob), ring(-.5, .42, .45, 1.7 + bob), ring(.35, .44, .44, 1.65 + bob), ring(1.2, .3, .3, 1.72 + bob, sw * .3), ring(2.6, .14, .14, 1.8 + bob, sw), ring(4.1, .03, .03, 1.86 + bob, sw * 1.8)], 0, { caps: true, hoops: [2] });      // body and tail
         M.loft([ring(-1.05, .2, .24, 1.9 + bob), ring(-1.65, .17, .2, 2.28 + bob), ring(-1.9, .26, .32, 2.42 + bob), ring(-2.45, .2, .26, 2.36 + bob), ring(-2.95, .1, .14, 2.28 + bob)], 0, { caps: true, hoops: [2] });      // the neck and head
         M.line([[-2.98, 2.24 + bob, -.08], [-2.4, 2.22 + bob, -.2], [-2, 2.3 + bob, -.24]], 1); M.line([[-2.98, 2.24 + bob, .08], [-2.4, 2.22 + bob, .2], [-2, 2.3 + bob, .24]], 1);      // the jaw line, teeth showing
