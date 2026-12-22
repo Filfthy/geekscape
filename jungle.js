@@ -586,4 +586,21 @@
         M.line([[-.14, 1.05 + b, 0], [-.2, .5 + b, 0], [.2, .5 + b, 0], [.14, 1.05 + b, 0]], 2, true);      // the red wrap
         for (const q of [-1, 1]) { const st = .28 * a * q; M.line([[q * .07, .6 + b, 0], [q * .08, .3, -st * .5 + .02], [q * .08, 0, -st]], 0); } });
 
+    // Market boats: long flat wooden boats heaped with fruit, bananas, melons and baskets, a vendor in a straw hat sculling at the stern; one kind has a red awning.
+    for (let v = 0; v < 3; v++) pose('marketBoat' + v, 12, (M, u) => { const r = stream(8100 + v * 7), sec = (z, w, d, k = 1) => [[-w, .45, z], [-w * .85, .12 * k, z], [0, -d, z], [w * .85, .12 * k, z], [w, .45, z]];
+        M.loft([sec(-4.4, .08, .1, .2), sec(-3.4, .7, .38), sec(0, .95, .5), sec(3.2, .75, .4), sec(4.2, .1, .1, .2)], 0, { caps: true, hoops: [2] });
+        const ringAt = (x, y, z, rad, ink) => M.line(Array.from({ length: 6 }, (_, i) => [x + Math.cos(i / 6 * TAU) * rad, y, z + Math.sin(i / 6 * TAU) * rad]), ink, true);
+        for (let z = -2.8; z < 2; z += 1.15) { const kind = Math.floor(r() * 4), x0 = (r() - .5) * .5;
+            if (kind === 0) for (let b = 0; b < 3; b++) { const x = x0 - .35 + b * .35; M.line([[x - .25, .6, z - .1], [x - .1, .78, z], [x + .1, .82, z + .05], [x + .25, .7, z + .1]], 4); M.line([[x - .2, .66, z + .15], [x, .86, z + .2], [x + .22, .78, z + .25]], 4); }      // bananas
+            else if (kind === 1) { for (const [dx, dz, dy] of [[-.25, -.2, 0], [.25, -.2, 0], [0, .2, 0], [0, -.05, .22]]) ringAt(x0 + dx, .62 + dy, z + dz, .2, r() < .5 ? 2 : 8); }      // oranges and red fruit, heaped
+            else if (kind === 2) { for (const dx of [-.3, .3]) { const c = [x0 + dx, .78, z]; M.loft([[.5, .1], [.68, .3], [.86, .32], [1.02, .2]].map(([y, rad]) => Array.from({ length: 6 }, (_, j) => [c[0] + Math.cos(j / 6 * TAU) * rad * 1.2, y, c[2] + Math.sin(j / 6 * TAU) * rad])), 3, { caps: true, hoops: [1] }); } }      // melons
+            else { M.loft([[[x0 - .4, .45, z - .35], [x0 + .4, .45, z - .35], [x0 + .4, .45, z + .35], [x0 - .4, .45, z + .35]], [[x0 - .45, .95, z - .4], [x0 + .45, .95, z - .4], [x0 + .45, .95, z + .4], [x0 - .45, .95, z + .4]]], 10, { caps: [true, false] }); for (const dx of [-.15, .15]) ringAt(x0 + dx, 1.05, z, .14, r() < .5 ? 4 : 2); } }      // a basket with fruit on top
+        if (v === 2) { for (const [x, z] of [[-.75, -2.6], [.75, -2.6], [-.75, 1.6], [.75, 1.6]]) M.line([[x, .4, z], [x, 2.1, z]], 10);      // the awning
+            M.loft([-2.8, -1.4, 0, 1.4, 1.8].map(z => Array.from({ length: 7 }, (_, i) => { const a = i / 6 * Math.PI; return [-Math.cos(a) * .95, 2.05 + Math.sin(a) * .4, z]; })), 2, { caps: false, hoops: [0, 4] }); }
+        const sw = Math.sin(u * TAU), z = 3.15;
+        M.loft([[[-.3, .35, z - .2], [.3, .35, z - .2], [.3, .35, z + .2], [-.3, .35, z + .2]], [[-.34, 1.35, z - .2], [.34, 1.35, z - .2], [.34, 1.35, z + .2], [-.34, 1.35, z + .2]]], 5, { caps: true });      // the vendor
+        M.loft([[1.4, .1], [1.55, .2], [1.75, .21], [1.92, .12]].map(([y, rad]) => Array.from({ length: 6 }, (_, j) => [Math.cos(j / 6 * TAU) * rad, y, z + Math.sin(j / 6 * TAU) * rad])), 1, { caps: true });
+        M.loft([Array.from({ length: 8 }, (_, j) => [Math.cos(j / 8 * TAU) * .62, 1.9, z + Math.sin(j / 8 * TAU) * .62]), Array.from({ length: 8 }, () => [0, 2.3, z])], 4, { caps: [true, false], hoops: true });      // the straw hat
+        const hand = [.32 + .15 * sw, 1.05, z + .35], tip = [.55 + .9 * sw, -.5, z + 1.9]; M.line([[.3, 1.25, z], hand], 5); M.line([[-.3, 1.25, z], [.1 + .15 * sw, 1, z + .4]], 5); M.line([[hand[0] - .3, hand[1] + .35, hand[2] - .4], tip], 10); });      // sculling the oar
+
 })();
