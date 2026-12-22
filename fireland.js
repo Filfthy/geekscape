@@ -5,10 +5,11 @@
     const put = (L, m, a, d, s, yaw, ink) => ({ m, x: L.x + Math.cos(a) * d, z: L.z + Math.sin(a) * d, y: L.y - .25, yaw, s, ink });
     const DARK = [.2, .5, 1], HIDE = [1, .5, .1], BANNER = [1, .08, .1], live = q => { if (q) q.step = -(rand() + .01); return q; };
     TITANS.volcanic = ['darkTower', 4.2, 80, 112];
-    Object.assign(LANDMARK, { fortressGate: [1, 100, 120, 'w'], warCamp: [1, 70, 92, 'o'] });
+    Object.assign(LANDMARK, { fortressGate: [1, 104, 124, 'w'], warCamp: [1, 70, 92, 'o'] });
     Object.assign(VILLAGES, {
-        // the gate between its towers, two lengths of wall running off each side and a watchtower at each end
-        fortressGate: (L, r) => { const a = L.yaw, out = [live(put(L, 'fortGate', 0, 0, 1, a, DARK))]; for (const sd of [0, Math.PI]) { for (const d of [39, 79]) out.push(put(L, 'fortWall', a + sd, d, 1, a, DARK)); out.push(live(put(L, 'watchTower', a + sd, 104, 1.1, a, DARK))); } return out; },
+        // a walled square: the gate in front between two lengths of wall, three lengths along each other side, a stout tower at each corner, the keep in the middle and banners before its door
+        fortressGate: (L, r) => { const a = L.yaw, c = Math.cos(a), q = Math.sin(a), S = 59, at = (m, x, z, turn, ink = DARK, s = 1) => ({ m, x: L.x + x * c - z * q, z: L.z + x * q + z * c, y: L.y - .25, yaw: a + turn, s, ink }), Q = Math.PI / 2, out = [live(at('fortGate', 0, -S, 0)), live(at('fortKeep', 0, 12, 0))];
+            for (const x of [-39, 39]) out.push(at('fortWall', x, -S, 0)); for (const d of [-39.3, 0, 39.3]) out.push(at('fortWall', d, S, 2 * Q), at('fortWall', S, d, Q), at('fortWall', -S, d, -Q)); for (const x of [-S, S]) for (const z of [-S, S]) out.push(live(at('fortTower', x, z, 0))); for (const x of [-14, 14]) out.push(live(at('warBanner', x, -26, 0, BANNER, 1.5))); return out; },
         // tents in a ring round the fire, banners between them, a siege tower and a ring of stakes facing out
         warCamp: (L, r) => { const out = [live(put(L, 'bonfire', 0, 0, 2.4, 0, HIDE)), live(put(L, 'bonfire', L.yaw + 2, 40, 1.6, 0, HIDE)), put(L, 'siegeTower', L.yaw + Math.PI * .8, 44, 1.5, L.yaw, HIDE)];
             for (let i = 0; i < 6; i++) { const a = L.yaw + (i + .5) / 6 * Math.PI * 2; out.push(put(L, 'hideTent', a, 20 + r() * 4, 1.5 + r() * .35, a + Math.PI / 2, HIDE)); out.push(live(put(L, 'warBanner', a + Math.PI / 6, 29, 1.5, a, BANNER))); }

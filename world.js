@@ -3,7 +3,7 @@
 // Everything here comes from the planet's seed and a position, so any spot can be worked out
 // on its own, in any order, and is always the same.
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
-const mix = (a, b, t) => a + (b - a) * t, HOUSED = /^(crystalHenge|geodeHalf|crystalVault0|leviathan|skullCairn|ossuary|spineTower|ribTower|femurTower|boneWall|boneGateway|boneKeep|crystalVault1|crystalVault2|crystalPylon|crystalHut|crystalTower|crystalLamp|geodeSlice|prismBeam|crystalSpire|fortGate|fortWall|watchTower|hideTent|siegeTower|gearTower|gearWall|windingGear|escapement|flyball|bigWheel|cottage|terrace|shopRow|townHall|mill|boiler|house|hut|barn|farm|igloo|longhouse|chapel|church|inn)/;
+const mix = (a, b, t) => a + (b - a) * t, HOUSED = /^(crystalHenge|geodeHalf|crystalVault0|leviathan|skullCairn|ossuary|spineTower|ribTower|femurTower|boneWall|boneGateway|boneKeep|crystalVault1|crystalVault2|crystalPylon|crystalHut|crystalTower|crystalLamp|geodeSlice|prismBeam|crystalSpire|fortGate|fortWall|fortTower|fortKeep|watchTower|hideTent|siegeTower|gearTower|gearWall|windingGear|escapement|flyball|bigWheel|cottage|terrace|shopRow|townHall|mill|boiler|house|hut|barn|farm|igloo|longhouse|chapel|church|inn)/;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const TAU = Math.PI * 2;
 
