@@ -105,8 +105,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fishFarm skerryLight calving wing';
-    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers boats wing';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom wing';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom boats wing';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -215,6 +215,16 @@
         tick(p, k) { const g0 = flight.time * .6 + p.turn, y = p.top;
             for (const turn of [0, Math.PI]) for (let n = -2; n <= 2; n++) { const g = g0 + turn + n * .025, c = Math.cos(g), sn = Math.sin(g);
                 for (let i = 0; i < 6; i++) loose.line([p.x + c * (1.4 + i * 13), y - i * .5, p.z + sn * (1.4 + i * 13)], [p.x + c * (1.4 + i * 13 + 13), y - (i + 1) * .5, p.z + sn * (1.4 + i * 13 + 13)], [1, .95, .6], k * .85 * Math.pow(1 - i / 6, 1.2) * (1 - Math.abs(n) * .2), 1.5); } } };
+    // A maelstrom out in the sound: spiral arms of foam turning in towards the eye, flecks of foam circling ever faster as they near it.
+    QUIET.maelstrom = { off: [30, 44], r: 0, tall: 1, sight: 700, wet: true, blind: true, again: 300,
+        make(p) { const W = flight.world, w = W.water(p.x, p.z), R = 16 + rand() * 6; if (nearIce(W, p)) return false;
+            if (fromWay(p.x, p.z) < R + 8 || ![...Array(12)].every((_, k) => { const a = k / 12 * TAU; return W.height(p.x + Math.cos(a) * (R + 4), p.z + Math.sin(a) * (R + 4)) < w - 2; })) return false;
+            Object.assign(p, { w, R, spin: rand() < .5 ? -1 : 1, flecks: Array.from({ length: 26 }, () => [rand(), rand() * TAU]) }); p.items = []; },
+        tick(p, k, dt) { const { R, w } = p, T = flight.time * .9 * p.spin, y = w + .15, arm = (th, a) => { const r = R * Math.exp(-.22 * th); return [p.x + Math.cos(a + th) * r, y, p.z + Math.sin(a + th) * r, r]; };
+            for (let n = 0; n < 5; n++) { const a0 = n / 5 * TAU + T * .6; let prev = arm(0, a0); for (let i = 1; i <= 40; i++) { const q = arm(i * .28, a0); if (q[3] < 1.4) break; loose.line(prev, q, [.6, .9, 1], k * (.25 + .55 * (1 - q[3] / R)), 1.3); prev = q; } }      // the arms
+            let prev = null; for (let i = 0; i <= 24; i++) { const g = i / 24 * TAU, q = [p.x + Math.cos(g) * 1.6, y, p.z + Math.sin(g) * 1.6]; if (prev) loose.line(prev, q, [.85, 1, 1], k * .9, 1.6); prev = q; }      // the eye
+            for (const F of p.flecks) { F[0] -= dt * .025; if (F[0] < .08) { F[0] = 1; F[1] = rand() * TAU; } const r = R * F[0]; F[1] += dt * p.spin * (.25 + 2.2 / (r / 3 + 1)); const c = Math.cos(F[1]), sn = Math.sin(F[1]), tx = -sn * p.spin, tz = c * p.spin;
+                loose.line([p.x + c * r, y, p.z + sn * r], [p.x + c * r + tx * .9, y, p.z + sn * r + tz * .9], [.9, 1, 1], k * .8 * Math.min(1, (1 - F[0]) * 6), 1.6); } } };      // flecks drawn in, faster near the eye
     QUIET.goats = { off: [18, 30], r: 3, tall: 2, sight: 900, wet: true, blind: true, again: 120,
         make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, { top, prof } = across(W, p.x, p.z, dx, dz); p.items = []; if (nearIce(W, p) || top === null) return false;
             const lip = P => { for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; if (q[1] > SEA + 40 && q[1] - W.height(q[0] - dx * 6, q[2] - dz * 6) > 14) return q; } return null; };
