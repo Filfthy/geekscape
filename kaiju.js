@@ -44,26 +44,6 @@
             tube(M, [[...sh, .42], [...el, .34]], 0, 6, { hoops: [0, 1], posts: 2 }); tube(M, [[...el, .34], [...ha, .26]], 0, 6, { hoops: [1], posts: 2 }); for (const g of [-.3, 0, .3]) M.line([ha, [ha[0] + g * .5, ha[1] - .45, ha[2] - .45]], 1); }
     }
     pose('megaLizard', 24, lizard); MODELS.megaLizard.stride = 2 * 1.6 / STAND;
-    // The devil: a huge red fiend striding on long legs, bat wings half-spread and slowly beating, horns curling back, a spade-tipped tail lashing and a trident in his right hand.
-    function devil(M, u) {
-        const bob = .18 * wave(u, 2), sw = wave(u), flap = .5 + .5 * wave(u, 1, .2);
-        legs(M, u, { wide: 1.15, hip: 6.4 + bob, z: 0, R: 1.4, lift: 1.1, heel: .6, a: 3.2, b: 3.1, r: .95, toes: .9 });
-        tube(M, [[0, 6.3 + bob, .1, 1.25], [0, 8 + bob, 0, 1.45], [0, 9.9 + bob, -.15, 1.9], [0, 11.1 + bob, -.1, 1.65], [0, 11.9 + bob, 0, .7]], 0, 9, { posts: 3 });
-        const head = [[0, 12 + bob, -.1, .85], [0, 12.8 + bob, -.3, 1], [0, 13.6 + bob, -.45, .8], [0, 14.2 + bob, -.5, .45]]; tube(M, head, 0, 8, { posts: 2 });
-        M.line([[0, 12.15 + bob, -.85], [0, 11.4 + bob, -.75]], 0);
-        for (const s of [-1, 1]) { tube(M, [[s * .55, 13.7 + bob, -.35, .32], [s * 1.25, 14.5 + bob, -.15, .24], [s * 1.6, 15.6 + bob, .3, .15], [s * 1.25, 16.4 + bob, .7, .04]], 0, 6, { posts: 2 });
-            M.line([[s * .2, 13.25 + bob, -1.18], [s * .62, 13.42 + bob, -1.05], [s * .5, 13.15 + bob, -1.1]], 4, true);
-            M.line([[s * .12, 12.55 + bob, -1.2], [s * .45, 12.65 + bob, -1.05], [s * .62, 12.95 + bob, -.85]], 1); M.line([[s * .32, 12.62 + bob, -1.13], [s * .3, 12.35 + bob, -1.1], [s * .26, 12.6 + bob, -1.12]], 1);
-            const sh = [s * 2.05, 11 + bob, -.1], el = [s * 2.6, 9.1 + bob, -.6 - s * sw * .5], ha = [s * 2.35, 7.7 + bob, -1.5 - s * sw * .6];
-            tube(M, [[...sh, .55], [...el, .42]], 0, 6, { hoops: [0, 1], posts: 2 }); tube(M, [[...el, .42], [...ha, .32]], 0, 6, { hoops: [1], posts: 2 }); for (const g of [-.35, 0, .35]) M.line([ha, [ha[0] + g * .6, ha[1] - .7, ha[2] - .4]], 1);
-            if (s > 0) { M.line([[ha[0], ha[1] - 4.5, ha[2]], [ha[0], ha[1] + 7.5, ha[2]]], 1); const t = [ha[0], ha[1] + 7.5, ha[2]]; M.line([[t[0] - .9, t[1] + 1.6, t[2]], [t[0] - .9, t[1], t[2]], [t[0] + .9, t[1], t[2]], [t[0] + .9, t[1] + 1.6, t[2]]], 1); M.line([t, [t[0], t[1] + 2, t[2]]], 1); }
-            const lift = (flap - .5) * 1.6, R = [s * 1, 10.8 + bob, .9], W = [s * 4.4, 13.4 + bob + lift * .6, 2.1], T = [[s * 8.2, 12.2 + bob + lift, 2.8], [s * 7.4, 9.6 + bob + lift * .8, 3.1], [s * 5.4, 8 + bob + lift * .5, 2.7]], B = [s * 1.3, 8.6 + bob, 1.1];
-            M.line([R, W], 0); for (const q of T) M.line([W, q], 0); M.line([W, T[0], [s * 7.2, 11 + bob + lift * .9, 2.9], T[1], [s * 6, 9 + bob + lift * .65, 2.9], T[2], [s * 3.4, 8.7 + bob + lift * .3, 2], B], 0);
-            M.faces([R, W, T[0], [s * 7.2, 11 + bob + lift * .9, 2.9], T[1], [s * 6, 9 + bob + lift * .65, 2.9], T[2], [s * 3.4, 8.7 + bob + lift * .3, 2], B], [0, 1, 8, 1, 2, 3, 1, 3, 4, 1, 4, 5, 1, 5, 6, 1, 6, 7, 1, 7, 8]); }
-        const tl = [[0, 6.4 + bob, .9, .45], [.5 * wave(u, 1, -.15), 5.4, 2.6, .35], [1.2 * wave(u, 1, -.3), 3.9, 4.1, .25], [1.8 * wave(u, 1, -.45), 2.9, 5.8, .15], [2.2 * wave(u, 1, -.6), 3.2, 7.2, .08]];
-        tube(M, tl, 0, 6, { posts: 2 }); const e = tl[tl.length - 1]; M.faces([[e[0], e[1] + .9, e[2] + .4], [e[0] - .7, e[1], e[2] + .9], [e[0], e[1] - .3, e[2] + 2], [e[0] + .7, e[1], e[2] + .9]], [0, 1, 2, 0, 2, 3]); M.line([[e[0], e[1] + .9, e[2] + .4], [e[0] - .7, e[1], e[2] + .9], [e[0], e[1] - .3, e[2] + 2], [e[0] + .7, e[1], e[2] + .9]], 0, true);
-    }
-    pose('devil', 24, devil); MODELS.devil.stride = 2 * 1.4 / STAND;
     // The crystal golem: a hulk of faceted blocks on heavy angular legs, crystal points bursting from its shoulders and back, a gem for a head with glowing eye slits,
     // cracks of light across its chest, and great shard fists swinging as it lumbers.
     function golem(M, u) {
