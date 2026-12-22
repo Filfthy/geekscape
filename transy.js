@@ -211,3 +211,15 @@
       { const M = BUILD.maker(); wall(M, 58, 75, 3.2, 22); for (const s of [-1, 1]) for (const z of [-3.4, 3.4]) { M.box(s * 29, 0, z, 1.4, 4.2, 1.4); M.line([[s * 29, 4.2, z], [s * 29, 6, z]], 1); M.line(Array.from({ length: 6 }, (_, i) => [s * 29 + Math.cos(i / 6 * TAU) * .8, 6.6, z + Math.sin(i / 6 * TAU) * .8]), 4, true); } M.save('bridgeSpan'); }
       { const M = BUILD.maker(); wall(M, 16, 75, 2, 9); M.save('bridgeArch'); } }
 })();
+
+// The foot: a bare right foot and as much leg as anybody needs, for coming down out of the sky without warning. Toes to the front, the sole at 0.
+(() => {
+    const { limb } = BUILD.kit, TAU = Math.PI * 2;
+    for (const [name, S] of [['skyFootR', 1], ['skyFootL', -1]]) { const M = BUILD.maker(), n = 12, sec = (z, x, w, top, arch) => Array.from({ length: n }, (_, i) => { const q = (i + .5) / n * TAU, c = Math.cos(q), s = Math.sin(q), y = top / 2 + Math.sign(s) * Math.pow(Math.abs(s), .6) * top / 2; return [S * (x + c * w), y + (y < top * .3 && c < 0 ? arch * -c : 0), z]; });
+        M.loft([sec(4.9, 0, .8, 1.7, 0), sec(4.3, 0, 1.75, 3.3, 0), sec(2.6, 0, 2.1, 4.9, .1), sec(.2, .15, 2, 4.7, .9), sec(-2.4, .1, 2.45, 3.7, 1), sec(-4.8, 0, 3, 2.7, .3), sec(-6.8, 0, 3.15, 1.9, 0), sec(-7.7, 0, 2.95, 1.5, 0)], 0, { hoops: [1, 3, 5, 6], posts: 2 });
+        for (const [x, z, r, l] of [[-2.15, -7.2, .98, 3.1], [-.62, -7.4, .66, 2.75], [.52, -7.3, .6, 2.35], [1.52, -7.1, .55, 1.95], [2.42, -6.7, .5, 1.6]]) { const at = (u, y, k) => [S * (x - .06 * u), y, z - l * u, r * k]; limb(M, [at(0, r * 1.05, .95), at(.45, r * 1.15, .84), at(.8, r * 1.02, 1.05), at(.98, r * .9, .62)], 0, { n: 8, posts: 2, hoops: [1, 2, 3] });
+            const w = r * .55, y = r * 1.95; M.line([[S * (x - w), y, z - l * .68], [S * (x + w), y, z - l * .68], [S * (x + w * .9), y - r * .35, z - l * .97], [S * (x - w * .9), y - r * .35, z - l * .97]], 1, true); }      // five toes, and their nails
+        limb(M, [[0, 3.2, 1.5, 2.15], [0, 6.6, 1.7, 1.72], [0, 10, 1.7, 1.75], [0, 16, 1.9, 2.6], [0, 22, 2, 3.05], [0, 30, 1.6, 2.75], [0, 37, 1.1, 2.75], [0, 46, .9, 3.3], [0, 70, .5, 4.4], [0, 100, 0, 5]], 0, { n: 12, posts: 2 });
+        for (const s of [-1, 1]) M.line(Array.from({ length: 9 }, (_, i) => [s * 1.95, 5 + Math.sin(i / 8 * TAU) * .75, 1.5 + Math.cos(i / 8 * TAU) * .75]), 0, true);
+        for (const x of [-.7, .3, 1.2]) M.line([[S * x * .5, 4.75, -.6], [S * x, 3.45, -3], [S * x * 1.6, 2.35, -5.6]], 0); M.save(name); }
+})();

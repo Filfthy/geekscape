@@ -51,3 +51,19 @@ QUIET.biplane = { off: [0, 18], r: 2, tall: 3, slope: 2, sight: 460, again: 420,
     } };
 // Over the lands where people live, about as often as anything else there.
 for (const c of ['prairie', 'forest', 'highland', 'savanna', 'coast', 'desert', 'canyon', 'snowwood', 'autumn', 'redwood', 'atoll', 'stacks', 'wetland', 'badlands']) if (LANDS[c]) LANDS[c] += ' biplane';
+
+// The foot. Now and then, over any land with a sky, it comes down out of nowhere, squashes whatever was standing there, thinks about it, and goes away again.
+{ let next = 70 + Math.random() * 60; const SKIN = [1, .48, .2];
+  const stomp = () => { const f = flight, many = rand() < .35 ? 3 : 1; let dir = side();
+      for (let i = 0; i < 12; i++) { const s = way.at + 520 + i * 9, off = dir * between(31, 42), at = spot(s, off, { r: 9, tall: 6, slope: 1.1, blind: true }) || spot(s, off, { r: 12, tall: 6, wet: true, blind: true }); if (!at) { dir = -dir; continue; }
+          const W = f.world, feet = []; for (let k = 0; k < many; k++) { const d = k % 2 ? -dir : dir, [x0, z0, h] = onWay(at.s + k * 95), [ax, az] = ahead(h), o = d * Math.abs(at.off), x = x0 - az * o, z = z0 + ax * o, w = W.height(x, z) < W.water(x, z); feet.push({ m: d > 0 ? 'skyFootR' : 'skyFootL', x, z, y: 0, y0: w ? W.water(x, z) - 3 : W.height(x, z) - .8, wet: w, s: 2.7, yaw: h + Math.PI - d * .5, ink: SKIN, step: 0, tip: 0, show: false, far: true, t: -1, s0: at.s + k * 95 }); }
+          const victim = !feet[0].wet && { m: rand() < .6 ? 'phoneBox' : 'astronaut', x: at.x, z: at.z, y: at.y, s: 1.85, yaw: at.face, ink: INK.w, step: 0 }; if (victim) victim.ink = victim.m === 'phoneBox' ? INK.r : INK.w;
+          return add({ ...at, kind: 'skyFoot', odd: true, sight: 380, far: true, items: victim ? [...feet, victim] : feet, bits: [], to: at.s + (many - 1) * 95 + 30,
+              tick(p, k, dt) { for (const q of feet) { if (q.t < 0) { if (q.s0 - way.at < 210) { q.t = 0; q.show = true; } else continue; } const was = q.t; q.t += dt; const T = q.t, fall = clamp(T / .5, 0, 1), up = clamp((T - 3) / 1.5, 0, 1), press = T > .5 && T < 3 ? .05 * Math.sin((T - .5) * 9) * Math.exp(-(T - .5) * 2.2) : 0; q.y = q.y0 + 300 * (1 - fall * fall) + 320 * up * up; q.tip = -.14 * (1 - fall) - .3 * smooth(0, .5, up) + press; if (T > 4.6) q.show = false;
+                      if (was < .5 && T >= .5) { if (victim && q === feet[0]) { victim.show = false; p.flat = victim; } f.jolt = f.time; for (let i = 0; i < 90; i++) { const a = rand() * TAU, v = 12 + rand() * 26, r = 9 + rand() * 8; p.bits.push([q.x + Math.cos(a) * r, q.y0 + 1.5, q.z + Math.sin(a) * r, Math.cos(a) * v, (q.wet ? 16 : 7) + rand() * (q.wet ? 22 : 12), Math.sin(a) * v, 0, q.wet ? INK[p.K.wet] || INK.u : f.land]); } } }
+                  for (const b of p.bits) { b[6] += dt; b[4] -= 26 * dt; b[0] += b[3] * dt; b[1] += b[4] * dt; b[2] += b[5] * dt; loose.line([b[0] - b[3] * .07, b[1] - b[4] * .07, b[2] - b[5] * .07], [b[0], b[1], b[2]], b[7], k * 1.2 * (1 - b[6] / 1.7), 1.7); } p.bits = p.bits.filter(b => b[6] < 1.7);
+                  if (p.flat) { const v = p.flat, [ax, az] = ahead(v.yaw), g = (a, b) => { const x = v.x - az * a + ax * b, z = v.z + ax * a + az * b; return [x, W.height(x, z) + .15, z]; }, red = v.ink; for (const [a, b, c, d] of [[-1.6, -4.2, 1.6, -4.2], [1.6, -4.2, 1.6, 4.2], [1.6, 4.2, -1.6, 4.2], [-1.6, 4.2, -1.6, -4.2], [0, -3.4, 0, 3], [-1.6, -2, 1.6, -2], [-1.6, 0, 1.6, 0], [-1.6, 2, 1.6, 2]]) loose.line(g(a, b), g(c, d), red, k, 1.6); } } }, {}); }
+      return false; };
+  FRAME.push(dt => { const f = flight, [a, b, t] = f.world.country(f.x, f.z), K = t < .5 ? a : b; if (f.phase !== 'cruise' || K.cave || a.under || b.under) return; if ((next -= dt) < 0) next = !(way.at < stage.hush) && !stage.gate && stomp() ? 140 + rand() * 130 : 3;
+      const j = f.time - (f.jolt ?? -9); if (j < .6 && j >= 0) f.roll += (rand() - .5) * .035 * (1 - j / .6); });
+  window.STOMP = () => { next = 0; }; }
