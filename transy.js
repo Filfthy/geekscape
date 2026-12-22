@@ -107,3 +107,70 @@
             M.line([S, P.E, P.W, P.T1], 0); M.line([P.T1, m12, P.T2, m23, P.T3, m3b, P.B], 0); M.line([P.W, P.T2], 0); M.line([P.W, P.T3], 0);
             M.line([P.W, [P.W[0] + s * .3, P.W[1] + .55, P.W[2] - .4]], 0); } });      // and the thumb claw
 }
+
+// The monster: a patchwork giant in a torn jacket and great boots, flat-headed, bolts through his neck, lurching along with his arms held out before him.
+// His own ink is his green skin; the jacket and hair are purple, the trousers blue, the stitches red.
+(() => {
+    const { make, pose } = BUILD, TAU = Math.PI * 2, mix = (a, b, k) => a + (b - a) * k, STAND = .62, wave = (u, n = 1, p = 0) => Math.sin((u * n + p) * TAU);
+    const section = (x, y, z, w, d, n = 10, e = .55) => Array.from({ length: n }, (_, i) => { const q = (i + .5) / n * TAU, c = Math.cos(q), s = Math.sin(q); return [x + Math.sign(c) * Math.pow(Math.abs(c), e) * w, y, z + Math.sign(s) * Math.pow(Math.abs(s), e) * d]; });      // a rounded box, seen from above
+    const ringOf = (a, b, c, r, n = 8, ry = r) => { const t = b.map((v, i) => v - a[i]), L = Math.hypot(...t) || 1, T = t.map(v => v / L), f = [0, -T[2], T[1]], fl = Math.hypot(...f) || 1, F = f.map(v => v / fl), S = [F[1] * T[2] - F[2] * T[1], F[2] * T[0] - F[0] * T[2], F[0] * T[1] - F[1] * T[0]]; return Array.from({ length: n }, (_, i) => { const q = i / n * TAU, C = Math.cos(q) * r, D = Math.sin(q) * ry; return [0, 1, 2].map(k => c[k] + S[k] * C + F[k] * D); }); };      // square to the line from a to b, always turned the same way up
+    const limb = (M, pts, ink = 0, o = {}) => M.loft(pts.map((p, i) => ringOf(pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)], p, p[3], o.n || 8, p[4] || p[3])), ink, { hoops: o.hoops ?? true, posts: o.posts || 2 });
+    const ball = (M, c, r, ink = 0, n = 8) => M.loft([-.97, -.6, 0, .6, .97].map(v => M.ring(c[0], c[1] + v * r, c[2], r * Math.sqrt(1 - v * v) + .001, n)), ink, { hoops: [1, 2, 3], posts: 2 });
+    const stitch = (M, pts, long = .22, ink = 2) => { M.line(pts, ink); for (let i = 0; i < pts.length - 1; i++) for (const k of [.25, .75]) { const p = pts[i].map((v, j) => mix(v, pts[i + 1][j], k)), dx = pts[i + 1][0] - pts[i][0], dy = pts[i + 1][1] - pts[i][1], l = Math.hypot(dx, dy) || 1; M.line([[p[0] - dy / l * long, p[1] + dx / l * long, p[2]], [p[0] + dy / l * long, p[1] - dx / l * long, p[2]]], ink); } };
+    BUILD.kit = { section, ringOf, limb, ball, stitch };
+    const foot = (u, R, lift) => { const w = u % 1, q = w < STAND ? w / STAND : (w - STAND) / (1 - STAND), e = q * q * (3 - 2 * q); return w < STAND ? [0, -R + q * 2 * R] : [Math.sin(q * Math.PI) * lift, R - e * 2 * R]; };
+    const knee = (hip, ft, a, b) => { const dy = ft[1] - hip[1], dz = ft[2] - hip[2], l = Math.hypot(dy, dz) || 1, d = Math.min(l, (a + b) * .995), k = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - k * k)), ny = dy / l, nz = dz / l; return [(hip[0] + ft[0]) / 2, hip[1] + ny * k - nz * h, hip[2] + nz * k + ny * h]; };
+    function monster(M, u) {
+        const sway = wave(u), bob = .16 * Math.abs(wave(u, 1, .25)), lean = .22 * sway, X = y => lean * (y - 5) / 6, Y = y => y + bob;
+        for (const s of [-1, 1]) { // legs in trousers, torn off above great thick-soled boots
+            const [fy, fz] = foot(u + (s > 0 ? .5 : 0), 1.5, 1), hip = [s * 1.05 + X(6.2), Y(6.2), .1], ft = [s * 1.35, fy + 1.5, fz + .1], kn = knee(hip, ft, 2.5, 2.5);
+            limb(M, [[...hip, 1.12], [...kn, .92], [ft[0], mix(kn[1], ft[1], .8), mix(kn[2], ft[2], .8), .98]], 7);
+            const by = fy, B = (y, w, z0, z1) => [[ft[0] - w, y, fz + z1], [ft[0] - w, y, fz + z0 + .5], [ft[0] - w * .6, y, fz + z0], [ft[0] + w * .6, y, fz + z0], [ft[0] + w, y, fz + z0 + .5], [ft[0] + w, y, fz + z1]];
+            M.loft([B(by, 1.05, -2.3, 1.1), B(by + .45, 1.05, -2.3, 1.1), B(by + .46, .92, -2.1, .98), B(by + 1, .85, -1.7, .95), B(by + 1.35, .8, -.75, .9), B(by + 2, .8, -.7, .9)], 10, { posts: true }); }
+        const J = [[5, 1.95, 1.3], [6.4, 1.72, 1.15], [7.6, 1.8, 1.15], [9.4, 2.35, 1.32], [10.9, 2.75, 1.25], [11.6, 2.1, 1], [12, .95, .75]];
+        M.loft(J.map(([y, w, d]) => section(X(y), Y(y), 0, w, d, 12)), 11, { posts: 2 });      // the jacket, its shoulders as square as a door
+        const front = (x, y, d) => [x + X(y), Y(y), -d - .04]; M.line([front(-.75, 11.9, .8), front(-.15, 9.2, 1.34), front(-.1, 5, 1.32)], 11); M.line([front(.75, 11.9, .8), front(.15, 9.2, 1.34), front(.3, 5, 1.32)], 11);
+        M.line([front(-.75, 11.9, .8), front(-1.35, 10.9, 1.24), front(-.95, 10.5, 1.28), front(-.15, 9.2, 1.36)], 1); M.line([front(.75, 11.9, .8), front(1.35, 10.9, 1.24), front(.95, 10.5, 1.28), front(.15, 9.2, 1.36)], 1);      // wide lapels
+        for (const y of [8.6, 7.4, 6.2]) M.line([front(.05, y + .12, 1.36), front(.2, y, 1.36), front(.05, y - .12, 1.36), front(-.1, y, 1.36)], 4, true);
+        M.box(1.15 + X(7), Y(6.5), -1.13, .95, .8, .12, 11);      // a patch pocket
+        for (const s of [-1, 1]) { // the arms out in front, the sleeves too short, the big hands hanging
+            const lift = .35 * wave(u, 1, s > 0 ? .1 : .6), sh = [s * 2.55 + X(10.7), Y(10.7), 0], el = [s * 2.75 + X(10.5), Y(10.35) + lift * .4, -2.7], wr = [s * 2.4 + X(10.5), Y(10.75) + lift, -5.4];
+            ball(M, sh, 1.12, 11, 10); limb(M, [[...sh, 1.02], [...el, .86], [mix(el[0], wr[0], .55), mix(el[1], wr[1], .55), mix(el[2], wr[2], .55), .9]], 11);
+            limb(M, [[mix(el[0], wr[0], .45), mix(el[1], wr[1], .45), mix(el[2], wr[2], .45), .56], [...wr, .5]], 0);
+            stitch(M, [[wr[0] - .45, wr[1] + .42, wr[2] + .75], [wr[0] + .45, wr[1] + .42, wr[2] + .75]], .16);
+            const P = (a, b, c) => [wr[0] + a, wr[1] + b, wr[2] - c]; M.loft([[P(-.55, -.3, 0), P(.55, -.3, 0), P(.55, .35, 0), P(-.55, .35, 0)], [P(-.72, -.35, .9), P(.72, -.35, .9), P(.72, .3, .9), P(-.72, .3, .9)], [P(-.68, -.4, 1.35), P(.68, -.4, 1.35), P(.68, .12, 1.35), P(-.68, .12, 1.35)]], 0, { posts: true });
+            for (let f = 0; f < 4; f++) { const x = -.52 + f * .35; limb(M, [[...P(x, -.12, 1.25), .17], [...P(x, -.22, 1.85), .16], [...P(x, -.85, 2.1), .12]], 0, { n: 5, posts: 1 }); }
+            limb(M, [[...P(-s * .6, -.05, .5), .2], [...P(-s * 1.05, -.3, .95), .16], [...P(-s * 1.05, -.75, 1.2), .11]], 0, { n: 5, posts: 1 }); }
+        const hx = X(13.5) + .12 * sway, H = (x, y, z) => [hx + x + (y - 13) * .05 * sway, Y(y), z];      // the head
+        limb(M, [[X(11.8), Y(11.7), 0, .78], [hx, Y(12.9), -.05, .74]], 0, { n: 10 });
+        M.loft([[12.35, .7, .62, -.42], [12.75, .95, .92, -.28], [13.5, 1.1, 1.05, -.12], [14.3, 1.16, 1.1, -.1], [15.35, 1.12, 1.1, -.05], [15.75, 1.24, 1.16, -.05]].map(([y, w, d, z]) => section(hx + (y - 13) * .05 * sway, Y(y), z, w, d, 12)), 0, { hoops: [0, 2, 5], posts: 3 });
+        for (const s of [-1, 1]) { M.loft([.72, 1.35, 1.36, 1.62].map((x, i) => Array.from({ length: 6 }, (_, k) => { const q = k / 6 * TAU, r = i < 2 ? .17 : .36; return [hx + s * x, Y(12.35) + Math.cos(q) * r, .05 + Math.sin(q) * r]; })), 1, { posts: true });      // the bolts
+            M.line([H(s * .28, 13.88, -1.24), H(s * .85, 13.92, -1.14), H(s * .8, 13.62, -1.16), H(s * .55, 13.52, -1.22), H(s * .3, 13.62, -1.24)], 4, true); M.line([H(s * .56, 13.86, -1.25), H(s * .56, 13.62, -1.25)], 2);      // heavy-lidded eyes
+            M.line([H(s * 1.16, 14, -.1), H(s * 1.42, 14.1, .1), H(s * 1.36, 13.35, .15), H(s * 1.12, 13.3, -.05)], 0); }
+        M.loft([[14.02, -1.12], [14.3, -1.12]].map(([y, z]) => [H(-1.1, y, z + .3), H(-1, y, z - .32), H(1, y, z - .32), H(1.1, y, z + .3)]), 0, { posts: true });      // the brow, like a shelf
+        M.loft([[H(-.16, 13.9, -1.2), H(.16, 13.9, -1.2), H(0, 13.9, -1.36)], [H(-.26, 13.25, -1.2), H(.26, 13.25, -1.2), H(0, 13.2, -1.62)]], 0, { posts: true });
+        M.line([H(-.62, 12.86, -1.16), H(-.3, 12.96, -1.24), H(.3, 12.96, -1.24), H(.62, 12.84, -1.16)], 0); M.line([H(-.3, 12.72, -1.2), H(.3, 12.72, -1.2)], 0);
+        stitch(M, [H(-.95, 15.2, -1.12), H(-.55, 14.85, -1.24), H(.1, 14.95, -1.26)], .16); stitch(M, [H(.75, 13.3, -1.14), H(.98, 12.75, -.98)], .13);
+        const cap = section(0, 0, 0, 1.28, 1.22, 28), hair = cap.map((p, i) => { const front = -p[2] / 1.22, drop = front > .6 ? .62 : front > -.2 ? .95 : 1.75; return H(p[0], 15.72 - (i % 2 ? drop : .12), p[2] - .05); }); M.line(hair, 11, true); M.line(cap.map(p => H(p[0], 15.78, p[2] - .05)), 11, true);      // black hair, cut in points all round
+    }
+    pose('monster', 24, monster); MODELS.monster.stride = 2 * 1.5 / STAND;
+    // ---------- The laboratory ----------
+    // A round stone tower on a stump of rock, a great lamp-lit room overhanging at the top, its iron dome thrown open to the sky:
+    // two tall coils, a mast to catch the lightning, and between them, hoisted up on its chains, the slab with somebody on it.
+    { const M = BUILD.maker(), arch = (a, r, y, w, h, ink) => { const o = (u, v) => [Math.sin(a + u / r) * (r + .06), y + v, -Math.cos(a + u / r) * (r + .06)]; M.line([o(-w, 0), o(-w, h * .6), o(-w * .6, h * .9), o(0, h), o(w * .6, h * .9), o(w, h * .6), o(w, 0)], ink, true); M.line([o(0, 0), o(0, h)], ink); }, rough = BUILD.stream(77);
+      M.loft([[-9, 13], [-4, 10.5], [0, 8.4], [.6, 6.6]].map(([y, r]) => M.ring(0, y, 0, r, 11).map(p => [p[0] * (.88 + rough() * .24), y + (rough() - .5) * 1.4 * (y < 0), p[2] * (.88 + rough() * .24)])), 11, { posts: true });
+      M.loft([[0, 6.4], [6, 5.5], [21, 5.1], [23.4, 7], [28.4, 7], [28.4, 6.3]].map(([y, r]) => M.ring(0, y, 0, r, 14)), 0, { hoops: [1, 2, 3, 4], posts: 2 });
+      for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = 6.7; M.box(Math.cos(a) * r, 28.4, Math.sin(a) * r, .9, 1, .9); }      // battlements
+      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + .2; limb(M, [[Math.cos(a) * 5.1, 20.6, Math.sin(a) * 5.1, .3], [Math.cos(a) * 6.9, 23.4, Math.sin(a) * 6.9, .3]], 0, { n: 4, posts: 1 }); }      // brackets under the overhang
+      for (let i = 0; i < 5; i++) arch(i * 1.35 + .5, mixR(4 + i * 3.6), 4 + i * 3.6, .75, 2.3, i % 2 ? 4 : 8); arch(0, 6.25, .1, 1.3, 4, 8);
+      function mixR(y) { return y < 6 ? 6.4 - y * .15 : 5.5 - (y - 6) * .027; }
+      for (const a of [0, Math.PI * .62, -Math.PI * .62]) { const o = (u, v) => [Math.sin(a) * 7.05 + Math.cos(a) * u * .96, 25.9 + v, -Math.cos(a) * 7.05 + Math.sin(a) * u * .96]; M.line(Array.from({ length: 16 }, (_, i) => o(Math.cos(i / 16 * TAU) * 2, Math.sin(i / 16 * TAU) * 2)), 3, true); M.line(Array.from({ length: 8 }, (_, i) => o(Math.cos(i / 8 * TAU) * .8, Math.sin(i / 8 * TAU) * .8)), 3, true); for (let i = 0; i < 8; i++) M.line([o(Math.cos(i / 8 * TAU) * .8, Math.sin(i / 8 * TAU) * .8), o(Math.cos(i / 8 * TAU) * 2, Math.sin(i / 8 * TAU) * 2)], 3); }      // round windows lit green
+      for (const s of [-1, 1]) { const tilt = s * .75, c = Math.cos(tilt), n = Math.sin(tilt), hinge = [s * 6.2, 29.2], P = (a, e) => { const x = s * Math.cos(a) * Math.cos(e) * 6.2 - hinge[0], y = Math.sin(e) * 6.2; return [hinge[0] + x * c + y * n, hinge[1] - x * n + y * c, Math.sin(a) * Math.cos(e) * 6.2]; }, A = 8, B = 5, pts = []; for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) pts.push(P(-Math.PI / 2 + i / A * Math.PI, j / B * 1.5)); const tris = []; for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) { const q = j * (A + 1) + i; tris.push(q, q + 1, q + A + 2, q, q + A + 2, q + A + 1); } M.faces(pts, tris);
+        for (let i = 0; i <= A; i += 2) M.line(Array.from({ length: B + 1 }, (_, j) => pts[j * (A + 1) + i]), 2); for (const j of [0, 2, 4]) M.line(Array.from({ length: A + 1 }, (_, i) => pts[j * (A + 1) + i]), 2); }      // the dome in two red halves, swung back
+      for (const s of [-1, 1]) { M.loft([[28.5, 1.1], [29.2, 1.1], [29.3, .5], [35.5, .4]].map(([y, r]) => M.ring(s * 3.4, y, 0, r, 8)), 5, { hoops: [0, 1], posts: 2 }); for (let i = 0; i < 9; i++) M.line(M.ring(s * 3.4, 29.8 + i * .62, 0, .95 - i * .03, 9), 5, true); ball(M, [s * 3.4, 36.6, 0], 1.25, 5, 10); }
+      limb(M, [[0, 28.4, 3.6, .5], [0, 40, 3.6, .32], [0, 49, 3.6, .14]], 0, { n: 6, posts: 1 }); for (const y of [39, 41, 43]) M.line(M.ring(0, y, 3.6, 1.4 - (y - 39) * .12, 10), 0, true); ball(M, [0, 49.6, 3.6], .7, 1, 8); for (const s of [-1, 1]) M.line([[s * 4.8, 28.5, 3.6], [0, 40, 3.6]], 0);
+      M.box(0, 32.6, 0, 2, .45, 5.4, 1); for (const x of [-1, 1]) for (const z of [-2.7, 2.7]) M.line([[x, 33, z], [0, 40, 3.6]], 1);
+      limb(M, [[0, 33.35, -1.7, .42], [0, 33.4, .5, .5], [0, 33.3, 2.4, .26]], 3, { n: 6, posts: 2 }); ball(M, [0, 33.45, -2.2], .42, 3, 6);      // under the sheet
+      { const a = 1.9, r = 7.2, x = Math.sin(a) * r, z = -Math.cos(a) * r; M.loft([[7, .2], [9.4, 2.1], [19, 2.1], [19, 2.6], [19.8, 2.6]].map(([y, q]) => M.ring(x, y, z, q, 9)), 0, { posts: 3 }); M.loft([M.ring(x, 19.8, z, 2.9, 9), M.ring(x, 26.4, z, .05, 9)], 2, { posts: true }); M.line([[x + Math.sin(a) * 2.15, 13, z - Math.cos(a) * 2.15 - .5], [x + Math.sin(a) * 2.15, 15, z - Math.cos(a) * 2.15 - .5], [x + Math.sin(a) * 2.15, 15, z - Math.cos(a) * 2.15 + .5], [x + Math.sin(a) * 2.15, 13, z - Math.cos(a) * 2.15 + .5]], 4, true); }
+      M.save('labTower'); MODELS.labTower.ball = [[-3.4, 36.6, 0], [3.4, 36.6, 0]]; MODELS.labTower.rod = [0, 50.3, 3.6]; }
+})();

@@ -33,11 +33,16 @@
     const raise = (W, x, z) => { const [a, b, t] = W.country(x, z), s = W.seed; let h = 0; if (a.teeth && t < 1) h += teeth(x, z, s, a.teeth) * (1 - t); if (b.teeth && t > 0) h += teeth(x, z, s, b.teeth) * t; if (h < .1) return 0;
         const L = W.landmark(Math.floor(x / LAND_CELL), Math.floor(z / LAND_CELL)); if (L) h *= smooth(L.flat * 1.2, L.flat * 2.2, Math.hypot(x - L.x, z - L.z)); if (h < .1) return 0;
         const flat = W.flats.get(Math.floor(x / 64) + ',' + Math.floor(z / 64)); if (flat) for (const q of flat) h *= smooth(q[2], q[3] + 14, Math.hypot(x - q[0], z - q[1]));
+        if (W.glades) for (const G of W.glades) { const ex = G.x1 - G.x0, ez = G.z1 - G.z0, u = clamp(((x - G.x0) * ex + (z - G.z0) * ez) / (ex * ex + ez * ez || 1), 0, 1); h *= smooth(G.r0, G.r1, Math.hypot(x - G.x0 - ex * u, z - G.z0 - ez * u)); }
         return h > .1 ? h * smooth(NEAR, FAR, fromWay(x, z)) : 0; };
     const shape = World.prototype.shape; World.prototype.shape = function (x, z) { const h = shape.call(this, x, z); return h + raise(this, x, z); };
     const steepAt = (W, x, z, e = 3) => { const h = W.height(x, z); return Math.max(Math.abs(W.height(x + e, z) - h), Math.abs(W.height(x - e, z) - h), Math.abs(W.height(x, z + e) - h), Math.abs(W.height(x, z - e) - h)) / e; };
     const R = FAR + CELL, forget = (W, x, z) => { for (let i = Math.floor((x - R) / CELL); i <= (x + R) / CELL + 1; i++) for (let j = Math.floor((z - R) / CELL); j <= (z + R) / CELL + 1; j++) W.nodes.delete(i * 67108864 + j); };
     const lay = layWay; layWay = function () { const W = flight.world, n0 = way.first + way.points.length; lay(); if (!W) return; for (let n = Math.max(way.first, n0 - 1); n < way.first + way.points.length; n++) { const p = way.points[n - way.first]; if (n % 3 === 0 && share(W, p[0], p[1]) > .005) forget(W, p[0], p[1]); } };
+    // A glade: a strip of the country where no crag stands, made for whatever is about to walk or be built there. a and b are its ends.
+    const redo = (W, x0, z0, x1, z1) => { for (let i = Math.floor(x0 / CELL); i <= x1 / CELL + 1; i++) for (let j = Math.floor(z0 / CELL); j <= z1 / CELL + 1; j++) W.nodes.delete(i * 67108864 + j); (W.dirty ||= []).push([x0, z0, x1, z1]); for (let i = Math.floor(x0 / PATCH); i <= x1 / PATCH; i++) for (let j = Math.floor(z0 / PATCH); j <= z1 / PATCH; j++) W.patches.delete(i + ',' + j); };
+    const glade = (a, b, r0, r1) => { const W = flight.world; (W.glades ||= []).push({ x0: a[0], z0: a[1], x1: b[0], z1: b[1], r0, r1 }); if (W.glades.length > 14) W.glades.shift(); redo(W, Math.min(a[0], b[0]) - r1, Math.min(a[1], b[1]) - r1, Math.max(a[0], b[0]) + r1, Math.max(a[1], b[1]) + r1); };
+    const off = (s, o) => { const [x, z, h] = onWay(s), [ax, az] = ahead(h); return [x - az * o, z + ax * o]; };
     // The colours: purple ground, the crags going to a cold blue as they rise, and blood red at the very tips.
     const paint = World.prototype.paint; World.prototype.paint = function (x, z, h, out, cell) {
         const r = paint.call(this, x, z, h, out, cell); if (out[3] < .1 || out[3] > .4 || share(this, x, z) < .3) return r; const up = h - low(x, z, this.seed, .62), u = smooth(16, 60, up);
@@ -65,5 +70,28 @@
         for (let i = 0; i < N; i++) shade.triangle(c, at(Math.cos(i / N * TAU), Math.sin(i / N * TAU)), at(Math.cos((i + 1) / N * TAU), Math.sin((i + 1) / N * TAU)));
         for (let i = -15; i <= 15; i++) { const v = i / 16, w = Math.sqrt(1 - v * v); lines.line(at(-w, v), at(w, v), ink, .2 * k, 1.4); }      // its face, scanned in
         oval(0, 0, 1, 1, 0, N, k * 1.25, 2.4); for (const [x, y, a, b, q] of seas) oval(x, y, a, b, q, 14, k * .6, 1.3); for (const [x, y, a] of pits) oval(x, y, a, a, 0, 9, k * .6, 1.2); });
+    // ---------- Lightning ----------
+    // A bolt out of the sky to a point: forked, white with blue branches. Made once, then drawn for as long as it lasts.
+    const bolt = (x, y, z, up = 190) => { const pts = [[x, y, z]], forks = []; let sx = 0, sz = 0; const n = 13; for (let i = 1; i <= n; i++) { sx += (rand() - .5) * 17; sz += (rand() - .5) * 17; pts.push([x + sx, y + up * i / n, z + sz]); if (i > 3 && i < n - 1 && rand() < .4) { let [a, b, c] = pts[i]; const dx = (rand() - .5) * 26, dz = (rand() - .5) * 26, f = [[a, b, c]]; for (let k = 0; k < 4; k++) f.push([a += dx * (.6 + rand() * .6), b -= 8 + rand() * 9, c += dz * (.6 + rand() * .6)]); forks.push(f); } } return [pts, ...forks]; };
+    const strike = (B, k) => B.forEach((P, w) => { for (let i = 1; i < P.length; i++) loose.line(P[i - 1], P[i], w ? [.4, .6, 1] : INK.w, k * (w ? .8 : 1.5), w ? 1.5 : 3); });
+    const spark = (a, b, n, wild, ink, k, w = 1.5) => { let last = a; for (let i = 1; i <= n; i++) { const u = i / n, g = Math.sin(u * Math.PI) * wild, p = [0, 1, 2].map(q => mix(a[q], b[q], u) + (rand() - .5) * g + (q === 1 ? g * .5 : 0)); loose.line(last, p, ink, k, w); last = p; } };
+
+    // ---------- The monster ----------
+    // Tall as a tower, he comes lurching down the valley towards us, sparks jumping between the bolts in his neck, and as we go by he bends and gropes for us.
+    CRAGS.giant = ['monster']; HOLLOW.giant = ['monster'];
+    GIANTS.monster = { face: true, lasts: 75, off: [46, 60], start: 900, size: 5.6, speed: 10, ink: [.35, 1, .2], puff: true, glade: (s, o) => glade(off(s - 300, o * 1.1), off(s + 60, o * 1.1), 34, 78),
+        act(g, q, gap, dt) { const near = smooth(150, 60, gap) * smooth(-40, 0, gap), face = Math.atan2(flight.x - g.x, -(flight.z - g.z)); g.reach = (g.reach || 0) + (near - (g.reach || 0)) * Math.min(1, dt * 1.2); q.yaw += wrap(face - q.yaw) * g.reach; q.tip = -.34 * g.reach;
+            const k = q.bright * smooth(620, 420, gap); if (k > .02 && Math.sin(g.t * 2.3) + Math.sin(g.t * 5.1) > .3) for (let i = 0; i < 2; i++) { const a = onModel(q, -1.55, 12.4, .05), b = onModel(q, 1.55, 12.4, .05), c = onModel(q, 0, 16.6 + i, 0); spark(a, c, 5, 7, INK.c, k); spark(c, b, 5, 7, INK.c, k); } } };
+
+    // ---------- The laboratory ----------
+    QUIET.lab = { off: [62, 92], r: 12, tall: 60, sight: 720, slope: 99, blind: true, again: 110,
+        make(p) { const W = flight.world, base = Math.max(W.height(p.x, p.z), W.water(p.x, p.z) + 1), y = base + 22; glade(off(p.s - 320, p.off * .8), [p.x, p.z], 26, 60); W.flatten(p.x, p.z, 15, 46, y); redo(W, p.x - 60, p.z - 60, p.x + 60, p.z + 60);
+            Object.assign(p, { far: true, y, r0: 26, x0: p.x, z0: p.z, next: 1.5, on: 9 }); p.items = [{ m: 'labTower', x: p.x, z: p.z, y: y - .4, s: 1.45, yaw: p.face, ink: [.72, .76, 1], step: 0, far: true }]; },
+        tick(p, k, dt) { const q = p.items[0], M = MODELS.labTower, a = onModel(q, ...M.ball[0]), b = onModel(q, ...M.ball[1]), rod = onModel(q, ...M.rod), hot = smooth(1.6, 0, p.on); p.on += dt;
+            for (let i = 0; i < (hot > .1 ? 4 : 1); i++) if (hot > .1 || Math.sin(p.t * 3) + Math.sin(p.t * 7.3) > .1) spark(a, b, 8, 4 + hot * 6, i % 2 ? INK.w : INK.c, k * (.8 + hot), 1.8);
+            if ((p.next -= dt) < 0) { p.next = 3 + rand() * 4; p.on = 0; p.bolt = bolt(...rod); }
+            if (p.on < .5 && p.bolt) strike(p.bolt, k * (p.on < .08 ? 1 : p.on < .15 ? .2 : p.on < .32 ? .9 : .9 * (1 - (p.on - .32) / .18)));
+            if (hot > .02) for (const s of [a, b]) spark(rod, s, 7, 6, INK.c, k * hot, 1.6); q.bright2 = 1; q.ink = hot > .5 ? [1, 1, 1] : [.72, .76, 1]; } };
+    CRAGS.through = CRAGS.through; LANDS.crags = 'castle castle lab lab graveyard carriage owls ruin'; LANDS.hollow = 'graveyard graveyard castle lab carriage carriage owls';
     window.TRANSY = { share, fromWay, steepAt, forget, MOON, PURPLE, BLOOD, teeth };
 })();

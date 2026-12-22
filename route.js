@@ -217,7 +217,7 @@ const GIANTS = {
     cthulhu: { face: true, lasts: 80, off: [155, 210], start: 900, size: 7.5, speed: 8, ink: [.45, .95, .8], puff: true }, skyInvader: { lasts: 55, off: [30, 70], start: 760, high: 92, size: 3.4, rate: .5, speed: 8, ink: [.55, 1, .5] }, dragon: { lasts: 46, escort: 88, off: [40, 54], start: 460, size: 3.1, speed: 15, rate: .42, high: 36, ink: 'r', breath: true }, lung: { lasts: 52, escort: 96, off: [42, 56], start: 460, size: 1.45, speed: 10, rate: .16, high: 36, ink: 'r' }
 };
 // Now and then, instead of the land's own giant, one of the wanderers: never the same one twice running, and the ape and the lizard keep out of the sea.
-function roamer(K) { const f = flight; if (rand() > .32) return null; const l = ['bigApe', 'megaLizard', 'cthulhu', 'skyInvader'].filter(k => k !== f.lastRoam && !(GIANTS[k].dry && K.sea)); return f.lastRoam = l[Math.floor(rand() * l.length)]; }
+function roamer(K) { const f = flight; if (K.spook || rand() > .32) return null; const l = ['bigApe', 'megaLizard', 'cthulhu', 'skyInvader'].filter(k => k !== f.lastRoam && !(GIANTS[k].dry && K.sea)); return f.lastRoam = l[Math.floor(rand() * l.length)]; }
 function callGiant(want) {
     const f = flight, W = f.world; for (const d of [0, 400, 1000]) { const [x, z] = onWay(way.at + d); if (W.depth(x, z) > 0 || W.caved(x, z) > 0) return false; }      // nothing great comes by where the sea is near, nor under a roof
     for (let tries = 0; tries < 8; tries++) {
@@ -228,6 +228,7 @@ function callGiant(want) {
         if (G.wet && K.sea) { const R = { whale: 52, turtleIsle: 74, kraken: 56 }[kind] || 50; let shut = false; for (let i = 0; i < 14 && !shut; i++) shut = W.height(x + Math.cos(i / 14 * TAU) * R, z + Math.sin(i / 14 * TAU) * R) > W.water(x, z) - 1; for (let a = Math.floor((x - R) / PATCH); a <= Math.floor((x + R) / PATCH) && !shut; a++) for (let b = Math.floor((z - R) / PATCH); b <= Math.floor((z + R) / PATCH) && !shut; b++) shut = W.patch(a, b).some(q => q.m.startsWith('karst') && Math.hypot(q.x - x, q.z - z) < R + 6); if (shut) continue; }      // out at sea, clear water all round
         if (G.wet) { const [c1, c2, ct] = W.country(x, z), C = ct < .5 ? c1 : c2; if (C.wet === 'o' && !(C.giant || []).includes(kind)) continue; }      // no whale swims in lava
         if (G.wet) { let wet = 0; for (const [u, v] of [[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16], [28, 0], [-28, 0]].concat(G.long ? [-1, -.5, .5, 1].map(k => [ax * k * G.long, az * k * G.long]) : [])) wet += W.height(x + u, z + v) < W.water(x + u, z + v) - .4 ? 1 : 0; if (wet < (G.long ? 10 : 6)) continue; }
+        if (G.glade) G.glade(s, off);
         if (G.start && !G.escort && !G.high) { const top = W.surface(x, z) + 24; if ([380, 220, 120].some(on => { const [ex, ez] = onWay(s - on), ey = W.surface(ex, ez) + 6; for (let u = .1; u < .95; u += .08) if (W.surface(mix(ex, x, u), mix(ez, z, u)) > mix(ey, top, u)) return true; })) continue; }      // clear of the hills
         if (G.leap || G.wet) { // only where nothing stands in the way of seeing it
             let blocked = false; const top = W.surface(x, z) + 13; for (const on of [40, 90]) { const [ex, ez] = onWay(way.at + on); for (let u = .1; u < .95; u += .06) if (W.surface(mix(ex, x, u), mix(ez, z, u)) > mix(f.y, top, u)) blocked = true; } if (blocked) continue; }
@@ -313,6 +314,7 @@ function moveGiant(dt, all) {
         for (const s of [-1, 1]) smoke(...at(s * .85, 8.7, 1.35), 26, k * .9, { lean: .5, rate: .8 }); const turn = Math.sin(g.t * .45) * .55; for (const s of [-1, -.5, 0, .5, 1]) { const A = at(s * .4, 8.32, -1.1), B = at(Math.sin(turn) * 17 + s * 2.2, 1.5, -1.1 - Math.cos(turn) * 17); for (let i = 0; i < 5; i++) loose.line([0, 1, 2].map(q => mix(A[q], B[q], i / 5)), [0, 1, 2].map(q => mix(A[q], B[q], (i + 1) / 5)), INK.y, k * .5 * (1 - i / 5), 1.2); } }
     if (g.kind === 'skyInvader') g.yaw = Math.atan2(f.x - g.x, -(f.z - g.z));      // always facing us, flat as on a screen
     all.push(g.it = { m: beat > 0 ? 'bigApeBeat' : g.kind, x: g.x, y, z: g.z, s: size, yaw: g.yaw, step: beat > 0 ? beat * 2.2 % 1 : g.step, ink: g.ink, bright: smooth(0, 4, g.t) * smooth(G.lasts, G.lasts - 4, g.t) });
+    if (G.act) G.act(g, g.it, gap, dt);
 }
 // Quiet company: drifts of small jellyfish, a balloon or two, a rover pottering round a base, the lighthouse turning.
 function company(dt, all) {
