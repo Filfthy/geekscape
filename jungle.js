@@ -216,6 +216,10 @@
     };
     pose('monkeySit', 16, (M, u) => monkey(M, { lean: .1 + .05 * Math.sin(u * TAU), tail: Math.sin(u * TAU) * .6, look: Math.sin(u * TAU * 2) * .7 * (u > .5 ? 1 : -.4) }));
     make('monkeyLeap', M => monkey(M, { lean: -1.25, leap: 1 }));
+    // A monkey swimming: only its head above the water, the long drooping nose of the swamp monkeys, ears, and the eyes.
+    make('monkeyHead', M => { const rings = [-.3, -.18, 0, .18, .3, .38].map((y, j) => M.ring(0, y + .1, 0, [.12, .3, .36, .32, .22, .06][j], 8)); M.loft(rings, 0, { caps: [true, true], hoops: [2] });
+        tube(M, [[0, .12, -.32, .1], [0, .05, -.48, .11], [0, -.08, -.52, .08]], 0, 6, { hoops: false });      // the nose
+        for (const s of [-1, 1]) { M.line(Array.from({ length: 6 }, (_, i) => [s * (.36 + Math.cos(i / 6 * TAU) * .08), .16 + Math.sin(i / 6 * TAU) * .1, .02]), 0, true); M.line([[s * .1, .24, -.31], [s * .17, .22, -.29]], 1); } });
 
     // A crocodile: the flat armoured body, the tail sweeping side to side; yellow eyes up on top of the head, white teeth along the jaw.
     // As it swims, only the eyes, the snout and the ridges of its back show above the water. Snapping, it lunges up, jaws wide.
