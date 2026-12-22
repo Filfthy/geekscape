@@ -107,8 +107,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom wing';
-    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom boats wing';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump wing';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump boats wing';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -196,6 +196,24 @@
             const e = (cols - 1) / 2 * gap + gap * .9, bx = p.x + ax * e + dx * gap * .5, bz = p.z + az * e + dz * gap * .5; if (wet(bx, bz, 7) && fromWay(bx, bz) > 14) p.items.push({ m: 'feedBarge', x: bx, z: bz, y: w, s: 1, yaw: Math.atan2(dx, -dz), ink: [1, 1, 1], ph: 0 }); },
         tick(p) { const T = flight.time; for (const q of p.items) q.y = p.w + Math.sin(T * .7 + q.ph) * .06; } };
     // A cable car across the fjord from cliff top to cliff top: a station at each lip, the cable slung high over the water, two red cabins passing each other, there and back.
+    // Base jumpers on a cliff lip high over the fjord: one after another they leap, fall, their canopies pop open, and they spiral down to a boat waiting below.
+    const CHUTES = [[1, .15, .1], [1, .85, .1], [.2, .45, 1]];
+    QUIET.baseJump = { off: [0, 0], r: 0, tall: 2, sight: 1100, wet: true, blind: true, again: 220,
+        make(p) { const W = flight.world, [cx, cz, h] = onWay(p.s), [ax, az] = ahead(h), out = side(), dx = -az * out, dz = ax * out; if (nearIce(W, p)) return false;
+            const { foot, top, prof } = across(W, cx, cz, dx, dz); if (top === null || foot === null) return false; let T = null; for (let i = 0; i < prof.length && !T; i++) { const q = prof[i]; if (q[1] > SEA + 50 && q[1] < SEA + 85 && q[1] - W.height(q[0] - dx * 8, q[2] - dz * 8) > 24 && W.height(q[0] + dx * 6, q[2] + dz * 6) - q[1] < 5) T = q; } if (!T) return false;      // the lowest ledge over a sheer drop, low enough to be in view
+            const d = Math.max(13, foot - 16), lx = cx + dx * d, lz = cz + dz * d; if (W.water(lx, lz) - W.height(lx, lz) < 1.5) return false;
+            for (const back of [220, 150]) { const [bx, bz] = onWay(p.s - back), A = [bx, SEA + 14, bz]; for (let i = 1; i < 24; i++) { const u = i / 24, x = A[0] + (T[0] - A[0]) * u, z = A[2] + (T[2] - A[2]) * u, y = A[1] + (T[1] - 10 - A[1]) * u; if (W.height(x, z) > y) return false; } }      // the jump can be seen from back along the way, not hidden round a bend
+            const n = 2 + (rand() < .5 ? 1 : 0), yaw = Math.atan2(-dx, dz); p.items = [{ m: 'boat', x: lx, z: lz, y: SEA - .1, s: 1.3, yaw: yaw + Math.PI / 2, ink: [.95, .95, 1] }];
+            p.J = Array.from({ length: n }, (_, k) => { const sd = (k - (n - 1) / 2) * 2.2, x = T[0] + az * out * sd - dx * .5, z = T[2] - ax * out * sd - dz * .5; return { st: 'stand', q: { m: 'visitor', x, z, y: W.height(x, z), s: 1.6, yaw: yaw + Math.PI, ink: CHUTES[k % 3] }, ink: CHUTES[k % 3], t: 0, wait: k * 1.1 }; });
+            for (const j of p.J) p.items.push(j.q); Object.assign(p, { dx, dz, land: [lx, lz], top: T[1] }); },
+        tick(p, k, dt) { const gap = p.s - way.at; if (!p.go && gap < 280) p.go = true; if (!p.go) return;
+            for (const j of p.J) { const q = j.q; j.t += dt; if (j.st === 'stand') { if (j.t > j.wait) { Object.assign(j, { st: 'fall', t: 0, x0: q.x, y0: q.y + 1, z0: q.z, tf: Math.min(1.9, Math.sqrt(Math.max(1, (q.y - SEA - 30) / 4.4))) }); Object.assign(q, { m: 'skydiver', s: 2.2, ink: j.ink }); } continue; }
+                if (j.st === 'fall') { const t = j.t, o = 5 * t; Object.assign(q, { x: j.x0 - p.dx * o, z: j.z0 - p.dz * o, y: j.y0 - 4.4 * t * t, tip: -.1, yaw: Math.atan2(-p.dx, p.dz) + Math.sin(t * 3) * .2 });
+                    if (t > j.tf) Object.assign(j, { st: 'fly', t: 0, a: rand() * TAU, s: Math.sign(rand() - .5) }); continue; }
+                if (j.st === 'fly') { q.m = 'paraCanopy'; q.tip = 0; q.s = 2.5 * Math.min(1, .25 + j.t * 1.1); const ly = q.y - SEA, left = Math.max(.5, ly / 4), tx = p.land[0] + Math.cos(j.a) * 4, tz = p.land[1] + Math.sin(j.a) * 4, ddx = tx - q.x, ddz = tz - q.z, dd = Math.hypot(ddx, ddz), v = Math.min(9, dd / left + 1.5);
+                    const turn = Math.sin(j.t * .7) * .8 * j.s, hx = ddx / (dd || 1), hz = ddz / (dd || 1), c = Math.cos(turn), sn = Math.sin(turn), mx = hx * c - hz * sn, mz = hx * sn + hz * c;      // swinging S-turns down towards the boat
+                    q.x += mx * v * dt; q.z += mz * v * dt; q.y -= 4 * dt; q.yaw = Math.atan2(mx, -mz); if (q.y < SEA + 1.8) { j.st = 'down'; j.t = 0; } continue; }
+                if (j.st === 'down') { q.y = SEA + 1.8 - j.t * .8; q.fade = Math.max(0, 1 - j.t / 2.5); } } } };
     QUIET.cableCar = { off: [0, 0], r: 3, tall: 2, sight: 1100, wet: true, blind: true, again: 260,
         make(p) { const W = flight.world, [cx, cz, h] = onWay(p.s), [ax, az] = ahead(h), ends = []; p.items = []; if (nearIce(W, p)) return false;
             for (const out of [-1, 1]) { const dx = -az * out, dz = ax * out, { top, prof } = across(W, cx, cz, dx, dz); if (top === null) return false; let T = null; for (let i = prof.length - 1; i >= 0 && !T; i--) { const q = prof[i]; if (q[1] > SEA + 55 && q[1] - W.height(q[0] - dx * 8, q[2] - dz * 8) > 22) T = q; } if (!T) return false;
