@@ -499,4 +499,25 @@
         M.box(P[0], 1.25, .05, .26, .28, .26, 4); M.line([[P[0] - .12, .6, -.15], [P[0] - .14, .45, -.75], [P[0] - .12, .1, -.95]], 2); M.line([[P[0] + .12, .6, -.15], [P[0] + .14, .45, -.75], [P[0] + .12, .1, -.95]], 2);      // helmet, legs out in front
         M.line([[P[0] - .22, 1.15, 0], [-.1, 1.2, 0]], 2); M.line([[P[0] + .22, 1.15, 0], [.1, 1.2, 0]], 2); });      // hands on the brakes
 
+    // The Midgard Serpent, coiled down the length of a wide sound: four great loops rising out of the water and arching high over the way, so we fly right through them, a fin of spines along its back; at the far end its neck rears up beside the way and its head looks down at us, jaws working.
+    for (const side of [1, -1]) pose('worldSerpent' + (side > 0 ? 0 : 1), 24, (M, u) => { const turns = 4, L = 136, A = 22, cy = -2, N = turns * 24, ph = u * TAU;
+        const at = t => { const th = -Math.PI / 2 + t * turns * TAU + .22 * Math.sin(ph - t * TAU * 2) * side, B = 24 + .9 * Math.sin(ph * 2 - t * 9); return [side * A * Math.cos(th), cy + B * Math.sin(th), L / 2 - t * L, th]; };
+        const rad = t => 2.4 + 1.5 * Math.min(1, t / .3), path = []; for (let i = 0; i <= N; i++) { const t = i / N, q = at(t); path.push([q[0], q[1], q[2], rad(t)]); }
+        tube(M, path, 0, 8, { posts: 2 });      // the coils
+        for (let i = 2; i < N; i += 3) { const t = i / N, q = at(t), r = rad(t), ox = Math.cos(q[3]) * side, oy = Math.sin(q[3]), b0 = at(t - .006), b1 = at(t + .006);      // a spine standing out from the back of each coil
+            const base0 = [b0[0] + ox * r * .9, b0[1] + oy * r * .9, b0[2]], base1 = [b1[0] + ox * r * .9, b1[1] + oy * r * .9, b1[2]], tip = [q[0] + ox * (r + 2.6), q[1] + oy * (r + 2.6), q[2] + 1.2];
+            M.faces([base0, base1, tip], [0, 1, 2, 0, 2, 1]); M.line([base0, tip, base1], 8); }
+        M.line(path.filter((_, i) => i % 2 === 0).map(([x, y, z, r]) => { const d = Math.hypot(x, y - cy) || 1; return [x - x / d * r * .95, y - (y - cy) / d * r * .95, z]; }), 4);      // the pale belly on the inside of the coils
+        const sw = .12 * Math.sin(ph), nk = [[side * 21, -10, -72, 3.9], [side * 21.5, 4, -78, 3.9], [side * 21, 18, -84, 3.7], [side * 19.5, 30, -87, 3.4], [side * (18 + sw * 6), 39, -86, 3.1]]; tube(M, nk, 0, 8, { posts: 2 });      // the neck rising out of the water
+        for (let i = 0; i < nk.length - 1; i++) { const a = nk[i], b = nk[i + 1], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; M.faces([[m[0], m[1] + 1, m[2] - 2.6], [m[0], m[1] - 1, m[2] - 3], [m[0], m[1] + 1.5, m[2] - 6.2]], [0, 1, 2, 0, 2, 1]); M.line([[m[0], m[1] + 1, m[2] - 2.6], [m[0], m[1] + 1.5, m[2] - 6.2], [m[0], m[1] - 1, m[2] - 3]], 8); }      // spines down the back of the neck
+        const H = nk[nk.length - 1], yaw = -side * .45 + sw, pitch = .5, jaw = .3 + .14 * Math.sin(ph * 2), cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const X = ([x0, y0, z0]) => { const x = x0 * 1.7, y = y0 * 1.7, z = z0 * 1.7, y1 = y * cp - z * sp, z1 = y * sp + z * cp; return [H[0] + x * cyw + z1 * syw, H[1] + y1, H[2] - x * syw + z1 * cyw]; }, ring = (z, w, h, y = 0) => Array.from({ length: 8 }, (_, i) => X([Math.cos(i / 8 * TAU) * w, y + Math.sin(i / 8 * TAU) * h, z]));
+        M.loft([ring(-1.5, 3.2, 3), ring(1.5, 3.6, 3.1, .6), ring(4.5, 3, 2.4, .8), ring(8, 2.1, 1.4, .6), ring(10.5, 1.2, .8, .4)], 0, { caps: true, hoops: [1, 3] });      // the skull and upper jaw
+        const J = ([x, y, z]) => X([x, y * Math.cos(jaw) - z * Math.sin(jaw) - 1.2, y * Math.sin(jaw) + z * Math.cos(jaw) + .5]), jr = (z, w, h) => Array.from({ length: 8 }, (_, i) => J([Math.cos(i / 8 * TAU) * w, -Math.abs(Math.sin(i / 8 * TAU)) * h, z]));
+        M.loft([jr(0, 2.6, 1.2), jr(4, 2.2, 1), jr(8, 1.5, .7), jr(10, .9, .4)], 0, { caps: true });      // the lower jaw, opening and closing
+        for (let k = 0; k < 6; k++) for (const sd of [-1, 1]) { const z = 3 + k * 1.3, w = 2.4 - k * .22; M.line([X([sd * w, -.5, z]), X([sd * w, -1.5, z + .3])], 1); M.line([J([sd * (w - .1), 0, z]), J([sd * (w - .1), 1, z + .3])], 1); }      // fangs
+        for (const sd of [-1, 1]) { M.faces([X([sd * 2.3, 2.2, 1.6]), X([sd * 1.6, 2.6, 2.6]), X([sd * 1.2, 2.3, 1.4])], [0, 1, 2, 0, 2, 1]); M.line([X([sd * 2.3, 2.2, 1.6]), X([sd * 1.6, 2.6, 2.6]), X([sd * 1.2, 2.3, 1.4])], 4, true);      // burning yellow eyes
+            tube(M, [[...X([sd * 2, 2.6, -.5]), 1], [...X([sd * 3.2, 4.2, -3.5]), .7], [...X([sd * 3.6, 4.6, -6.5]), .15]], 4, 5); M.line([X([sd * 1.2, 1.3, 9.6]), X([sd * 1, 1.6, 9])], 0); }      // swept-back horns, nostrils
+    });
+
 })();
