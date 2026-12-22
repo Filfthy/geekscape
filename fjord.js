@@ -70,8 +70,11 @@
         const L = 42, B = 8.5, hull = z => { const t = (z + L / 2) / L, w = B / 2 * (t < .18 ? Math.sqrt(t / .18) : t > .9 ? 1 - (t - .9) / .1 * .25 : 1); return w; };
         const rings = [-3, 1.8, 3.2].map(y => Array.from({ length: 13 }, (_, i) => { const z = -L / 2 + i / 12 * L, w = hull(z) * (y < 0 ? .7 : 1); return [[-w, y, z], [w, y, z]]; }));
         for (const [k, R] of rings.entries()) { M.line(R.map(p => p[0]), 0); M.line(R.map(p => p[1]), 0); M.line([R[0][0], R[0][1]], 0); M.line([R[12][0], R[12][1]], 0); if (k) for (let i = 0; i < 13; i += 2) for (const s of [0, 1]) M.line([rings[k - 1][i][s], R[i][s]], 0); }
-        const P = [], T = []; for (let i = 0; i < 13; i++) for (const k of [0, 1, 2]) P.push(...rings[k][i]); for (let i = 0; i < 12; i++) for (let k = 0; k < 2; k++) for (const s of [0, 1]) { const a = (i * 3 + k) * 2 + s, b = ((i + 1) * 3 + k) * 2 + s; T.push(a, b, b + 2, a, b + 2, a + 2); } M.faces(P, T);
-        for (const [y, len, z0] of [[3.2, 26, -9], [5.6, 20, -7], [8, 13, -5]]) { M.box(0, y, z0 + len / 2 - 4, B * .82, 2.4, len, 1); for (const s of [-1, 1]) for (let i = 0; i < Math.floor(len / 2); i++) M.line([[s * B * .41 * 1.01, y + 1, z0 - 3.5 + i * 2], [s * B * .41 * 1.01, y + 1.6, z0 - 3.5 + i * 2]], 4); }
+        const P = [], T = []; for (let i = 0; i < 13; i++) for (const k of [0, 1, 2]) P.push(...rings[k][i]); for (let i = 0; i < 12; i++) for (let k = 0; k < 2; k++) for (const s of [0, 1]) { const a = (i * 3 + k) * 2 + s, b = ((i + 1) * 3 + k) * 2 + s; T.push(a, b, b + 2, a, b + 2, a + 2); }
+        for (const i of [0, 12]) for (let k = 0; k < 2; k++) { const a = (i * 3 + k) * 2; T.push(a, a + 1, a + 3, a, a + 3, a + 2); }      // the stern plate, and the stem
+        for (let i = 0; i < 12; i++) { const a = (i * 3 + 2) * 2, b = a + 6; T.push(a, a + 1, b + 1, a, b + 1, b); } M.faces(P, T);      // the deck over the hull, bow to stern
+        for (let x = -2; x <= 2.1; x += 1) M.line([[x, 2.1, L / 2 + .02], [x, 2.7, L / 2 + .02]], 4);      // lit windows across her stern
+        for (const [y, len, z0] of [[3.2, 26, -9], [5.6, 20, -7], [8, 13, -5]]) { M.box(0, y, z0 + len / 2 - 4, B * .82, 2.4, len, 1); for (const s of [-1, 1]) for (let i = 0; i < Math.floor(len / 2); i++) M.line([[s * B * .41 * 1.01, y + 1, z0 - 3.5 + i * 2], [s * B * .41 * 1.01, y + 1.6, z0 - 3.5 + i * 2]], 4); for (let x = -2.6; x <= 2.7; x += 1.3) for (const z of [z0 - 4.02, z0 + len - 3.98]) M.line([[x, y + 1, z], [x, y + 1.6, z]], 4); }
         M.box(0, 10.4, 1, 2.6, 4, 3.6, 2); M.box(0, 14.4, 1, 2.7, .6, 3.7, 0);      // the red funnel with its black top
         M.line([[0, 3.2, L / 2 - 1], [0, 9, L / 2 - 4]], 0); M.line([[0, 3.2, -L / 2 + 2], [0, 12, -L / 2 + 8]], 0);      // mast and stay
     });
@@ -373,16 +376,19 @@
         const L = 72, B = 12, hull = z => { const t = (z + L / 2) / L; return B / 2 * (t < .2 ? Math.sqrt(t / .2) : t > .93 ? 1 - (t - .93) / .07 * .2 : 1); };
         const rings = [-3, 1.5, 4.2].map(y => Array.from({ length: 17 }, (_, i) => { const z = -L / 2 + i / 16 * L, w = hull(z) * (y < 0 ? .75 : 1); return [[-w, y + (i === 0 ? .8 : 0), z], [w, y + (i === 0 ? .8 : 0), z]]; }));
         for (const [k, R] of rings.entries()) { M.line(R.map(p => p[0]), 0); M.line(R.map(p => p[1]), 0); M.line([R[0][0], R[0][1]], 0); M.line([R[16][0], R[16][1]], 0); if (k) for (let i = 0; i < 17; i += 4) for (const s of [0, 1]) M.line([rings[k - 1][i][s], R[i][s]], 0); }
-        const P = [], T = []; for (let i = 0; i < 17; i++) for (const k of [0, 1, 2]) P.push(...rings[k][i]); for (let i = 0; i < 16; i++) for (let k = 0; k < 2; k++) for (const s of [0, 1]) { const a = (i * 3 + k) * 2 + s, b = ((i + 1) * 3 + k) * 2 + s; T.push(a, b, b + 2, a, b + 2, a + 2); } M.faces(P, T);
+        const P = [], T = []; for (let i = 0; i < 17; i++) for (const k of [0, 1, 2]) P.push(...rings[k][i]); for (let i = 0; i < 16; i++) for (let k = 0; k < 2; k++) for (const s of [0, 1]) { const a = (i * 3 + k) * 2 + s, b = ((i + 1) * 3 + k) * 2 + s; T.push(a, b, b + 2, a, b + 2, a + 2); }
+        for (const i of [0, 16]) for (let k = 0; k < 2; k++) { const a = (i * 3 + k) * 2; T.push(a, a + 1, a + 3, a, a + 3, a + 2); }      // the stern plate, and the stem
+        for (let i = 0; i < 16; i++) { const a = (i * 3 + 2) * 2, b = a + 6; T.push(a, a + 1, b + 1, a, b + 1, b); } M.faces(P, T);      // the deck over the hull, bow to stern
+        for (const s of [0, 1]) M.line([rings[0][16][s], rings[1][16][s], rings[2][16][s]], 0); for (let x = -3.6; x <= 3.7; x += 1.2) M.line([[x, 2.2, L / 2 + .02], [x, 3.1, L / 2 + .02]], 4);      // her stern: the corners and a row of lit windows
         for (const s of [-1, 1]) M.line(Array.from({ length: 13 }, (_, i) => { const z = -L / 2 + 6 + i * 5; return [s * hull(z) * 1.01, 2.4, z]; }), 1);      // a white band along the hull
         const H = 2.2; for (let d = 0; d < 7; d++) { const y = 4.2 + d * H, front = -L / 2 + 14 + d * 2.2, back = L / 2 - 5 - (d > 4 ? (d - 4) * 6 : 0), len = back - front, w = B * (d < 6 ? .92 : .7);
             M.box(0, y, (front + back) / 2, w, H, len, 1);
             for (const s of [-1, 1]) for (let z = front + 1.2; z < back - .8; z += 1.9) M.line([[s * w / 2 * 1.01, y + .7, z], [s * w / 2 * 1.01, y + 1.5, z]], 4);      // lit windows
-            for (let x = -w / 2 + 1; x < w / 2 - .5; x += 1.6) M.line([[x, y + .7, front - .02], [x, y + 1.5, front - .02]], 4); }
-        const top = 4.2 + 7 * H; M.box(0, top - H, -L / 2 + 14 + 4 * 2.2, B + 3, .5, 3, 1);      // bridge wings
+            for (let x = -w / 2 + 1; x < w / 2 - .5; x += 1.6) { M.line([[x, y + .7, front - .02], [x, y + 1.5, front - .02]], 4); M.line([[x, y + .7, back + .02], [x, y + 1.5, back + .02]], 4); } }
+        const top = 4.2 + 7 * H; M.box(0, top - 2 * H, -L / 2 + 24.6, B + 3, .5, 3, 1);      // bridge wings
         for (const s of [-1, 1]) for (let i = 0; i < 7; i++) M.box(s * (B * .46 + .5), 6.6, -L / 2 + 22 + i * 5.4, .9, .9, 3.6, 8);      // lifeboats along her sides
-        M.box(0, top, 22, 4.4, 5.5, 8, 7); M.box(0, top + 5.5, 22, 4.5, .5, 8.1, 0);      // the funnel, blue with a dark cap
-        M.box(0, top, -L / 2 + 23, 1.4, 3, 1.4, 1); M.box(0, top + 3, -L / 2 + 23, 3.4, .5, .9, 1); });      // the radar mast
+        M.box(0, top, 13.5, 4.4, 5.5, 8, 7); M.box(0, top + 5.5, 13.5, 4.5, .5, 8.1, 0);      // the funnel, blue with a dark cap
+        M.box(0, top, -L / 2 + 30, 1.4, 3, 1.4, 1); M.box(0, top + 3, -L / 2 + 30, 3.4, .5, .9, 1); });      // the radar mast
 
     // A sauna on the shore: a little red timber hut with a turf roof and a stove pipe, a glowing window, and a plank jetty on posts running out over the fjord to a ladder.
     make('saunaJetty', M => {
