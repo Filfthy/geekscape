@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate canoes canoes monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate canoes canoes monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -196,6 +196,17 @@
             if (p.items.length < 5) return false;
             for (const q of p.items.slice(0, 3)) { const a = rand() * TAU, d = q.s + .5; if (W.height(q.x + Math.cos(a) * d, q.z + Math.sin(a) * d) < w - .5) p.items.push({ m: 'lilyFlower', x: q.x + Math.cos(a) * d, z: q.z + Math.sin(a) * d, y: w - .03, s: 1.3, yaw: rand() * TAU, ink: INK.w, ph: rand() * TAU }); } },
         tick(p, k, dt) { const T = flight.time; for (const q of p.items) { q.y = p.w - .03 + Math.sin(T * .9 + q.ph) * .04; q.yaw += Math.sin(T * .2 + q.ph) * dt * .02; } } };
+    // Dugout canoes paddling down the river, one or two, steering round the bends to keep in the water and clear of the way, a ripple at each bow.
+    QUIET.canoes = { off: [12, 28], r: 8, tall: 4, sight: 380, wet: true, again: 140,
+        make(p) { const W = flight.world, w = W.water(p.x, p.z), S = 1.15, wet = (x, z) => W.height(x, z) < w - .7 && fromWay(x, z) > 7;
+            let best = null; for (let i = 0; i < 12 && best === null; i++) { const yaw = p.h + Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .25, [fx, fz] = ahead(yaw); if ([-5, -2, 0, 2, 6].every(d => wet(p.x + fx * d * S, p.z + fz * d * S))) best = yaw; }
+            if (best === null) return false; const [fx, fz] = ahead(best), n = rand() < .4 ? 2 : 1; p.w = w; p.S = S;
+            p.items = Array.from({ length: n }, (_, i) => ({ m: 'dugout', x: p.x - fx * i * 13, z: p.z - fz * i * 13, y: w - .2, s: S, yaw: best, ink: [.75, .48, .22], step: rand() })); },
+        tick(p, k, dt) { const W = flight.world, S = p.S, wet = (x, z) => W.height(x, z) < p.w - .7 && fromWay(x, z) > 7, T = flight.time;
+            for (const q of p.items) { const [fx, fz] = ahead(q.yaw), bow = (yaw, d) => { const [a, b] = ahead(yaw); return wet(q.x + a * d * S, q.z + b * d * S); };
+                q.step = (q.step + dt * .7) % 1; q.y = p.w - .2 + Math.sin(T * 1.3 + q.x) * .04;
+                if (bow(q.yaw, 7)) { q.x += fx * dt * 3; q.z += fz * dt * 3; } else q.yaw += (bow(q.yaw - .5, 6) ? -1 : 1) * dt * .6;
+                const nose = [q.x + fx * 4.9 * S, p.w + .05, q.z + fz * 4.9 * S]; for (const sd of [-1, 1]) loose.line(nose, [nose[0] - fx * 3 + fz * sd * 1.2, p.w + .05, nose[2] - fz * 3 - fx * sd * 1.2], INK.w, k * .45, 1); } } };      // the bow ripple
     // A river steamer churning up the river towards us, its stern wheel turning, smoke rising from its funnel, a wake spreading behind; it steers round the bends to keep in the water and clear of the way.
     QUIET.steamer = { off: [14, 30], r: 10, tall: 10, sight: 420, wet: true, again: 150,
         make(p) { const W = flight.world, w = W.water(p.x, p.z), S = .85, wet = (x, z) => W.height(x, z) < w - 1.2 && fromWay(x, z) > 8;

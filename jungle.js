@@ -396,4 +396,15 @@
         for (const [sx, fz, px] of roots) { const w = r() * .3, pts = fz ? [[base[0] + sx * .5, 8.2, base[2] + fz * .4, .32], [sx * (px - .4), 8.4, fz * 1.05, .26], [sx * px, 6.4, fz * 1.12, .23], [sx * (px + w * .5), 3.4, fz * 1.02, .2], [sx * (px + w), 1, fz * 1.06, .18], [sx * (px + .4 + w), -.2, fz * 1.8, .16]]
                 : [[base[0] + sx * .6, 8.2, base[2], .32], [sx * 2.4, 8.3, 0, .28], [sx * 3.5, 6.4, .1, .25], [sx * 3.46, 4.2, -.1 + w, .22], [sx * 3.6, 3.1, .2, .2], [sx * 4.2, 2.9, .3, .18]];
             tube(M, pts, 10, 5, { hoops: false }); } });
+
+    // A dugout canoe, three paddlers in it stroking in turn, each on their own side.
+    pose('dugout', 12, (M, u) => { const sec = (z, w, d, k = 1) => [[-w, .45, z], [-w * .8, .1 * k, z], [0, -d, z], [w * .8, .1 * k, z], [w, .45, z]];
+        M.loft([sec(-4.6, .05, .1, .2), sec(-3.6, .5, .4), sec(0, .72, .55), sec(3.6, .5, .4), sec(4.6, .05, .1, .2)], 10, { caps: true, hoops: [2] });
+        const tops = [2, 4, 5], box = (y0, y1, w0, w1, d, z) => [[y0, w0], [y1, w1]].map(([y, w]) => [[-w, y, z - d], [w, y, z - d], [w, y, z + d], [-w, y, z + d]]);
+        for (let i = 0; i < 3; i++) { const z = -2.6 + i * 2.6, sd = i % 2 ? 1 : -1, ph = u * TAU + i * 2.1, sn = Math.sin(ph), lean = .12 * Math.cos(ph);
+            M.loft(box(.3, 1.35, .3, .36, .2, z + lean * .5), tops[i], { caps: true });      // the body, sitting
+            M.loft([[1.42, .1], [1.6, .24], [1.85, .25], [2.05, .16], [2.12, .04]].map(([y, r]) => Array.from({ length: 6 }, (_, j) => { const a = j / 6 * TAU; return [Math.cos(a) * r, y, z + lean + Math.sin(a) * r]; })), 1, { caps: true, hoops: [2] });      // the head
+            const zb = z - .3 - Math.cos(ph), B = [sd * 1.05, .05 - .5 * sn, zb], G = [sd * .2, 1.75 + .12 * sn, z * .75 + zb * .25 - .15], H = G.map((v, k) => v + (B[k] - G[k]) * .4), dl = Math.hypot(B[0] - G[0], B[1] - G[1], B[2] - G[2]), D = [0, 1, 2].map(k => (G[k] - B[k]) / dl);
+            M.line([G, B], 1); M.line([[-sd * .34, 1.28, z + lean], G], tops[i]); M.line([[sd * .34, 1.28, z + lean], H], tops[i]);      // the paddle, a hand on its grip and a hand low down
+            const up = .7, w = .15; M.line([[B[0], B[1], B[2] - w], [B[0] + D[0] * up, B[1] + D[1] * up, B[2] + D[2] * up - w * .7], [B[0] + D[0] * up, B[1] + D[1] * up, B[2] + D[2] * up + w * .7], [B[0], B[1], B[2] + w]], 1, true); } });      // its blade
 })();
