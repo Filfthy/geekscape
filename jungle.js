@@ -625,6 +625,24 @@
             const H = [sd * .32, 1.55 + bob, .3], F = [sd * .3, fy, fz], A = [sd * .3, fy + .45, fz + .32], K = [sd * .36, (H[1] + A[1]) / 2 + .05, Math.min(H[2], A[2]) - .55];
             M.loft([ring(H[2] - .05, .3, .32, H[1], H[0]), ring(K[2], .17, .18, K[1], K[0])], 0, { caps: [false, true], hoops: [0] }); M.line([K, A, F], 0); M.line([F, [F[0], F[1], F[2] - .42]], 0); } });      // the legs
 
+    // A jungle elephant walking: a round body and domed head, big ears swaying, short ivory tusks, legs like pillars stepping one after another, the tail swinging. 'Link' holds its trunk out level to take the tail of the one in front.
+    for (const link of [false, true]) { const name = link ? 'jungleElephantLink' : 'jungleElephant';
+        pose(name, 16, (M, u) => { const bob = .05 * Math.cos(u * TAU * 2), ring = (z, rx, ry, y, x = 0) => Array.from({ length: 8 }, (_, i) => [x + Math.cos(i / 8 * TAU) * rx, y + Math.sin(i / 8 * TAU) * ry, z]);
+            M.loft([ring(-1.35, .7, .8, 2 + bob), ring(-.9, .95, 1.05, 2.02 + bob), ring(0, 1, 1.05, 1.98 + bob), ring(.9, .98, 1, 1.98 + bob), ring(1.45, .8, .85, 1.98 + bob), ring(1.75, .42, .48, 2.04 + bob)], 0, { caps: true, hoops: [1, 3] });      // the body
+            M.loft([ring(-1.2, .55, .62, 2.3 + bob), ring(-1.65, .62, .72, 2.36 + bob), ring(-2.02, .46, .56, 2.2 + bob), ring(-2.2, .3, .34, 2.02 + bob)], 0, { caps: true, hoops: [1] });      // the head
+            const sw = .12 * Math.sin(u * TAU), T = link ? [[0, 1.98 + bob, -2.2, .27], [0, 1.85 + bob, -2.55, .22], [0, 1.85 + bob, -2.95, .16], [0, 1.95 + bob, -3.3, .11], [0, 1.82 + bob, -3.42, .08]]
+                : [[0, 1.98 + bob, -2.2, .27], [sw * .3, 1.45 + bob, -2.42, .22], [sw * .7, .9, -2.5, .16], [sw, .45, -2.42, .11], [sw * 1.1, .3, -2.28, .08]];
+            tube(M, T, 0, 6, { hoops: false });      // the trunk
+            for (const sd of [-1, 1]) { const f = .06 * Math.sin(u * TAU + (sd > 0 ? 1 : 0)), E = [[sd * .55, 2.8 + bob, -1.62], [sd * (1.25 + f), 2.75 + bob, -1.3 + f], [sd * (1.42 + f), 2.05 + bob, -1.18 + f * 2], [sd * (1.05 + f), 1.42 + bob, -1.3 + f * 2], [sd * .6, 1.65 + bob, -1.62]];
+                M.faces(E, [0, 1, 2, 0, 2, 3, 0, 3, 4]); M.line(E, 0, true); M.line([[sd * .62, 2.6 + bob, -1.6], [sd * 1.15, 2.4 + bob, -1.36 + f], [sd * 1.08, 1.75 + bob, -1.38 + f * 2]], 0);      // the ears
+                M.line([[sd * .26, 1.78 + bob, -2.05], [sd * .32, 1.42 + bob, -2.42], [sd * .22, 1.36 + bob, -2.72]], 1);      // a tusk
+                M.line([[sd * .44, 2.48 + bob, -1.98], [sd * .46, 2.42 + bob, -2.08]], 1); }      // an eye
+            const ts = .18 * Math.sin(u * TAU * 2 + .5); M.line([[0, 2.32 + bob, 1.72], [ts * .5, 1.85 + bob, 1.86], [ts, 1.38 + bob, 1.92]], 0); M.line([[ts - .08, 1.3 + bob, 1.92], [ts, 1.22 + bob, 1.94], [ts + .08, 1.3 + bob, 1.92]], 0);      // the tail and its tuft
+            for (const [x, z, off, front] of [[-.55, 1.05, 0, false], [-.55, -.85, .25, true], [.55, 1.05, .5, false], [.55, -.85, .75, true]]) { const ph = (u + off) % 1, st = ph < .75, q = st ? ph / .75 : (ph - .75) / .25,
+                    fz = z + (st ? mix(-.45, .45, q) : mix(.45, -.45, q * q * (3 - 2 * q))), fy = st ? 0 : Math.sin(q * Math.PI) * .32, kn = st ? 0 : Math.sin(q * Math.PI) * (front ? -.22 : .22);
+                tube(M, [[x, 1.55 + bob, z, .44], [x, (1.55 + fy) / 2 + .1, (z + fz) / 2 + kn, .38], [x, fy + .14, fz, .4], [x, fy, fz, .46]], 0, 5, { hoops: [2] }); } });      // the legs, one after another
+        MODELS[name].stride = 1.2; }
+
     // A jungle railway: a red steel truss carrying the line high across the way, and timber trestle bents of every height striding away across the valley on either side, each with its own stretch of deck, ties and rails.
     make('trussSpan', M => { M.box(0, -1.5, 0, 44, .7, 5, 10); for (const z of [-.75, .75]) M.line([[-22, .05, z], [22, .05, z]], 1);      // the deck, ties and rails
         for (const z of [-2.5, 2.5]) { const top = x => [x, 5.6, z]; M.box(0, -1.6, z, 44, .9, .45, 2); M.line([[-22, -.7, z], top(-17.6), top(17.6), [22, -.7, z]], 2);      // chords and end posts
