@@ -6,7 +6,7 @@
     const ROAD = circuit(16, 558, -8.2, 8.2), KINDS = 12, HALF = [18.4, 15.4, 19.4, 18.4, 19.4, 17.4, 19.4, 16.4, 18.4, 18.4, 19.4, 16.4], GATES = [40, 216, 392];
     // Something that goes round and round one of the loops.
     const go = (g, q, dt) => { q.run += q.pace * dt; const [d, o, a] = q.loop.at(q.run), [x, , z] = place(g.O, d, o); q.x = x; q.z = z; q.yaw = g.O.h + a; if (q.legs) q.step = (q.step + dt * q.legs) % 1; };
-    add('boneTown', { land: LAND, len: OUT, after: 420, site: [650, 185], hall: true, tail: 14, mid: 290, reach: 520, over: [10, OUT - 10, 170, 60], overs: [[10, 590, 74, 60], [20, 70, 74, 175], [195, 240, 74, 140], [368, 420, 78, 135], [40, 570, 185, 150]], berth: [190, -30, OUT + 20], span: [0, OUT], filler: 'archRib',
+    add('boneTown', { land: LAND, twin: 'boneCity', len: OUT, after: 420, site: [650, 185], hall: true, tail: 14, mid: 290, reach: 520, over: [10, OUT - 10, 170, 60], overs: [[10, 590, 74, 60], [20, 70, 74, 175], [195, 240, 74, 140], [368, 420, 78, 135], [40, 570, 185, 150]], berth: [190, -30, OUT + 20], span: [0, OUT], filler: 'archRib',
         base: (W, O) => level(W, O, [0, 100, 200, 300, 400, 500, 600]) + .5, plots: g => [0, 100, 200, 300, 400, 500, 600].map(d => { const [x, , z] = place(g.O, d, 0); return [x, z, 200]; }),
         lie(g, d, o, h) { const w = Math.abs(o), k = smooth(90, 0, Math.hypot(Math.max(0, w - 185), Math.max(0, -40 - d, d - OUT - 40))); if (k <= 0) return h; const [x, , z] = place(g.O, d, o); return mix(h, g.Y - .1 + ripple(x, z) * smooth(OUT - 20, OUT + 30, Math.abs(d - 300) + 300) * smooth(20, 40, w), k); },
         clear: (d, o, b) => d > -30 - b && d < OUT + 10 + b && Math.abs(o) < 180 + b,
@@ -38,7 +38,7 @@
         for (const q of g.guard) if (q.of) { const b = q.of, f = flight; q.x = b.x; q.z = b.z; q.y = b.y + MODELS[b.m].neck(b.step) * b.s; const dx = f.x - q.x, dz = f.z - q.z, want = Math.hypot(dx, dz) < 110 ? clamp(wrap(Math.atan2(dx, -dz) - b.yaw), -1.45, 1.45) : 0; q.turn += (want - q.turn) * Math.min(1, dt * 4); q.yaw = b.yaw + q.turn; }
         return .2 * smooth(560, 330, A) * smooth(90, 200, A);
     };
-    add('boneHold', { land: LAND, len: BACK + 40, after: 420, site: [460, 190], hall: true, tail: 14, mid: 205, reach: 390, over: [0, BACK + 14, 156, 66], overs: [[0, BACK + 14, 158, 70], [GATE - 24, GATE + 24, 158, 118], [BACK - 20, BACK + 20, 158, 104], [KEEP - 48, KEEP + 48, 60, 182]], berth: [175, -20, BACK + 40], span: [0, BACK + 20], filler: 'archRib', tick: hold,
+    add('boneHold', { land: LAND, twin: 'boneCastle', len: BACK + 40, after: 420, site: [460, 190], hall: true, tail: 14, mid: 205, reach: 390, over: [0, BACK + 14, 156, 66], overs: [[0, BACK + 14, 158, 70], [GATE - 24, GATE + 24, 158, 118], [BACK - 20, BACK + 20, 158, 104], [KEEP - 48, KEEP + 48, 60, 182]], berth: [175, -20, BACK + 40], span: [0, BACK + 20], filler: 'archRib', tick: hold,
         base: (W, O) => level(W, O, [0, 60, 120, 180, 240, 300, 360]) + 8, plots: g => [0, 100, 200, 300, 400].map(d => { const [x, , z] = place(g.O, d, 0); return [x, z, 205]; }),
         lie(g, d, o, h) { const k = smooth(95, 0, Math.hypot(Math.max(0, Math.abs(o) - 158), Math.max(0, -26 - d, d - BACK - 30))); if (k <= 0) return h; const [x, , z] = place(g.O, d, o); return mix(h, g.Y - .1 + ripple(x, z) * .6 * smooth(22, 44, Math.abs(o)), k); },
         clear: (d, o, b) => d > -40 - b && d < BACK + 40 + b && Math.abs(o) < 165 + b,
