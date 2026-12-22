@@ -27,6 +27,6 @@
         for (let i = 0; i < n; i++) if (!gap[i]) gap[i] = .0015;
         M.gap = gap; M.solid = new Float32Array(M.t.length / 3); for (let i = 0; i < M.solid.length; i++) { const b = bones.get(whose(M.t[i * 3])); M.solid[i] = b && b.rest.length ? b.second || .0015 : 0; }
     };
-    const BONY = /^(bone(Bronto|Rex|Raptor|Ox|Mammoth|Dragon|Worm|Waker|Man|Galleon)|legion(ary|Flag|Head)|band[A-Z][a-z]+|conga(Lead)?|fossil[134]|fossilCliff\d|fossilRunner|skullCairn|ossuary|tuskHead|graspHand\d|ribs[0-2]|archRib|longBone[0-2]|loneSkull[01]|hornSkull|greatSkull|boneLong|leviathan|spineRow\d|ribRow\d|greatRibs\d|wyrm(Skull|Jaw|Bone|Rib\d|WingL|WingR|Hips|Arms)|risen(Vert|Chest|Hips|Upper|Fore|HandL|HandR))$/;
+    const BONY = /^(bone(Bronto|Rex|Raptor|Ox|Mammoth|Matriarch(Head)?|Dragon|Worm|Waker|Man|Galleon)|legion(ary|Flag|Head)|band[A-Z][a-z]+|conga(Lead)?|fossil[134]|fossilCliff\d|fossilRunner|skullCairn|ossuary|tuskHead|graspHand\d|ribs[0-2]|archRib|longBone[0-2]|loneSkull[01]|hornSkull|greatSkull|boneLong|leviathan|spineRow\d|ribRow\d|greatRibs\d|wyrm(Skull|Jaw|Bone|Rib\d|WingL|WingR|Hips|Arms)|risen(Vert|Chest|Hips|Upper|Fore|HandL|HandR))$/;
     for (const [k, M] of Object.entries(MODELS)) if (BONY.test(k)) { thin(M); const f = /^fossil/.test(k) ? 2 : /^(skullCairn|ossuary|vulture)$/.test(k) ? 1.9 : /^ribs/.test(k) ? .4 : 1; for (const g of [M.gap, M.solid]) for (let i = 0; i < g.length; i++) g[i] *= f; }      // a fossil is flat and half its lines are behind it, skulls need their faces, and ribs are nothing but edges
 })();

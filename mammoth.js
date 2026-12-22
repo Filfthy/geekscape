@@ -1,0 +1,22 @@
+'use strict';
+// The mother of all the bone mammoths, made to be flown under: longer in the leg than the rest, with every bone drawn, and her skull apart so that she can turn it to look at us.
+(() => {
+    const { pose, make } = BUILD, { four } = BUILD.skeletons, { bone } = BUILD.bones, TAU = Math.PI * 2, wave = (u, k = 1, p = 0) => Math.sin((u * k + p) * TAU), R = 1, STAND = .6, H = 6.6, FRONT = -2.9, BACK = 2.8, WIDE = 1.3;
+    pose('boneMatriarch', 48, (M, u) => four(M, u, { H, wide: WIDE, front: FRONT, back: BACK, R, heel: .95, long: .522, knees: -1, r: .34, bones: 30, thick: 1.7, toes: .62, blade: 1.15, lift: .75, bob: .07, ribs: [.33, .74, 13, 1.85, 3.1], spine: (u, b) => [[.34 * wave(u), 3.4 + b, 5.2, .05], [.14 * wave(u), 5.6 + b, 4.5, .16], [0, 6.9 + b, 3.1, .32], [0, 7.9 + b, 1, .37], [0, 8.5 + b, -1.5, .4], [0, 8.3 + b, -3.2, .36], [.05 * wave(u), 8.4 + b, -4.3, .3]], head: () => ({ make: () => { }, s: 1 }) }));
+    Object.assign(MODELS.boneMatriarch, { stride: 2 * R / STAND, bobs: .07, feet: [[-1, FRONT, 0], [1, FRONT, .5], [-1, BACK, .25], [1, BACK, .75]].map(([s, z, at]) => [s * WIDE * 1.1, z - R, at]) });
+    // Her skull: a high broad dome, falling away in front to a great hole for the trunk that is no longer there; deep sockets low on the cheeks; and two thick sheaths of bone that the tusks come out of, to sweep out, down and up again until they all but cross.
+    make('boneMatriarchHead', M => {
+        const S = 1.3, ROWS = [[.95, .42, .5, 1.35], [.7, .74, .2, 2.1], [.25, .92, -.05, 2.5], [-.2, .92, -.2, 2.5], [-.6, .78, -.25, 2.15], [-.9, .62, -.25, 1.65], [-1.05, .5, -.2, 1.2]], N = 12, bend = v => Math.sign(v) * Math.abs(v) ** .7;
+        M.loft(ROWS.map(([z, w, lo, hi]) => Array.from({ length: N }, (_, i) => { const a = (i + .5) / N * TAU; return [bend(Math.cos(a)) * w, (lo + hi) / 2 + bend(Math.sin(a)) * (hi - lo) / 2, z].map(v => v * S); })), 0, { caps: true, hoops: true, posts: true });
+        // Where the skull's own side is, at any height and depth: whatever is drawn on it lies on it.
+        const side = (y, z) => { let i = 0; while (i < ROWS.length - 2 && ROWS[i + 1][0] > z) i++; const A = ROWS[i], B = ROWS[i + 1], f = Math.max(0, Math.min(1, (z - A[0]) / (B[0] - A[0]))), [, w, lo, hi] = A.map((v, j) => v + (B[j] - v) * f), t = Math.min(1, Math.abs((y - (lo + hi) / 2) / ((hi - lo) / 2))), s = t ** (1 / .7); return w * Math.sqrt(Math.max(0, 1 - s * s)) ** .7 + .025; };
+        for (const s of [-1, 1]) { const ring = k => Array.from({ length: 9 }, (_, i) => { const a = i / 9 * TAU, y = .72 + Math.sin(a) * .4 * k, z = -.46 + Math.cos(a) * .36 * k; return [s * side(y, z), y, z].map(v => v * S); }), rim = ring(1), floor = ring(.55); M.line(rim, 0, true); M.line(floor, 0, true); for (const i of [0, 3, 6]) M.line([rim[i], floor[i]], 0); }
+        const front = y => -1.05 + Math.max(0, y - 1.15) * .33 - .03; M.line(Array.from({ length: 10 }, (_, i) => { const t = i / 10 * TAU, y = 1.18 + Math.sin(t) * .3; return [Math.cos(t) * .34, y, front(y)].map(v => v * S); }), 0, true);
+        const tube = (T, s, n, o) => M.loft(T.map(([x, y, z, r], i) => { const a = T[Math.max(0, i - 1)], b = T[Math.min(T.length - 1, i + 1)], d = [(b[0] - a[0]) * s, b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), w = d.map(v => v / l), e = Math.hypot(w[2], w[0]) || 1, u = [w[2] / e, 0, -w[0] / e], v = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]]; return Array.from({ length: n }, (_, j) => { const t = j / n * TAU, c = Math.cos(t) * r, q = Math.sin(t) * r; return [x * s + u[0] * c + v[0] * q, y + u[1] * c + v[1] * q, z + u[2] * c + v[2] * q].map(k => k * S); }); }), 0, Object.assign({ caps: true, hoops: true, posts: true }, o));
+        for (const s of [-1, 1]) {
+            tube([[.3, .75, -.75, .3], [.36, .15, -1.12, .33], [.46, -.5, -1.42, .3]], s, 7); tube([[.46, -.45, -1.4, .21], [.66, -1.2, -1.75, .23], [1.05, -1.95, -2.4, .225], [1.5, -2.35, -3.4, .21], [1.68, -2.15, -4.55, .18], [1.42, -1.35, -5.5, .145], [.88, -.35, -5.95, .1], [.36, .45, -5.95, .02]], s, 6);
+            bone(M, [s * .7 * S, .3 * S, .25 * S], [s * .55 * S, -.85 * S, -.1 * S], .13 * S, 5); bone(M, [s * .55 * S, -.85 * S, -.1 * S], [s * .12 * S, -1.05 * S, -1.15 * S], .13 * S, 5);      // the jaw, hung a little open
+        }
+    });
+    Object.assign(MODELS.boneMatriarchHead, { at: [0, 8.4 - 1.1, -4.3 - .75], eyes: [[-.88, .72, -.46], [.88, .72, -.46]].map(p => p.map(v => v * 1.3)) });
+})();
