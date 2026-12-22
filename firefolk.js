@@ -60,5 +60,16 @@
     const put = (L, m, a, d, s, yaw, ink, step = 0) => ({ m, x: L.x + Math.cos(a) * d, z: L.z + Math.sin(a) * d, y: L.y - .25, yaw, s, ink, step });
     LANDMARK.impTown = [1, 60, 84, 'o']; VILLAGES.impTown = (L, r) => { const out = [put(L, 'impPot', 0, 0, 2.3, r() * 6, RED, -.5)]; for (const [d, n, s] of [[26, 6, 2.1], [47, 10, 2.3]]) { const a0 = r() * TAU; for (let i = 0; i < n; i++) { const a = a0 + (i + (r() - .5) * .3) / n * TAU; out.push(put(L, 'impHut' + Math.floor(r() * 3), a, d + (r() - .5) * 4, s * (.85 + r() * .3), a - Math.PI / 2, [.5, .16, 1])); } } for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + r() * .3; out.push(put(L, 'imp', a, 11 + r() * 4, 1.4 + r() * .5, a - Math.PI / 2, i % 2 ? IMP : RED, -(r() * .9 + .01))); } return out; };
     COUNTRY.volcanic.landmarks = ['impTown', 'impTown', 'wreck']; COUNTRY.brimstone.landmarks = ['fortressGate', 'warCamp', 'fortressGate'];
-    LANDS.volcanic = 'phoenix hoard surfers lavaFerry impDance geysers fireWhirl marshMan meteors lone'; LANDS.brimstone = 'watchTower siege banners phoenix hoard lavaFerry geysers fireWhirl meteors watchTower lone';
+    // ---------- The dreadship ----------
+    // It comes across our way out of the smoke, beast's head towards us, dropping fire as it goes over. It picks the line that keeps it lowest, clear of the volcanoes.
+    SKY_SIGHTS.add('dreadship');
+    QUIET.dreadship = { off: [0, 8], r: 2, tall: 2, sight: 1000, slope: 99, blind: true, again: 130, make(p) {
+        if (within(p.s - 440, p.s - 40)) return false; const W = flight.world, [ax, az] = ahead(p.h), S = 1.9; let best = null;
+        for (const dir of [-1, 1]) for (const tilt of [.35, .55, .75, .95]) { const c = Math.cos(tilt), s = -Math.sin(tilt), dx = -az * dir * c + ax * s, dz = ax * dir * c + az * s; let top = -1e9; for (let d = -290; d <= 140; d += 12) for (const w of [-22, 0, 22]) top = Math.max(top, W.surface(p.x + dx * d - dz * w, p.z + dz * d + dx * w)); if (!best || top < best.top - 4) best = { top, dx, dz }; }
+        if (best.top > p.y + 62) return false; Object.assign(p, best, { hy: Math.max(best.top + 30, p.y + 44) + rand() * 14, to: p.s + 150, shots: [], spray: [], next: 1.5 }); p.items = [{ m: 'dreadship', x: p.x, y: p.hy, z: p.z, s: S, yaw: Math.atan2(p.dx, -p.dz), ink: [1, .08, .14], bright: 1.5, step: 0, show: false }]; },
+        tick(p, k, dt) { const gap = p.s - way.at, L = (150 - gap) * .27, q = p.items[0]; Object.assign(q, { x: p.x + p.dx * L, z: p.z + p.dz * L, y: p.hy + Math.sin(p.t * .35) * 2, tip: .03 * Math.sin(p.t * .35 + 1.2), step: (q.step + dt * .32) % 1, show: true, fade: smooth(0, 3, p.t) });
+            const e = Math.min(1, k * q.fade); for (const s of [-1, 1]) smoke(...onModel(q, s * 2, 8, 11), 60, e, { rate: .7, lean: .8, ink: [.5, .16, 1] });
+            if ((p.next -= dt) < 0 && gap > 60 && gap < 620) { p.next = .55 + rand() * .7; const [x, y, z] = onModel(q, 0, -6, 1), v = .27 * flight.speed; p.shots.push({ x, y, z, vx: p.dx * v + (rand() - .5) * 8, vz: p.dz * v + (rand() - .5) * 8, vy: -4, r: 3.4 + rand() * 1.4, t: 0, trail: [], q: rand() * 99 }); }
+            p.shots = MAGMA.shots(p.shots, p.spray, dt, e); p.spray = MAGMA.sparks(p.spray, dt, e); } };
+    LANDS.volcanic = 'dreadship dreadship phoenix hoard surfers lavaFerry impDance geysers fireWhirl marshMan meteors lone'; LANDS.brimstone = 'dreadship watchTower siege banners phoenix hoard lavaFerry geysers fireWhirl meteors watchTower lone';
 })();
