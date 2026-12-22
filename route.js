@@ -271,7 +271,7 @@ function moveDragon(dt, all, far) {
     // It looks four seconds ahead along its own path, and is over whatever is there before it arrives.
     const least = (gap, off) => Math.abs(gap) < 130 && Math.abs(off) < 45 ? f.y + 8 - M.low * size : -1e9, over = 8 - M.under * size; let here = Math.max(roof(x, z, R) + over, least(gap, g.off)); if (g.y === undefined) { g.y = here + 10; } let climb = (here + 9 + 4 * Math.sin(g.t * .5) - g.y) * .6, s = g.s, off = g.off, turn = g.turn;
     for (let i = 1; i <= 14; i++) { const d = .4; turn += rate * d; s += v * Math.cos(turn) * d; off += v * Math.sin(turn) * d; const [a, b] = spot(s, off); climb = Math.max(climb, (Math.max(roof(a, b, R) + over, least(s - way.at - f.speed * i * d, off)) - g.y) / (i * d)); }
-    g.vy += (clamp(climb, -8, 34) - g.vy) * Math.min(1, dt * 3); g.y += Math.max(g.vy * dt, Math.min(here - 6 - g.y, 34 * dt));
+    g.vy += (clamp(climb, -8, 34) - g.vy) * Math.min(1, dt * 3); g.y += Math.max(g.vy * dt, Math.min(here - 4 - g.y, 70 * dt));
     const out = g.coming || g.act === 'circle' ? gap < -90 : g.act === 'escort' ? g.near > 12 && (Math.abs(g.off) > 330 || gap > 520) : g.act === 'over' && gap > 560; if (out || g.age > 75 || gap < -170) { f.giant = null; return; }
     const facing = -Math.cos(g.turn), fire = g.coming ? gap > 95 && gap < 330 && Math.sin(g.t * 1.5) > -.1 : Math.sin(g.t * .8) > .9 && gap > 30; for (const b of g.bits) { b[6] += dt; b[4] -= b[7] * dt; b[0] += b[3] * dt; b[1] += b[4] * dt; b[2] += b[5] * dt; loose.line([b[0] - b[3] * .06, b[1] - b[4] * .06, b[2] - b[5] * .06], [b[0], b[1], b[2]], b[6] < .25 && G.breath ? INK.w : g.fire, .9 * (1 - b[6] / 1.7), 1.3); } g.bits = g.bits.filter(b => b[6] < 1.7);
     if (G.breath && fire) { const [hx, hz] = ahead(g.yaw), mx = x + hx * 8 * size, mz = z + hz * 8 * size; for (let i = 0; i < 8; i++) { const q = (g.v || 0) + 60 + rand() * 30; g.bits.push([mx, g.y + 1.1 * size, mz, hx * q + (rand() - .5) * 14, -6 + (rand() - .5) * 10, hz * q + (rand() - .5) * 14, 0, -3]); } }
@@ -369,15 +369,21 @@ function callShip(want) { // a fighter or two, or a low swarm of drones
     const s = drone ? .55 + rand() * .25 : 1.5 + rand() * 1.1, [bx, bz] = ahead(yaw), list = []; for (let i = 0; i < n; i++) { const row = Math.ceil(i / 2), w = i ? (i % 2 ? 1 : -1) * 15 * s * row : 0, b = -13 * s * row; list.push([bx * b - bz * w, i * 1.5, bz * b + bx * w]); }
     f.ships.push({ m, s, x: f.x + ax * along - az * off, z: f.z + az * along + ax * off, y: f.y + up, yaw, speed, drone, climb: (rand() - .3) * 5, list, life: 0, ink: INK['cwymo'[Math.floor(rand() * 5)]] });
 }
+// The lowest a ship may be now and still clear every hill along its path, climbing no steeper than it can: under the whole width of its wing of ships.
+function shipFloor(k) {
+    const W = flight.world, [bx, bz] = ahead(k.yaw), wide = k.wide ??= Math.max(0, ...k.list.map(q => Math.abs(q[2] * bx - q[0] * bz))) + 6, back = k.back ??= Math.max(0, ...k.list.map(q => -(q[0] * bx + q[2] * bz))) + 20; let y = -1e9;
+    for (let d = -back; d <= 420; d += d < 60 ? 20 : 30) for (const o of [0, -wide, wide]) y = Math.max(y, W.top(k.x + bx * d - bz * o, k.z + bz * d + bx * o) + 15 - Math.max(0, d - 20) * .42);
+    return y;
+}
 function moveShips(dt, far) { // giants go in far, as they are seen from further off
     const f = flight, all = []; if (f.giant) f.giant.dragon ? moveDragon(dt, all, far) : moveGiant(dt, far); company(dt, all); const gone = f.phase === 'lift' ? 1 - smooth(1, 3, f.since) : 1;
     for (const k of f.ships) {
-        const [bx, bz] = ahead(k.yaw); k.life += dt; k.x += bx * k.speed * dt; k.z += bz * k.speed * dt; let floor = -1e9; for (const d of [0, 60, 130]) floor = Math.max(floor, f.world.top(k.x + bx * d, k.z + bz * d) + 17 - d * .12);
-        const near = Math.hypot(k.x - f.x, k.z - f.z), want = Math.max(floor, near < 60 ? f.y + 11 : -1e9); k.rise = (k.rise ?? k.climb) + (clamp(k.climb + Math.max(0, want - k.y) * 1.4, -8, 30) - (k.rise ?? k.climb)) * Math.min(1, dt * 1.6); k.y = Math.max(k.y + k.rise * dt, near < 40 ? f.y + 8 : -1e9);
+        const [bx, bz] = ahead(k.yaw); k.life += dt; k.x += bx * k.speed * dt; k.z += bz * k.speed * dt; const floor = shipFloor(k), fresh = k.rise === undefined; if (fresh) k.y = Math.max(k.y, floor);
+        const near = Math.hypot(k.x - f.x, k.z - f.z), want = Math.max(floor, near < 60 ? f.y + 11 : -1e9); k.rise = (k.rise ?? k.climb) + (clamp(k.climb + Math.max(0, want + 4 - k.y) * 1.4, -8, k.speed * .55) - (k.rise ?? k.climb)) * Math.min(1, dt * 2.4); k.y = Math.max(k.y + k.rise * dt, near < 40 ? f.y + 8 : -1e9, Math.min(floor, k.y + k.speed * .6 * dt));
         const light = gone * smooth(0, 1.2, k.life) * smooth(430, 330, near); k.near = near;
         k.list.forEach(([a, b, c], i) => { const sway = k.drone ? 1.6 * Math.sin(f.time * (1.3 + i * .17) + i * 2) : 0, x = k.x + a - bz * sway, y = k.y + b + (k.drone ? Math.sin(f.time * 1.9 + i * 1.7) : 0), z = k.z + c + bx * sway; all.push({ m: k.m, x, y, z, s: k.s, yaw: k.yaw, tip: clamp(k.rise / k.speed, -.3, .4), ink: k.ink, bright: light }); exhaust(x, y, z, bx, bz, k, light); });
     }
-    f.ships = f.ships.filter(k => k.life < 2 || k.near < 520); return all.filter(q => q.bright > .05);
+    f.ships = f.ships.filter(k => (k.life < 2 || k.near < 520) && k.y > f.world.surface(k.x, k.z)); return all.filter(q => q.bright > .05);      // a ship is dropped if the land has risen over it
 }
 function exhaust(x, y, z, bx, bz, k, light) { const t = k.rise / k.speed; for (const s of [-.7, .7]) for (let i = 0; i < 7; i++) { const a = (3.2 + i * 2.6) * k.s, b = a + 2.6 * k.s, o = s * k.s; loose.line([x - bx * a - bz * o, y - t * a, z - bz * a + bx * o], [x - bx * b - bz * o, y - t * b, z - bz * b + bx * o], k.drone ? INK.c : INK.o, light * (1 - i / 7) * .85, 1.4 - i * .1); } }
 function flock(K) {

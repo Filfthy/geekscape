@@ -1,11 +1,18 @@
 'use strict';
 // The journey, part two: flying along the way, from planet to planet, with music.
 function begin(seed, planet) {
-    rand = randomFrom(seed); const f = flight; f.seed = seed; f.order = []; f.next = planet ?? pick(); arrive(); f.phase = 'cruise'; f.since = 99; f.ground = 1; f.y = f.world.surface(f.x, f.z) + 8; f.since = 0; f.came = false;
+    rand = randomFrom(seed); const f = flight; f.seed = seed; f.order = []; f.next = planet ?? pick(); arrive(); f.phase = 'cruise'; f.since = 99; f.ground = 1; f.y = arrivalHeight(); f.since = 0; f.came = false;
 }
 function choose() { // every planet once before any comes round again
     const f = flight; if (!f.order.length) { f.order = PLANETS.map((_, i) => i).filter(i => !PLANETS[i].off); for (let i = f.order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [f.order[i], f.order[j]] = [f.order[j], f.order[i]]; } if (f.world && f.order[0] === f.world.index) f.order.push(f.order.shift()); }
     return f.order.shift();
+}
+// Where to begin a flight: high enough already for whatever rises ahead or close at either side, so we never set off with our nose in a hill.
+function arrivalHeight() {
+    const W = flight.world; let y = W.surface(flight.x, flight.z) + 8;
+    for (let d = 0; d <= 240; d += d < 60 ? 6 : 15) { const [x, z, h] = onWay(way.at + d), [ax, az] = ahead(h); for (const o of [0, -7, 7]) y = Math.max(y, W.surface(x - az * o, z + ax * o) + 9 - Math.max(0, d - 14) * .22); }
+    if (caveRoof.on || W.caved(flight.x, flight.z) > .5) y = Math.min(y, Math.max(W.surface(flight.x, flight.z) + 6, W.drawnRoof(flight.x, flight.z) - 8));
+    return y;
 }
 function arrive() {
     const f = flight; f.world = new World(f.next, Math.floor(rand() * 1e6)); f.heading = 0; startWay((rand() - .5) * 60000, 250000 + rand() * 9000, 0); f.x = way.points[0][0]; f.z = way.points[0][1]; draw.rebase(f.x, f.z); f.sky0 = f.heading;
@@ -39,8 +46,8 @@ function step(dt) {
     const f = flight; f.time += dt; f.since += dt; sky.clear(); loose.clear();
     drift(); if (draw.rebase(f.x, f.z)) f.patchAt = null;
     if (f.phase === 'lift' && f.since > LIFT) { arrive(); f.travel = f.travel || 0; change('space'); }
-    else if (f.phase === 'cruise' && stage.gate && way.at > stage.gate.s - 1.5) { f.next = stage.gate.dest ?? upcoming().to; arrive(); f.travel = f.travel || 0; f.y = f.world.surface(f.x, f.z) + 8; change('gate'); }      // straight to its height over the new land: no waiting in the old one's
-    else if (f.phase === 'gate' && f.since > 2.4) { f.came = false; f.through = 0; f.y = f.world.surface(f.x, f.z) + 8; f.climb = f.look = f.roll = 0; change('cruise'); }
+    else if (f.phase === 'cruise' && stage.gate && way.at > stage.gate.s - 1.5) { f.next = stage.gate.dest ?? upcoming().to; arrive(); f.travel = f.travel || 0; f.y = arrivalHeight(); change('gate'); }      // straight to its height over the new land: no waiting in the old one's
+    else if (f.phase === 'gate' && f.since > 2.4) { f.came = false; f.through = 0; f.y = arrivalHeight(); f.climb = f.look = f.roll = 0; change('cruise'); }
     if (f.phase === 'cruise' && f.queued && f.since > .6) { const q = f.queued; f.queued = null; q(); }      // a button pressed while we were between lands
     if (f.phase === 'space' && f.since > SPACE) { f.came = true; f.y = Math.max(f.world.surface(f.x, f.z), 0) + 16; f.climb = -1; f.look = f.roll = 0; change('cruise'); }
     const lift = f.phase === 'lift', inGate = f.phase === 'gate', inSpace = f.phase === 'space' || inGate, landing = f.phase === 'cruise' && (f.came || f.through !== undefined) ? smooth(0, 2.5, f.since) : 1, nose = lift ? smooth(0, PITCH, f.since) : 0, zoom = lift ? smooth(1.8, LIFT, f.since) : 0;
@@ -62,7 +69,10 @@ function step(dt) {
     if (!inSpace) {
         const log = way.places.find(p => p.P.link && way.at > (p.from + 10) * STEP && way.at < (p.to - 15) * STEP), low = f.world.surface(x, z) + 7;      // under a roof: stay down until we are out at the far end
         const aim = log ? clamp((low - f.y) * 1.2, -14, 6) : clamp(Math.max((go.want + nose * 14 - f.y) * .95, go.climb * 1.1), -9, 22); f.aim = (f.aim ?? aim) + (aim - (f.aim ?? aim)) * Math.min(1, dt * 2.5); f.climb += clamp((f.aim - f.climb) * Math.min(1, dt * 3), -9 * dt, (go.climb > 5 ? 16 : 8) * dt); f.y += f.climb * dt; if (f.capY !== null && f.y > f.capY) { f.y = f.capY; f.climb = Math.min(f.climb, 0); }      // the aim smoothed and followed gently, so the climb never flutters
-        let least = f.world.surface(x, z) + 2.4; for (let s = way.at + 2; s < way.at + 16; s += 2) { const [px, pz] = onWay(s); least = Math.max(least, f.world.surface(px, pz) + 2.4 - (s - way.at) * .5); } for (let s = Math.ceil(way.at / 4) * 4 + 16; s < way.at + 90; s += 4) { const [px, pz] = onWay(s); least = Math.max(least, f.world.surface(px, pz) + 2.4 - (s - way.at) * .5); } if (f.y < least) { f.y = least; f.climb = Math.max(f.climb, 2); }      // never into the ground
+        // Never into the ground, nor skimming it: held clear of what is under us, close at either side and coming up ahead. Lower and simpler where there is a roof over us.
+        const tightRoof = f.capY !== null, keep = tightRoof ? 2.4 : 3.4, lean = tightRoof ? .5 : .36, reach = tightRoof ? 90 : 150; let least = -1e9;
+        for (let d = 0; d < reach; d += d < 16 ? 2 : d < 60 ? 4 : 9) { const [px, pz, ph] = onWay(way.at + d); least = Math.max(least, f.world.surface(px, pz) + keep - d * lean); if (!tightRoof && d < 60) { const [bx, bz] = ahead(ph); for (const o of [-5, 5]) least = Math.max(least, f.world.surface(px - bz * o, pz + bx * o) + 2.2 - d * lean); } }
+        if (f.y < least) { f.y = least; f.climb = Math.max(f.climb, 2); }      // never into the ground
     }
     // Looking almost level, so the horizon and the mountains stay in view. Nose up to leave, as in the game.
     if (inSpace) f.look = f.roll = 0;
@@ -190,7 +200,7 @@ requestAnimationFrame(tick);
 function keep(k, v) { try { localStorage.setItem('drift1-' + k, v); } catch {} }
 function kept(k) { try { return localStorage.getItem('drift1-' + k); } catch { return null; } }
 // Straight there through a stargate, no crossing: the same as flying through one of the stone rings.
-function jump(planet) { const f = flight; if (f.phase !== 'cruise') { f.queued = () => jump(planet); return; } stage.gate = null; stage.hush = 0; f.next = planet; arrive(); f.travel = f.travel || 0; f.y = f.world.surface(f.x, f.z) + 8; change('gate'); }
+function jump(planet) { const f = flight; if (f.phase !== 'cruise') { f.queued = () => jump(planet); return; } stage.gate = null; stage.hush = 0; f.next = planet; arrive(); f.travel = f.travel || 0; f.y = arrivalHeight(); change('gate'); }
 // The land we are going to next, and in how many seconds the crossing into it begins (none when we stay for good).
 function upcoming() { const f = flight, W = f.world, u = -f.z, q = W.fronts.find(q => q.u + q.wide > u);
     if (q) return { to: q.to, now: u > q.u - q.run, eta: Math.max(0, (q.u - q.run - u) / Math.max(10, f.speed)) };
