@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -97,6 +97,11 @@
                 if (b.at === null) { [b.x, b.y, b.z] = F; b.at = b.to; b.t = 0; }
                 if (b.at !== b.to) { const A = p.flowers[b.at], u = smooth(0, .4, b.t), arc = Math.sin(u * Math.PI) * .8; b.x = mix(A[0], F[0], u); b.y = mix(A[1], F[1], u) + arc; b.z = mix(A[2], F[2], u); b.yaw = Math.atan2(F[0] - A[0], -(F[2] - A[2])); b.tip = .15; if (b.t > .4) { b.at = b.to; b.t = 0; b.wait = .9 + rand() * 1.8; } }
                 else { b.x = F[0] + Math.sin(b.t * 2.3) * .05; b.y = F[1] + Math.sin(b.t * 3.1) * .08; b.z = F[2]; b.yaw = Math.atan2(-F[3], F[4]); b.tip = .55; if (b.t > b.wait) { b.to = Math.floor(rand() * p.flowers.length); b.t = 0; } } } } };
+    // A ruined gateway swallowed by a strangler fig, standing in the forest beside the way, facing us.
+    QUIET.figGate = { off: [26, 44], r: 15, tall: 18, sight: 600, slope: .4, again: 300,
+        make(p) { const W = flight.world, h = W.height(p.x, p.z); if (h < W.water(p.x, p.z) + .8 || fromWay(p.x, p.z) < 24) return false;
+            const hs = [...Array(8)].map((_, k) => { const a = k / 8 * TAU; return W.height(p.x + Math.cos(a) * 12, p.z + Math.sin(a) * 12); }); if (Math.max(...hs) - Math.min(...hs) > 4) return false;
+            const [cx, cz] = onWay(p.s - 60), fx = cx - p.x, fz = cz - p.z; p.items = [{ m: 'figGate', x: p.x, z: p.z, y: Math.min(h, ...hs) - .3, s: 1.8, yaw: Math.atan2(fx, -fz) + (rand() - .5) * .4, ink: [.75, .8, .72] }]; } };      // turned towards where we come from
     // A zipline: two big trees beside the way, a high deck round one and a lower deck round the other, a cable slung between, riders whizzing down it one after another.
     const RIDERS = [[1, .15, .1], [1, .85, .1], [.2, .45, 1], [1, .3, .9]];
     QUIET.zipline = { off: [22, 32], r: 26, tall: 20, sight: 420, slope: .6, again: 150,

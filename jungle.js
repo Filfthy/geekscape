@@ -383,4 +383,17 @@
     make('zipRider', M => { M.line(Array.from({ length: 9 }, (_, i) => { const a = i / 8 * TAU; return [0, .05 + Math.sin(a) * .22, Math.cos(a) * .22]; }), 1); M.line([[0, -.15, 0], [0, -.95, 0]], 1);
         M.line([[0, -1.2, 0], [0, -2.15, .1]], 0); for (const s of [-1, 1]) { M.line([[s * .28, -1.3, 0], [s * .18, -.7, -.05], [s * .06, -.25, 0]], 0); M.line([[s * .14, -2.15, .1], [s * .17, -2.55, -.4], [s * .17, -3.1, -.25]], 0); }
         M.line([[-.28, -1.3, 0], [.28, -1.3, 0]], 0); M.line(Array.from({ length: 9 }, (_, i) => { const a = i / 8 * TAU; return [Math.cos(a) * .2, -.98 + Math.sin(a) * .2, 0]; }), 1); });
+
+    // A ruined gateway swallowed by a strangler fig: two stone pillars and a lintel, a broken tower above, the fig growing out of its top, roots pouring down over the stones to the ground.
+    make('figGate', M => { const r = stream(5400);
+        for (const sx of [-1, 1]) { M.box(sx * 2.6, 0, 0, 1.6, 5.2, 1.8); for (const y of [1.3, 2.6, 3.9]) M.line([[sx * 2.6 - .8, y, -.9], [sx * 2.6 + .8, y, -.9], [sx * 2.6 + .8, y, .9], [sx * 2.6 - .8, y, .9]], 0, true); }
+        M.box(0, 5.2, 0, 7, 1.1, 2); M.box(0, 6.3, 0, 4.4, 2, 1.8); M.line([[-2.2, 8.3, -.9], [-1.4, 8.9, -.9], [-.6, 8.4, -.9], [.4, 9.1, -.9], [1.3, 8.5, -.9], [2.2, 8.8, -.9]], 0);      // the tower broken off
+        M.line([[-1.8, 0, -.9], [-1.8, 5.2, -.9]], 0); M.line([[1.8, 0, -.9], [1.8, 5.2, -.9]], 0);
+        for (const sx of [-1, 1]) { M.box(sx * 5.6, 0, 0, 4.4, 2.8, 1.4); const top = [[3.4, 2.8], [4.3, 3.3], [5.1, 2.7], [6.2, 3.1], [7.2, 2.2], [7.8, 1.6]].map(([x, y]) => [sx * x, y, -.7]); M.line(top, 0); M.line([[sx * 3.4, 1.4, -.7], [sx * 7.8, 1.4, -.7]], 0); for (const x of [4.6, 6.4]) M.line([[sx * x, 0, -.7], [sx * x, 1.4, -.7]], 0); }      // broken walls running off either side
+        const base = [.2, 8.2, .3]; tube(M, [[...base, 1], [.4, 11, .25, .75], [.6, 13.5, .1, .55]], 10, 7, { hoops: [0] });      // the fig's trunk
+        for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + r() * .4, d = 4.5 + r() * 2, e = [.6 + Math.cos(a) * d, 15 + r() * 2, .1 + Math.sin(a) * d]; tube(M, [[.6, 13, .1, .38], [mix(.6, e[0], .5), mix(13, e[1], .7), mix(.1, e[2], .5), .25], [...e, .12]], 10, 4, { hoops: false }); BUILD.leaves(M, r, e[0], e[1] + .8, e[2], 2.8 + r() * .7, 3, 7, .5); }
+        const roots = [[-1, -1, 2.3], [1, -1, 3], [-1, 1, 2.6], [1, 1, 2.4], [-1, 0, 3.5]];      // [side, front or back or the outer side, x on the pillar]
+        for (const [sx, fz, px] of roots) { const w = r() * .3, pts = fz ? [[base[0] + sx * .5, 8.2, base[2] + fz * .4, .32], [sx * (px - .4), 8.4, fz * 1.05, .26], [sx * px, 6.4, fz * 1.12, .23], [sx * (px + w * .5), 3.4, fz * 1.02, .2], [sx * (px + w), 1, fz * 1.06, .18], [sx * (px + .4 + w), -.2, fz * 1.8, .16]]
+                : [[base[0] + sx * .6, 8.2, base[2], .32], [sx * 2.4, 8.3, 0, .28], [sx * 3.5, 6.4, .1, .25], [sx * 3.46, 4.2, -.1 + w, .22], [sx * 3.6, 3.1, .2, .2], [sx * 4.2, 2.9, .3, .18]];
+            tube(M, pts, 10, 5, { hoops: false }); } });
 })();
