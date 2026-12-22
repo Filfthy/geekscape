@@ -548,4 +548,14 @@
         for (const sx of [-1, 1]) for (const z of [-.45, .45]) M.line([[sx * .45, .14, z], [sx * .75, .02, z + Math.sign(z) * .15], [sx * .82, .0, z + Math.sign(z) * .05]], 0);
         M.line([[0, .14, .74], [0, .08, .95]], 0); });
 
+    // A swing tree: a big tree on the riverbank leaning out over the water, a long limb reaching out to tie a rope to, a plank platform nailed up its trunk and a ladder to it.
+    make('swingTree', M => { tube(M, [[0, -1, 1.4, 1.15], [0, 3, 1, .95], [0, 7, .2, .8], [0, 10.6, -1, .62], [0, 13, -1.6, .5]], 0, 7, { hoops: [1, 3] });      // the trunk, leaning out
+        tube(M, [[0, 9.6, -.6, .5], [.2, 10.6, -3, .38], [-.1, 10.9, -5.2, .3], [0, 10.7, -7, .2]], 0, 6, { hoops: false });      // the limb with the rope
+        for (const [a, l] of [[.9, 4], [-1, 3.6], [2.4, 3.2]]) tube(M, [[0, 11.8, -1.3, .32], [Math.sin(a) * l * .6, 13.4, -1.3 + Math.cos(a) * l * .6, .2], [Math.sin(a) * l, 14.6, -1.3 + Math.cos(a) * l, .08]], 0, 5, { hoops: false });
+        for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, x = Math.sin(a) * 3.2, z = -1.3 + Math.cos(a) * 3.2, y = 14.4 + (i % 2) * .8; M.line(Array.from({ length: 7 }, (_, j) => { const b = j / 7 * TAU; return [x + Math.cos(b) * 1.7, y + Math.sin(b) * .8, z + Math.sin(b * 2) * .5]; }), 3, true); }      // clumps of leaves
+        for (let i = 0; i < 5; i++) M.line([[-.6 + i * .3, 10.6 - (i % 2) * .2, -2 - i * .6], [-.5 + i * .3, 7.8 - (i % 3), -2.2 - i * .6]], 3);      // hanging vines
+        const plat = [[-1.6, 3, -.9], [1.6, 3, -.9], [1.6, 3, 1.8], [-1.6, 3, 1.8]]; M.faces(plat, [0, 1, 2, 0, 2, 3]); M.line(plat, 10, true); for (let i = 1; i < 5; i++) M.line([[-1.6 + i * .64, 3.02, -.9], [-1.6 + i * .64, 3.02, 1.8]], 10);
+        for (const sx of [-1.5, 1.5]) M.line([[sx, 3, -.8], [sx * .4, 1.6, .9]], 10);      // braces
+        for (const sx of [-.35, .35]) M.line([[sx, 0, 2.9], [sx, 3, 1.85]], 10); for (let i = 1; i < 6; i++) { const t = i / 6; M.line([[-.35, t * 3, 2.9 - t * 1.05], [.35, t * 3, 2.9 - t * 1.05]], 10); } });      // the ladder
+
 })();
