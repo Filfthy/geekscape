@@ -44,30 +44,6 @@
     }
     pose('crystalGolem', 24, golem); MODELS.crystalGolem.stride = 2 * 1.3 / STAND;
 
-    // ---------- The sleeper, awake and walking ----------
-    function sleeper(M, u) {
-        const bob = .12 * wave(u, 2), flap = 1.1 * wave(u, 1, .2);
-        legs(M, u, { wide: 1.4, hip: 6 + bob, z: .4, R: 1.8, lift: 1.1, heel: .55, a: 3.2, b: 3, r: .7, toes: 1.1 });
-        tube(M, [[0, 5.8 + bob, .5, 1.5], [0, 7.4 + bob, .2, 1.95], [0, 9.2 + bob, -.3, 2.1], [0, 10.4 + bob, -.6, 1.6]], 0, 9, { posts: 3 });
-        // The great soft head, leaning back, and the eyes.
-        tube(M, [[0, 10.3 + bob, -.7, 1.3], [0, 11.2 + bob, -.6, 1.65], [0, 12.4 + bob, -.25, 1.75], [0, 13.5 + bob, .15, 1.35], [0, 14.2 + bob, .45, .65], [0, 14.5 + bob, .55, .05]], 0, 10, { posts: true });
-        for (const s of [-1, 1]) M.line([[s * .7, 11.6 + bob, -2.12], [s * .98, 11.4 + bob, -2.02], [s * .7, 11.2 + bob, -2.12], [s * .42, 11.4 + bob, -2.16]], 2, true);
-        // The tentacles of the face, curling and swaying.
-        for (let i = 0; i < 8; i++) { const a = (i / 7 - .5) * 2.3, R = 1.25, x0 = Math.sin(a) * R, z0 = -.75 - Math.cos(a) * R, y0 = 10.9 + bob - Math.cos(a) * .35, len = [3.4, 4.4, 5.2, 5.8, 5.8, 5.2, 4.4, 3.4][i], out = Math.sin(a), pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8, sway = .45 * wave(u, 1, i * .19 + t * .8) * t, curl = t > .7 ? (t - .7) / .3 : 0; pts.push([x0 + out * t * .9 + sway + out * curl * .8, y0 - len * t + curl * curl * 1.1, z0 - 1.1 * t - .3 * Math.sin(t * Math.PI) + curl * .6 * wave(u, 1, i * .31), .34 * (1 - t) + .03]); } const cx = Math.cos(a), cz = -Math.sin(a), edge = k => pts.map(([x, y, z, r]) => [x + cx * r * k, y, z + cz * r * k]); M.line(edge(1).concat(edge(-1).reverse()), 0); for (let k = 1; k < 7; k += 2) { const [x, y, z, r] = pts[k]; M.line([[x + cx * r, y, z + cz * r], [x, y - .05, z - r * .7], [x - cx * r, y, z - cz * r]], 0); } }      // a beard of tentacles hanging from an arc round the lower face, the long ones in the middle, the tips curling
-        // Long arms, with claws.
-        for (const s of [-1, 1]) { const reach = .5 + .5 * wave(u, 1, s * .25), sh = [s * 2, 9.8 + bob, -.4], el = [s * 2.9, 8 + bob, -1.3 - .3 * reach], wr = [s * 2.6, 7.2 + bob, -3 - .5 * reach], pa = [s * 2.45, 6.9 + bob, -3.75 - .5 * reach], curl = .55 + .25 * wave(u, 1, s * .25 + .3);
-            tube(M, [[...sh, .5], [...el, .42]], 0, 6, { hoops: [0, 1], posts: 2 }); tube(M, [[...el, .42], [...wr, .32]], 0, 6, { hoops: [1], posts: 2 }); tube(M, [[...wr, .34], [...pa, .4]], 0, 6, { hoops: [0, 1], posts: 3 });      // the forearm, then a broad palm
-            // Four long fingers spread from the palm and curl down, each ending in a white claw; and a thumb on the inside.
-            for (let k = 0; k < 4; k++) { const g = (k - 1.5) * .3, a = [pa[0] + s * g * .8, pa[1], pa[2] - .25], b = [a[0] + s * g * .6, a[1] - .15, a[2] - .85], c = [b[0] + s * g * .3, b[1] - .55 * curl - .2, b[2] - .55 + .35 * curl], t = [c[0], c[1] - .45 * curl - .15, c[2] + .25 * curl - .05];
-                tube(M, [[...a, .13], [...b, .11], [...c, .08]], 0, 5, { hoops: [1], posts: 2 }); M.line([c, t], 1); }
-            const th = [pa[0] - s * .45, pa[1] - .1, pa[2] - .1], tt = [th[0] - s * .25, th[1] - .55, th[2] - .5]; tube(M, [[...th, .13], [...tt, .09]], 0, 5, { posts: 2 }); M.line([tt, [tt[0] - s * .05, tt[1] - .35, tt[2] - .05]], 1); }
-        // Wings like a bat's, beating slowly: bones, and the skin between them dark.
-        for (const s of [-1, 1]) { const root = [s * .9, 10.2 + bob, 1.1], elbow = [s * 4.4, 13.6 + flap + bob, 2.3], tips = [[s * 7.6, 11.4 + flap, 3.1], [s * 7.2, 8.7 + flap * .7, 3.3], [s * 5.6, 6.9 + flap * .4, 3.1]], low = [s * 1.1, 7.6 + bob, 1.3];
-            M.line([root, elbow], 0); for (const q of tips) M.line([elbow, q], 0); M.line([elbow, ...tips.map((q, k) => [mix(q[0], k < 2 ? tips[k + 1][0] : low[0], .5) * .97, mix(q[1], k < 2 ? tips[k + 1][1] : low[1], .5) + .7, mix(q[2], k < 2 ? tips[k + 1][2] : low[2], .5)]).flatMap((m, k) => [tips[k], m]), low], 0);
-            M.faces([root, elbow, ...tips, low], [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]); }
-    }
-    pose('cthulhu', 24, sleeper); MODELS.cthulhu.stride = 2 * 1.8 / STAND;
-
     // ---------- The pixel creature in the sky ----------
     // Square blocks in rows, as on an old screen, the eyes left blank; its arms and feet flick between two stances.
     const FRAMES = [['..X.....X..', '...X...X...', '..XXXXXXX..', '.XX.XXX.XX.', 'XXXXXXXXXXX', 'X.XXXXXXX.X', 'X.X.....X.X', '...XX.XX...'], ['..X.....X..', 'X..X...X..X', 'X.XXXXXXX.X', 'XXX.XXX.XXX', 'XXXXXXXXXXX', '.XXXXXXXXX.', '..X.....X..', '.X.......X.']];

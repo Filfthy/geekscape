@@ -75,4 +75,26 @@
             if (here > .5 && S(g.t * 1.1 + i * 2.2) > .35) { const c = onModel(it, S(g.t * 9 + i) * .8, deed ? 5.6 : 4, -1); for (let j = 0; j < 3; j++) { const w = (g.t * 3.4 + j / 3 + i * .4) % 1, e = Math.min(1, w + .07); loose.line(q.map((v, n) => mix(v, c[n], w)), q.map((v, n) => mix(v, c[n], e)), GOLD, k * here, 1.3); } } });
         fall(g, dt, k);
     };
+
+    // ---------- The sleeper, awake ----------
+    const DR = BUILD.dreamer;
+    Object.assign(GIANTS.cthulhu, { size: 9, slant: .42, off: [122, 155], ink: [0, 1, .7], speed: 10, deed: { m: 'cthulhuDeed', lasts: 9.5, at: () => 240 + flight.speed * 7 } });
+    GIANTS.cthulhu.parts = (it, { yaw = 0, tip = 0 } = {}) => { const deed = it.m.endsWith('Deed'), [x, y, z] = onModel(it, ...DR.neck(deed ? 0 : it.step, deed ? it.step : undefined)); return [{ m: deed ? 'cthulhuHeadDeed' : 'cthulhuHead', x, y, z, s: it.s, yaw: it.yaw + yaw, tip, step: it.step, ink: it.ink, bright: it.bright }]; };
+    const TEAL = [0, 1, .7], VIOLET = [.6, .25, 1], SUCKER = [1, .15, 1];
+    // The arms he calls: pairs of them either side of our way, bursting up as he lifts his hands, and leaning over us as we go through. Each knows its place before it comes.
+    const called = g => { const W = flight.world, sd = Math.sign(g.off) || 1, out = [], from = way.at + 190 + flight.speed * 1.2; for (let i = 0; i < 9; i++) { const s = from + i * 34 + rand() * 8, side = i % 2 ? sd : -sd, [x, z, h] = onWay(s), [ax, az] = ahead(h), size = 5.4 + rand() * 1.8, o = side * (26 + rand() * 9 + (i % 3 === 2 ? 14 : 0)), px = x - az * o, pz = z + ax * o; if (W.caved && W.caved(px, pz) > .02 || W.top(px, pz) - W.surface(px, pz) > 12) continue; out.push({ s, x: px, z: pz, size, yaw: Math.atan2(-(px - x), pz - z) + (rand() - .5) * .5, step: rand(), t: -i * .16, y: Math.min(W.surface(px, pz), W.height(px, pz) + 200), v: .16 + rand() * .06, sea: W.depth(px, pz) > .5 }); } return out; };
+    const armsOf = (g, dt, k, all) => { const W = flight.world; g.arms = g.arms.filter(b => b.s > way.at - 60); for (const b of g.arms) { const was = b.t; b.t += dt; if (b.t < 0) { if (b.t > -.5 && rand() < dt * 30) throwUp(g, b.x, b.z, 3, 7, 5, 16, b.sea ? WHITE : INK[W.planet.land] || WHITE); continue; }
+            if (was < 0) { throwUp(g, b.x, b.z, 44, 7, 15, 40, b.sea ? [.12, .5, 1] : INK[W.planet.land] || WHITE); g.rings.push({ x: b.x, z: b.z, t: 0, from: 7, v: 26, lasts: 1.1, ink: b.sea ? WHITE : TEAL }); if (b.s - way.at < 330) flight.jolt = flight.time; }
+            const up = smooth(0, 1.1, b.t) * (1 + .1 * S(Math.min(b.t, 2) * 3) * smooth(2, 1, b.t)); b.step = (b.step + b.v * dt) % 1; all.push(b.it = { m: 'deepArm', x: b.x, y: b.y - 11.5 * b.size * (1 - up), z: b.z, s: b.size, yaw: b.yaw, step: b.step, ink: TEAL, bright: k }); } };
+    GIANTS.cthulhu.act = (g, it, gap, dt, all) => {
+        const f = flight, W = f.world, k = Math.min(1, it.bright), deed = it.m.endsWith('Deed'), t = deed ? it.step : 0, u = deed ? 0 : it.step, G = GIANTS.cthulhu, Q = DR.stance(u, deed ? t : undefined), H = onModel(it, ...DR.neck(u, deed ? t : undefined)); if (k < .03) return; g.rings ||= []; lookUp(gap, .13);
+        if (!deed) { for (const [at, s] of [[0, -1], [.5, 1]]) if (passed(g, u, at)) { const p = onModel(it, s * 1.75, 0, -1.2), sea = W.depth(p[0], p[2]) > .5; stamp(g, it, s * 1.75, -1.2, gap, sea ? [.12, .5, 1] : INK[W.planet.land] || WHITE, 7); } g.wasStep = u; } else g.wasStep = 0;
+        const [ty, tp] = toward(H, [f.x, f.y, f.z], it.yaw), watch = smooth(680, 460, gap) * smooth(-60, 0, gap), yaw = ease(g, 'hy', clamp(ty, -1, 1) * watch * (1 - Q.roar) + .12 * S(g.t * .8) * (1 - watch), dt * 1.8), tip = ease(g, 'hp', Q.roar * .34 + clamp(tp, -.4, .12) * watch * (1 - Q.roar), dt * 3); all.push(...G.parts(it, { yaw, tip }));
+        if (deed) { const was = g.wasT ?? 0; if (was < .02 && t >= .02) scare({ x: g.x, y: W.surface(g.x, g.z) + 14, z: g.z }); if (!g.arms && t >= .15) g.arms = called(g); g.wasT = t; }
+        if (g.arms) armsOf(g, dt, k, all);
+        // His eyes: a cold light in them, and when he calls, lines of it running out to every arm he has raised.
+        if (Q.call > .05 && g.arms) for (const s of [-1, 1]) { const h = onModel(it, ...Q.at(.86, s * 5, 6)), near = g.arms.filter(b => b.t > 0 && b.t < 1.6); for (const b of near) { const to = [b.x, b.y + 6 * b.size, b.z], n = 9; let last = h; for (let i = 1; i <= n; i++) { const q = h.map((v, j) => mix(v, to[j], i / n) + (i < n ? (rand() - .5) * 9 : 0)); loose.line(last, q, VIOLET, k * Q.call * (1 - b.t / 1.6), 1.2); last = q; } } }
+        fall(g, dt, k);
+    };
+    GIANTS.cthulhu.wade = 34; GIANTS.megaLizard.wade = 36; GIANTS.megaLizard.dry = false;
 })();
