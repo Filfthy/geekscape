@@ -224,6 +224,14 @@
         tube(M, [[sd * .26, ysh + .02, 0, .09], [sd * .32, ysh * .5, hz * .5 + .1, .07], [sd * .06, -.06, hz, .05]], 0, 4, { hoops: false }); M.line([[sd * .06, 0, hz], [sd * .06, .1, hz - .08], [sd * .06, .04, hz - .16]], 0);
         const fz = L * (.5 - h), fy = -.55 * Math.sin(h * Math.PI); tube(M, [[-sd * .26, ysh + .02, 0, .09], [-sd * .34, (ysh + fy) * .5 - .15, fz * .5, .07], [-sd * .06, fy, fz, .05]], 0, 4, { hoops: false });
         const H = at(.68), sw = Math.sin(h * TAU) * .12; for (const e of [-1, 1]) tube(M, [[e * .14, H[1], H[2], .11], [e * .22, H[1] - .08, H[2] - .45 + sw, .09], [e * .16, H[1] + .22, H[2] - .62 + sw, .06]], 0, 4, { hoops: false }); });
+    // A slender young tree for the orangutan to rock: a straight trunk and a small crown.
+    make('swayTree', M => { const r = stream(6100); tube(M, [[0, 0, 0, .32], [0, 6, 0, .24], [0, 12.5, 0, .14]], 10, 5, { hoops: [0] }); leaves(M, r, 0, 13.3, 0, 2.6, 0, 6, .55); leaves(M, r, .9, 12.2, .5, 1.8, 0, 5, .55); leaves(M, r, -.8, 11.8, -.4, 1.6, 0, 5, .55); });
+    // An orangutan hugging a trunk (the trunk on the y axis, the ape on its +z side): long arms up round it, legs gripping below, broad cheek pads, shaggy hair hanging from the arms.
+    make('orangClimb', M => { tube(M, [[0, -.72, .7, .14], [0, -.42, .76, .54], [0, .08, .74, .6], [0, .48, .64, .42], [0, .68, .55, .1]], 0, 7, { hoops: false });
+        tube(M, [[0, .62, .42, .1], [0, .76, .38, .3], [0, 1.0, .38, .3], [0, 1.18, .42, .08]], 0, 7, { hoops: false }); M.line(Array.from({ length: 12 }, (_, i) => { const q = i / 12 * TAU; return [Math.cos(q) * .45, .86 + Math.sin(q) * .3, .1]; }), 0, true); for (const e of [-1, 1]) M.line([[e * .14, .95, .06], [e * .06, .95, .05]], 1);
+        for (const e of [-1, 1]) { tube(M, [[e * .38, .45, .56, .13], [e * .62, 1.1, .32, .1], [e * .3, 1.72, .06, .08]], 0, 4, { hoops: false }); M.line([[e * .3, 1.72, .06], [e * .1, 1.78, -.24], [-e * .05, 1.72, -.26]], 0);
+            tube(M, [[e * .25, -.55, .6, .14], [e * .58, -.92, .32, .11], [e * .27, -1.32, .06, .08]], 0, 4, { hoops: false }); M.line([[e * .27, -1.32, .06], [e * .1, -1.36, -.24], [-e * .05, -1.32, -.26]], 0);
+            for (let j = 0; j < 3; j++) M.line([[e * (.46 + j * .05), .62 + j * .16, .48 - j * .06], [e * (.55 + j * .05), .3 + j * .16, .52 - j * .06]], 0); } });
     // A monkey swimming: only its head above the water, the long drooping nose of the swamp monkeys, ears, and the eyes.
     make('monkeyHead', M => { const rings = [-.3, -.18, 0, .18, .3, .38].map((y, j) => M.ring(0, y + .1, 0, [.12, .3, .36, .32, .22, .06][j], 8)); M.loft(rings, 0, { caps: [true, true], hoops: [2] });
         tube(M, [[0, .12, -.32, .1], [0, .05, -.48, .11], [0, -.08, -.52, .08]], 0, 6, { hoops: false });      // the nose
