@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate canoes canoes bigFlowers bigFlowers hippos hippos monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate canoes canoes bigFlowers bigFlowers hippos hippos monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate canoes canoes bigFlowers bigFlowers hippos hippos orbWeb orbWeb monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate canoes canoes bigFlowers bigFlowers hippos hippos orbWeb orbWeb monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -102,6 +102,17 @@
         make(p) { const W = flight.world, h = W.height(p.x, p.z); if (h < W.water(p.x, p.z) + .8 || fromWay(p.x, p.z) < 24) return false;
             const hs = [...Array(8)].map((_, k) => { const a = k / 8 * TAU; return W.height(p.x + Math.cos(a) * 12, p.z + Math.sin(a) * 12); }); if (Math.max(...hs) - Math.min(...hs) > 4) return false;
             const [cx, cz] = onWay(p.s - 60), fx = cx - p.x, fz = cz - p.z; p.items = [{ m: 'figGate', x: p.x, z: p.z, y: Math.min(h, ...hs) - .3, s: 1.8, yaw: Math.atan2(fx, -fz) + (rand() - .5) * .4, ink: [.75, .8, .72] }]; } };      // turned towards where we come from
+    // A golden orb spider's web strung between two big trees beside the way, turned to face us: guy lines out to both trunks and down to the ground, the spider waiting at the hub, dew glinting along the threads.
+    QUIET.orbWeb = { off: [24, 32], r: 16, tall: 22, sight: 420, slope: .5, again: 200,
+        make(p) { const W = flight.world, S = .95, [bx, bz] = onWay(p.s - 70), vl = Math.hypot(bx - p.x, bz - p.z), Ex = -(bz - p.z) / vl, Ez = (bx - p.x) / vl, g0 = W.surface(p.x, p.z); if (g0 < W.water(p.x, p.z) + .3) return false; p.items = []; const T = [];
+            for (const [sd, k] of [[-1, 3], [1, 1]]) { const x = p.x + Ex * sd * 13.5 * S, z = p.z + Ez * sd * 13.5 * S, g = W.surface(x, z) - .4; if (g < W.water(x, z) + .3 || fromWay(x, z) < 11) return false;
+                const s = 1.1, yaw = rand() * TAU, [lx, lz, H] = LEAN[k]; p.items.push({ m: 'canopyTree' + k, x, z, y: g, s, yaw, ink: INK[rand() < .5 ? 'e' : 'J'], step: 0 }); T.push(y => { const f = (y - g) / (H * s); return [x + (lx * Math.cos(yaw) - lz * Math.sin(yaw)) * s * f, y, z + (lx * Math.sin(yaw) + lz * Math.cos(yaw)) * s * f]; }); }
+            const hub = { m: 'caveWeb', x: p.x, z: p.z, y: g0 + 11 * S, yaw: Math.atan2(Ez, Ex), s: S, ink: [.85, .9, 1], bright: .75, step: 0 }; p.items.push(hub, { m: 'caveSpider', x: p.x, z: p.z, y: hub.y + .3, yaw: hub.yaw, tip: -Math.PI / 2, s: S * .42, ink: [1, .82, .1], step: 0 });
+            const R = 9.4; p.G = [[0, 0], [.45, 0], [-.45, 0], [Math.PI, 1], [Math.PI - .45, 1], [Math.PI + .45, 1]].map(([a, t]) => [onModel(hub, Math.cos(a) * R, Math.sin(a) * R, 0), T[t](hub.y + Math.sin(a) * R * S * 1.25)]);      // guy lines out to the trunks
+            p.G.push([onModel(hub, 0, -R, 0), [p.x, g0, p.z]], [onModel(hub, Math.cos(-2) * R, Math.sin(-2) * R, 0), [...T[0](g0 + .5)]], [onModel(hub, Math.cos(-1.1) * R, Math.sin(-1.1) * R, 0), [...T[1](g0 + .5)]]);      // and down to the ground
+            p.dew = Array.from({ length: 16 }, () => onModel(hub, ...(a => { const r = 1.5 + rand() * 7.5; return [Math.cos(a) * r, Math.sin(a) * r, 0]; })(rand() * TAU))).map(P => [P, rand() * TAU]); },
+        tick(p, k) { const T = flight.time; for (const [A, B] of p.G) loose.line(A, B, [.85, .9, 1], k * .6, 1);
+            for (const [P, ph] of p.dew) { const f = Math.max(0, Math.sin(T * 2.2 + ph)); if (f < .2) continue; loose.line([P[0] - .12, P[1], P[2]], [P[0] + .12, P[1], P[2]], [.8, 1, 1], k * f, 1.6); loose.line([P[0], P[1] - .12, P[2]], [P[0], P[1] + .12, P[2]], [.8, 1, 1], k * f, 1.6); } } };      // dew catching the light
     // A zipline: two big trees beside the way, a high deck round one and a lower deck round the other, a cable slung between, riders whizzing down it one after another.
     const RIDERS = [[1, .15, .1], [1, .85, .1], [.2, .45, 1], [1, .3, .9]];
     QUIET.zipline = { off: [22, 32], r: 26, tall: 20, sight: 420, slope: .6, again: 150,
