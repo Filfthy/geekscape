@@ -1,7 +1,7 @@
 'use strict';
-// Zeus walks Elysium throwing lightning ahead of us, and the chariot of the sun takes the dragon's place in the sky there.
+// Zeus walks Elysium throwing lightning ahead of us, and Apollo drives the chariot of the sun across the sky there.
 (() => {
-    const { zigzag, strokes, share, forget, walk, GOLD, WHITE, SKYBLUE } = HEAVEN, { sparks } = MAGMA, FIRE = [1, .42, .05], PINK = [1, .25, .6], RED = [1, .15, .1], BLOOM = [WHITE, GOLD, PINK, RED];
+    const { zigzag, strokes, share, forget, walk, extra, GOLD, WHITE, SKYBLUE } = HEAVEN, { sparks } = MAGMA, FIRE = [1, .42, .05], PINK = [1, .25, .6], RED = [1, .15, .1], BLOOM = [WHITE, GOLD, PINK, RED];
     GIANTS.zeus = { face: true, lasts: 75, top: 60, off: [100, 124], start: 900, size: 4.4, speed: 13, glow: 1.9, ink: [1, .5, .16], puff: false, dry: true };
     GIANTS.zeus.glade = (s, off) => { const W = flight.world, at = []; for (const d of [0, 90, 180, 270]) { const [px, pz, h] = onWay(s - d), [ax, az] = ahead(h); at.push([px - az * off, pz + ax * off, 74]); } if (share(W, at[0][0], at[0][1]) < .5) return; walk(at); for (const [x, z, r] of at) { const R = r + 100; forget(W, x, z, R); (W.dirty ||= []).push([x - R, z - R, x + R, z + R]); } };
     const spray = (g, x, y, z, n, v, up) => { for (let i = 0; i < n; i++) { const a = rand() * TAU, q = v * (.3 + rand() * .7); g.spray.push([x, y, z, Math.cos(a) * q, up * (.4 + rand() * .8), Math.sin(a) * q, 0, .8 + rand() * .9]); } };
@@ -20,14 +20,28 @@
     };
 
     // ---------- The chariot of the sun ----------
-    GIANTS.sunChariot = { lasts: 44, escort: 88, off: [40, 54], start: 460, size: 2, speed: 15, rate: 1.9, high: 34, ink: [1, .24, .05] };
-    const drive = moveDragon; moveDragon = function (dt, all, far) {
-        drive(dt, all, far); const g = flight.giant; if (!g || g.kind !== 'sunChariot' || !g.it) return; const it = g.it, k = Math.min(1, it.bright ?? 1), t = flight.time, f = flight; if (k < .03) return;
-        const [cx, cy, cz, r0] = MODELS.sunChariot.sun, c = onModel(it, cx, cy, cz), R = r0 * it.s, v = [c[0] - f.x, c[1] - f.y, c[2] - f.z], d = Math.hypot(...v) || 1, rl = Math.hypot(v[0], v[2]) || 1, rt = [-v[2] / rl, 0, v[0] / rl], up = [rt[1] * v[2] - rt[2] * v[1], rt[2] * v[0] - rt[0] * v[2], rt[0] * v[1] - rt[1] * v[0]].map(q => -q / d), P = (a, r) => c.map((q, i) => q + (rt[i] * Math.cos(a) + up[i] * Math.sin(a)) * r);
-        for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + t * .25, l = R * ((i % 2 ? 1.62 : 2.15) + .16 * Math.sin(t * 5 + i * 2.3)), w = .11, ink = i % 2 ? FIRE : GOLD, tip = P(a + .07 * Math.sin(t * 4 + i), l); loose.line(P(a - w, R * 1.13), tip, ink, k); loose.line(tip, P(a + w, R * 1.13), ink, k); }      // the sun's own rays, always round it from wherever we look
-        g.trail ||= []; g.since = (g.since || 0) + dt; if (g.since > .07) { g.since = 0; g.trail.push([...[-1, 1].map(s => onModel(it, s * 2.4, .1, 3.4)), 0]); if (g.trail.length > 40) g.trail.shift(); } for (const q of g.trail) q[2] += dt; for (let i = 1; i < g.trail.length; i++) for (const s of [0, 1]) loose.line(g.trail[i - 1][s], g.trail[i][s], i > g.trail.length - 12 ? GOLD : FIRE, k * smooth(2.8, .8, g.trail[i][2]));      // two burning wheel tracks across the sky
-        g.dust ||= []; if (rand() < dt * 30) { const [x, y, z] = onModel(it, (rand() - .5) * 9, .2, -5 + rand() * 4), [hx, hz] = ahead(it.yaw); g.dust.push([x, y, z, -hx * 12 + (rand() - .5) * 8, 3 + rand() * 6, -hz * 12 + (rand() - .5) * 8, 0, .7 + rand() * .7]); } g.dust = sparks(g.dust, dt, k);      // sparks from the hooves
+    // Apollo has a show of his own, every couple of minutes: out of the distance on one side, right across the sky before us, alongside for a while weaving to and fro, then away and up until he is a star.
+    // Each key: seconds, how far ahead of us, how far to the side, how high above us.
+    const RUN = [[0, 660, 340, 88], [4, 450, 225, 62], [8, 295, 62, 44], [11, 238, -62, 33], [15, 208, -84, 27], [20, 196, 8, 26], [24, 214, 74, 30], [28, 300, 66, 50], [33, 580, 70, 128], [37, 940, 92, 232]], LASTS = 37, SIZE = 3.3, SKIN = [1, .24, .05];
+    const SLOPE = RUN.map((q, i) => { const a = RUN[Math.max(0, i - 1)], b = RUN[Math.min(RUN.length - 1, i + 1)]; return q.map((_, j) => (b[j] - a[j]) / (b[0] - a[0])); });
+    const at = t => { t = clamp(t, 0, LASTS - .001); const i = RUN.findIndex(q => q[0] > t) - 1, a = RUN[i], b = RUN[i + 1], h = b[0] - a[0], u = (t - a[0]) / h; return [1, 2, 3].map(j => a[j] * (1 + 2 * u) * (1 - u) ** 2 + SLOPE[i][j] * h * u * (1 - u) ** 2 + b[j] * u * u * (3 - 2 * u) + SLOPE[i + 1][j] * h * u * u * (u - 1)); };
+    let sun = null, next = 24; const spot = (t, on, sd) => { const [gap, off, up] = at(t), [px, pz, h] = onWay(way.at + on + gap), [ax, az] = ahead(h); return [px - az * off * sd, pz + ax * off * sd, up]; };
+    HEAVEN.sunrise = () => { next = 0; };
+    const blaze = (g, it, dt, k) => {
+        const t = flight.time, f = flight, [cx, cy, cz, r0] = MODELS.sunChariot.sun, c = onModel(it, cx, cy, cz), R = r0 * it.s, v = [c[0] - f.x, c[1] - f.y, c[2] - f.z], d = Math.hypot(...v) || 1, rl = Math.hypot(v[0], v[2]) || 1, rt = [-v[2] / rl, 0, v[0] / rl], up = [rt[1] * v[2] - rt[2] * v[1], rt[2] * v[0] - rt[0] * v[2], rt[0] * v[1] - rt[1] * v[0]].map(q => -q / d), P = (a, r) => c.map((q, i) => q + (rt[i] * Math.cos(a) + up[i] * Math.sin(a)) * r);
+        for (let i = 0; i < 22; i++) { const a = i / 22 * TAU + t * .25, l = R * ((i % 2 ? 1.62 : 2.25) + .16 * Math.sin(t * 5 + i * 2.3)), w = .095, ink = i % 2 ? FIRE : GOLD, tip = P(a + .07 * Math.sin(t * 4 + i), l); loose.line(P(a - w, R * 1.13), tip, ink, k); loose.line(tip, P(a + w, R * 1.13), ink, k); }      // the sun's own rays, always round it from wherever we look
+        g.since += dt; if (g.since > .07) { g.since = 0; g.trail.push([...[-1, 1].map(s => onModel(it, s * 2.4, .1, 3.4)), 0]); if (g.trail.length > 80) g.trail.shift(); } for (const q of g.trail) q[2] += dt; for (let i = 1; i < g.trail.length; i++) for (const s of [0, 1]) loose.line(g.trail[i - 1][s], g.trail[i][s], g.trail[i][2] < 1 ? GOLD : FIRE, k * smooth(5.4, 2, g.trail[i][2]));      // two burning wheel tracks across the sky
+        for (let n = 0; n < 2; n++) if (rand() < dt * 30) { const [x, y, z] = onModel(it, (rand() - .5) * 9, .2, -5 + rand() * 4), [hx, hz] = ahead(it.yaw); g.dust.push([x, y, z, -hx * 16 + (rand() - .5) * 12, 3 + rand() * 6, -hz * 16 + (rand() - .5) * 12, 0, .8 + rand() * .9]); } g.dust = sparks(g.dust, dt, k);      // sparks from the hooves
     };
-    const callShip0 = window.callShip; window.callShip = want => { const f = flight, [x, z] = onWay(way.at + 400); if (share(f.world, f.x, f.z) > .3 || share(f.world, x, z) > .3) return; return callShip0(want); };      // no fighters or drones in heaven
-    for (const K of ['elysium', 'arcadia']) { COUNTRY[K].giant = ['zeus']; COUNTRY[K].bat = 'sunChariot'; }
+    FRAME.push((dt, light) => {
+        const f = flight, W = f.world; if (!W || (f.below || 0) > .2) { sun = null; return; } const here = share(W, f.x, f.z); if (here < .5 && !sun) { next = Math.max(next, 14); return; }
+        if (!sun) { if (f.phase !== 'cruise' || (next -= dt) > 0) return; if (f.giant && f.giant.dragon || within(way.at + 30, way.at + 820) || share(W, ...onWay(way.at + 1300)) < .6) { next = 1.5; return; }
+            const T = stage.titan, [px, pz, h] = onWay(way.at + 500), [ax, az] = ahead(h), sd = T ? ((T.x - px) * -az + (T.z - pz) * ax > 0 ? -1 : 1) : side(); sun = { t: 0, sd, base: f.y, step: rand(), trail: [], dust: [], since: 0 }; }      // never out from behind the mountain
+        const g = sun; g.t += dt; f.dragon = Math.max(f.dragon, 5); if (g.t >= LASTS + 1.2) { sun = null; next = 80 + rand() * 35; return; }
+        g.base += (f.y - g.base) * Math.min(1, dt * .5); const M = MODELS.sunChariot, R = M.wide * SIZE * .5, [x, z, up] = spot(g.t, 0, g.sd), [x2, z2, up2] = spot(g.t + .25, f.speed * .25, g.sd);
+        let need = -1e9; for (const on of [0, .7, 1.4, 2.2, 3]) { const [a, b, u] = spot(g.t + on, f.speed * on, g.sd); need = Math.max(need, roof(a, b, R) + 5 - (g.base + u)); } g.lift = (g.lift ?? Math.max(0, need)); g.lift += (Math.max(0, need) - g.lift) * Math.min(1, dt * (need > g.lift ? 1.6 : .5));      // over whatever stands in his way
+        const y = g.base + up + g.lift, run = Math.hypot(x2 - x, z2 - z) || 1, k = light * smooth(0, 2.5, g.t) * smooth(LASTS, LASTS - 2.5, g.t) * smooth(.2, .7, here); g.step = (g.step + dt * 1.9) % 1; g.tip = (g.tip ?? 0) + (clamp((up2 - up) / run, -.35, .5) - (g.tip ?? 0)) * Math.min(1, dt * 3);
+        const it = g.it = { m: 'sunChariot', x, y, z, s: SIZE, yaw: Math.atan2(x2 - x, -(z2 - z)), tip: g.tip, step: g.step, ink: SKIN, bright: k, far: Math.hypot(x - f.x, z - f.z) > 380 }; if (k > .02) { extra.push(it); blaze(g, it, dt, k); }
+        if (g.t > LASTS - 2) { const e = smooth(LASTS - 2, LASTS - .6, g.t) * smooth(LASTS + 1.2, LASTS, g.t) * light, [rx, rz] = beside(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, l = (i % 2 ? 16 : 46) * e; loose.line([x + rx * Math.cos(a) * 3, y + 14 + Math.sin(a) * 3, z + rz * Math.cos(a) * 3], [x + rx * Math.cos(a) * l, y + 14 + Math.sin(a) * l, z + rz * Math.cos(a) * l], WHITE, e); } } });      // and at the last a star
+    for (const K of ['elysium', 'arcadia']) COUNTRY[K].giant = ['zeus'];
 })();
