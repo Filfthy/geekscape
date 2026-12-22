@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids rapids peacock peacock monkeys monkeys crocs crocs botos botos capybaras capybaras giantLilies giantLilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies dugouts jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas explorerCamp lone lone';
-    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids rapids peacock peacock monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras giantLilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids rapids peacock peacock clayLick clayLick monkeys monkeys crocs crocs botos botos capybaras capybaras giantLilies giantLilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies dugouts jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas explorerCamp lone lone';
+    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids rapids peacock peacock clayLick clayLick monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras giantLilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -261,6 +261,19 @@
             for (let a = 0; a < 6; a++) if (Math.abs(W.height(p.x + Math.cos(a) * 2, p.z + Math.sin(a) * 2) - g) > .6) return false;
             p.items = [{ m: 'peacock', x: p.x, z: p.z, y: g - .02, s: 1.4, yaw: rand() * TAU, ink: [.2, .5, 1], step: .9 + rand() * .1 }]; },
         tick(p, k, dt) { const q = p.items[0], f = flight, want = Math.atan2(f.x - q.x, -(f.z - q.z)); let d = want - q.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); q.yaw += d * Math.min(1, dt * 1.5); q.step = (q.step + dt / 9) % 1; } };
+    // A clay lick across the river: a red earth bank crowded with macaws clinging to its ledges, more wheeling in front of it, coming and going.
+    QUIET.clayLick = { off: [18, 30], r: 4, tall: 10, sight: 600, wet: true, again: 240,
+        make(p) { const W = flight.world, [wx, wz] = onWay(p.s), d0 = Math.hypot(wx - p.x, wz - p.z), ux = (wx - p.x) / d0, uz = (wz - p.z) / d0, px = -uz, pz = ux, w = W.water(p.x, p.z), wet = (x, z) => W.height(x, z) < w - .4, dry = (x, z) => W.height(x, z) > w + .2;
+            let at = null; for (let t = 0; t < 70; t++) { const x = p.x - ux * t, z = p.z - uz * t; if (dry(x, z) && wet(x + ux * 3, z + uz * 3) && wet(x + ux * 6, z + uz * 6)) { at = [x, z]; break; } } if (!at) return false;      // out from the river to its far bank
+            for (const o of [-11, -5, 5, 11]) for (const b of [1, 5]) if (!dry(at[0] + px * o - ux * b, at[1] + pz * o - uz * b)) return false;
+            if (fromWay(at[0], at[1]) < 14) return false;
+            let g = 1e9; for (const o of [-11, 0, 11]) g = Math.min(g, W.height(at[0] + px * o, at[1] + pz * o)); const y = Math.max(w + .3, g - .3), yaw = Math.atan2(ux, -uz), C = BUILD.CLAY;
+            const bank = { m: 'clayBank', x: at[0], z: at[1], y, s: 1, yaw, ink: [1, .38, .16], step: 0 }; p.items = [bank]; const inks = [[1, .12, .08], [1, .12, .08], [.15, .45, 1], [.1, 1, .2], [1, .85, .1]];
+            for (const x of C.xs.slice(1, -1)) for (const [hy, z] of [[C.l1(x), -.6], [C.l2(x), .35]]) if (rand() < .55) { const q = onModel(bank, x + (rand() - .5) * .4, hy, z); p.items.push({ m: 'macawSit', x: q[0], y: q[1], z: q[2], s: .75, yaw: yaw + (rand() - .5) * 1.2, ink: inks[Math.floor(rand() * inks.length)], step: rand() }); }
+            p.fly = Array.from({ length: 5 }, () => ({ m: 'macaw', x: at[0], y: y + 8, z: at[1], s: 1.1, yaw: 0, ink: inks[Math.floor(rand() * inks.length)], step: rand(), a: rand() * TAU, v: (.25 + rand() * .2) * (rand() < .5 ? -1 : 1), R: 6 + rand() * 6, h: 5 + rand() * 6 })); p.items.push(...p.fly); Object.assign(p, { bank, ux, uz }); },
+        tick(p, k, dt) { const B = p.bank; for (const q of p.items) if (q.m === 'macawSit') q.step = (q.step + dt * .25) % 1;
+            for (const f of p.fly) { f.a += f.v * dt; const cx = Math.cos(f.a) * f.R, cz = -4 - 3 - Math.sin(f.a) * f.R * .45, P = onModel(B, cx, f.h + Math.sin(f.a * 2) * 1.5, cz), N = onModel(B, Math.cos(f.a + f.v * .2) * f.R, f.h, -7 - Math.sin(f.a + f.v * .2) * f.R * .45);
+                Object.assign(f, { x: P[0], y: P[1], z: P[2], yaw: Math.atan2(N[0] - P[0], -(N[2] - P[2])), step: (f.step + dt * 2.6) % 1 }); } } };
     // An anaconda swimming the river beside the way, S-curving through the water, steering round the bends, a ripple spreading from its head.
     QUIET.anaconda = { off: [12, 24], r: 9, tall: 2, sight: 300, wet: true, again: 220,
         make(p) { const W = flight.world, w = W.water(p.x, p.z), S = 1.3, wet = (x, z) => W.height(x, z) < w - .8 && fromWay(x, z) > 8;

@@ -480,4 +480,14 @@
             M.line([B, T], 3); M.line([T.map((c, i) => c + D[i] * .1), T.map((c, i) => c + tn[i] * .07), T.map((c, i) => c - D[i] * .06), T.map((c, i) => c - tn[i] * .07)], 5, true); }      // feathers, each tipped with an eye
         M.line(tips, 3); M.line(mids, 9); });
 
+    // A clay lick: a steep bank of red earth at the river's edge, stepped in two ledges where the parrots cling, roots and ferns along the top.
+    // CLAY gives the ledge heights at any x across the face, so the parrots can be set on them.
+    BUILD.CLAY = { l1: x => 3.2 + .5 * Math.sin(x * .6), l2: x => 6.4 + .5 * Math.sin(x * .8 + 1), top: x => 9 + .5 * Math.sin(x * .5 + 2), xs: Array.from({ length: 21 }, (_, i) => -13 + i * 1.3) };
+    make('clayBank', M => { const C = BUILD.CLAY, r = stream(7100);
+        const rings = C.xs.map(x => { const a = C.l1(x), b = C.l2(x), t = C.top(x); return [[x, -1.5, -1.6], [x, a, -.9], [x, a, -.3], [x, b, .1], [x, b, .6], [x, t, 1.1], [x, t, 8], [x, -1.5, 8]]; });
+        M.loft(rings, 0, { hoops: [0, rings.length - 1], posts: true });
+        for (const x of [-10.2, -6.1, -1.4, 2.9, 8.3]) { const w = (r() - .5) * 1.6; M.line([[x, C.top(x) - .2, 1.1], [x + w * .4, C.l2(x) + .1, .58]], 0); if (r() < .6) M.line([[x + w * .5, C.l2(x) - .1, .1], [x + w, C.l1(x) + .1, -.32]], 0); }      // a few gullies, wandering down the face
+        for (let i = 0; i < 9; i++) { const x = -12 + i * 3 + r() * 1.5, t = C.top(x); M.line([[x, t, 1.12], [x + r() * .4, t - 1.5 - r() * 2, 1.0 - r() * .3]], 3); }      // roots hanging over the lip
+        for (let i = 0; i < 8; i++) { const x = -11.5 + i * 3.2 + r(), z = 2.5 + r() * 4, t = C.top(x); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; M.line([[x, t, z], [x + Math.cos(a) * 1.4, t + .9, z + Math.sin(a) * 1.4]], 3); } } });      // ferns along the top
+
 })();
