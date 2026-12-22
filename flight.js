@@ -61,7 +61,7 @@ function step(dt) {
     if (!inSpace) {
         const log = way.places.find(p => p.P.link && way.at > (p.from + 10) * STEP && way.at < (p.to - 15) * STEP), low = f.world.surface(x, z) + 7;      // under a roof: stay down until we are out at the far end
         const aim = log ? clamp((low - f.y) * 1.2, -14, 6) : clamp(Math.max((go.want + nose * 14 - f.y) * .95, go.climb * 1.1), -9, 22); f.aim = (f.aim ?? aim) + (aim - (f.aim ?? aim)) * Math.min(1, dt * 2.5); f.climb += clamp((f.aim - f.climb) * Math.min(1, dt * 3), -9 * dt, (go.climb > 5 ? 16 : 8) * dt); f.y += f.climb * dt; if (f.capY !== null && f.y > f.capY) { f.y = f.capY; f.climb = Math.min(f.climb, 0); }      // the aim smoothed and followed gently, so the climb never flutters
-        let least = -1e9; for (let s = Math.ceil(way.at / 4) * 4; s < way.at + 90; s += 4) { const [px, pz] = onWay(s); least = Math.max(least, f.world.surface(px, pz) + 2.4 - (s - way.at) * .5); } if (f.y < least) { f.y = least; f.climb = Math.max(f.climb, 2); }      // never into the ground
+        let least = f.world.surface(x, z) + 2.4; for (let s = way.at + 2; s < way.at + 16; s += 2) { const [px, pz] = onWay(s); least = Math.max(least, f.world.surface(px, pz) + 2.4 - (s - way.at) * .5); } for (let s = Math.ceil(way.at / 4) * 4 + 16; s < way.at + 90; s += 4) { const [px, pz] = onWay(s); least = Math.max(least, f.world.surface(px, pz) + 2.4 - (s - way.at) * .5); } if (f.y < least) { f.y = least; f.climb = Math.max(f.climb, 2); }      // never into the ground
     }
     // Looking almost level, so the horizon and the mountains stay in view. Nose up to leave, as in the game.
     if (inSpace) f.look = f.roll = 0;
