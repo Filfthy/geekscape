@@ -526,4 +526,14 @@
             const inner = W([[.12, -.12], [.38, -.32], [.64, -.3], [.7, -.14], [.52, .0]]); M.line(inner, 0);      // the black margin
             for (const [x, z] of [[.68, -.3], [.62, -.16]]) { const [P] = W([[x, z]]); M.line([P, [P[0] + s * .03 * c, P[1] + .03 * sn, P[2] + .02]], 1); } } });      // white spots near the tips
 
+    // A white-water raft: a fat inflatable tube with cross tubes, six helmeted paddlers on its sides stroking together.
+    pose('whiteRaft', 16, (M, u) => { const ell = (a, b, y, n = 16) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU; return [Math.sin(t) * b, y, Math.cos(t) * a]; });
+        const ot = ell(2.3, 1.05, .5), ob = ell(2.25, 1, .05), it = ell(1.75, .55, .5), fl = ell(1.75, .55, .15);
+        M.faces([...ot, ...ob], ot.flatMap((_, i) => { const j = (i + 1) % 16; return [i, j, 16 + j, i, 16 + j, 16 + i]; })); M.faces([...ot, ...it], ot.flatMap((_, i) => { const j = (i + 1) % 16; return [i, j, 16 + j, i, 16 + j, 16 + i]; })); M.faces(fl, fl.slice(2).flatMap((_, i) => [0, i + 1, i + 2]));
+        M.line(ot, 0, true); M.line(ob, 0, true); M.line(it, 0, true); for (const z of [-.8, .8]) M.line([[-.95, .42, z], [.95, .42, z]], 0);      // the tube and cross tubes
+        const ph = u * TAU, sn = Math.sin(ph), cs = Math.cos(ph);
+        for (const sx of [-1, 1]) for (const z of [-1.2, 0, 1.15]) { const x = sx * .78, lean = .15 * sn;
+            M.box(x * .9, .55, z - lean * .5, .34, .55, .3, 2); M.box(x * .9, 1.12, z - lean, .26, .27, .26, 1);      // life jacket and helmet
+            const grip = [x * .62, 1.3, z + .1 - .4 * sn], blade = [x * 1.65, .05 + .4 * Math.max(0, cs), z - .75 * sn]; M.line([[x * .9, 1, z - lean], grip, blade], 1); M.line([blade, [blade[0] + sx * .12, blade[1] - .35, blade[2] - .05]], 1); } });      // paddle
+
 })();

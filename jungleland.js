@@ -249,10 +249,18 @@
             p.items = []; p.R = []; const n = Math.max(3, Math.floor((hi - lo) / 3));
             for (let j = 0; j < n; j++) { const o = lo + 1 + (hi - lo - 2) * (j + .5) / n + (rand() - .5) * 1.2, along = (rand() - .5) * 5, x = p.x + cx * o + fx * along, z = p.z + cz * o + fz * along, s = .9 + rand() * .8; if (fromWay(x, z) < 6) continue;
                 p.items.push({ m: 'rock' + Math.floor(rand() * 8), x, z, y: w - .35 * s, s, yaw: rand() * TAU, ink: [.72, .66, .55], step: 0 }); p.R.push([x, z, s * 1.1]); }
-            if (p.R.length < 3) return false; Object.assign(p, { w, fx, fz, cx, cz, foam: [] }); },
+            if (p.R.length < 3) return false; Object.assign(p, { w, fx, fz, cx, cz, foam: [] });
+            const os = p.R.map(([x, z]) => (x - p.x) * cx + (z - p.z) * cz).sort((a, b) => a - b), gaps = os.slice(1).map((o, i) => [(o + os[i]) / 2, o - os[i]]).filter(g => g[1] > 3.4).sort((a, b) => b[1] - a[1]).map(g => g[0]).concat(rand() < .5 ? [os[0] - 3, os[os.length - 1] + 3] : [os[os.length - 1] + 3, os[0] - 3]);      // a raft through the widest gap, or round an end
+            for (const g of gaps) { let ok = true; for (let a = -28; a <= 28 && ok; a += 4) { const x = p.x + cx * g + fx * a, z = p.z + cz * g + fz * a; ok = wet(x, z) && fromWay(x, z) > 6; }
+                if (ok) { p.gap = g; p.raft = { m: 'whiteRaft', x: p.x, y: w, z: p.z, s: 1.3, yaw: Math.atan2(fx, -fz), ink: [1, .85, .1], step: 0, fade: 0 }; p.items.push(p.raft); p.along = -28; p.rest = rand() * 3; p.spray = []; break; } } },
         tick(p, k, dt) { const T = flight.time, w = p.w + .06, white = [.85, .97, 1];
             for (const [x, z, r] of p.R) { for (const q of [-1, 1]) { const A = [x + p.cx * q * r, w, z + p.cz * q * r], ph = Math.sin(T * 5 + x) * .3; loose.line([x - p.fx * r * .9, w, z - p.fz * r * .9], A, white, k * .8, 1.3); loose.line(A, [A[0] + p.fx * (2.4 + ph) + p.cx * q * (1.2 + ph * .5), w, A[2] + p.fz * (2.4 + ph) + p.cz * q * (1.2 + ph * .5)], white, k * .55, 1.2); }      // piling against it and the V behind
                 if (rand() < dt * 9) p.foam.push([x + p.cx * (rand() - .5) * r * 2 + p.fx * r, z + p.cz * (rand() - .5) * r * 2 + p.fz * r, 0, 3 + rand() * 2]); }
+            if (p.raft) { const q = p.raft; if (p.rest > 0) { p.rest -= dt; q.fade = 0; } else { p.along += dt * 5.5; const a = p.along, drop = Math.max(0, 1 - Math.abs(a) / 6), wob = Math.sin(T * 1.3) * .35 * (1 - drop);      // riding the rapid
+                    q.x = p.x + p.cx * (p.gap + wob) + p.fx * a; q.z = p.z + p.cz * (p.gap + wob) + p.fz * a; q.y = p.w - .15 - drop * .45 + Math.sin(T * 6) * .08 * drop; q.yaw = Math.atan2(p.fx, -p.fz) + Math.sin(T * .9) * .25 + drop * Math.sin(T * 4) * .15; q.tip = -Math.sin(Math.max(0, Math.min(1, (a + 5) / 10)) * TAU) * .22 * drop;
+                    q.step = (q.step + dt * .9) % 1; q.fade = smooth(-28, -23, a) * smooth(28, 23, a); if (drop > .3 && rand() < dt * 30) p.spray.push({ x: q.x + (rand() - .5) * 4, y: p.w + .3, z: q.z + (rand() - .5) * 4, vx: (rand() - .5) * 3, vy: 3 + rand() * 4, vz: (rand() - .5) * 3, age: 0 });
+                    if (a > 28) { p.along = -28; p.rest = 4 + rand() * 5; } }
+                for (const d of p.spray) { d.age += dt; d.vy -= 12 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; loose.line([d.x, d.y, d.z], [d.x - d.vx * .05, d.y - d.vy * .05, d.z - d.vz * .05], white, k * Math.max(0, 1 - d.age), 1.2); } p.spray = p.spray.filter(d => d.age < 1 && d.y > p.w - .2); }      // spray
             for (const f of p.foam) { f[2] += dt; f[0] += p.fx * f[3] * dt; f[1] += p.fz * f[3] * dt; const a = 1 - f[2] / 1.8; if (a > 0) loose.line([f[0], w, f[1]], [f[0] - p.fx * 1.1, w, f[1] - p.fz * 1.1], white, k * a * .8, 1.2); }      // foam streaming downstream
             p.foam = p.foam.filter(f => f[2] < 1.8); } };
     // A peacock by the way, turning to face us as we come and spreading his fan in display, now and then.
