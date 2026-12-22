@@ -53,7 +53,7 @@ QUIET.biplane = { off: [0, 18], r: 2, tall: 3, slope: 2, sight: 460, again: 420,
 for (const c of ['prairie', 'forest', 'highland', 'savanna', 'coast', 'desert', 'canyon', 'snowwood', 'autumn', 'redwood', 'atoll', 'stacks', 'wetland', 'badlands']) if (LANDS[c]) LANDS[c] += ' biplane';
 
 // The foot. Now and then, over any land with a sky, it comes down out of nowhere, squashes whatever was standing there, thinks about it, and goes away again.
-{ let next = 70 + Math.random() * 60; const SKIN = [1.7, .6, .36];
+{ let next = 300 + Math.random() * 400; const SKIN = [1.7, .6, .36];
   const level = (at, d) => { const W = flight.world, [,, h] = onWay(at.s), [tx, tz] = ahead(h + d * (Math.PI / 2 + .75)), g = [0, 14, 28, 42].map(u => Math.max(W.height(at.x + tx * u, at.z + tz * u), W.water(at.x + tx * u, at.z + tz * u))); return Math.max(...g) - Math.min(...g) < 3.2; };      // somewhere flat enough to see all its toes
   const stomp = () => { const f = flight, many = rand() < .35 ? 3 : 1; let dir = side();
       for (let i = 0; i < 40; i++) { const s = way.at + 520 + i * 7, off = dir * between(36, 48), at = spot(s, off, { r: 14, tall: 6, slope: 1.1, blind: i > 23 }) || spot(s, off, { r: 15, tall: 6, wet: true, blind: i > 23 }); if (!at || within(at.s - 170, at.s + 20) || (i < 32 && !level(at, dir))) { dir = -dir; continue; }
@@ -65,6 +65,6 @@ for (const c of ['prairie', 'forest', 'highland', 'savanna', 'coast', 'desert', 
                   for (const b of p.bits) { b[6] += dt; b[4] -= 26 * dt; b[0] += b[3] * dt; b[1] += b[4] * dt; b[2] += b[5] * dt; loose.line([b[0] - b[3] * .07, b[1] - b[4] * .07, b[2] - b[5] * .07], [b[0], b[1], b[2]], b[7], k * 1.2 * (1 - b[6] / 1.7), 1.7); } p.bits = p.bits.filter(b => b[6] < 1.7);
                   if (p.flat) { const v = p.flat, [ax, az] = ahead(v.yaw), g = (a, b) => { const x = v.x - az * a + ax * b, z = v.z + ax * a + az * b; return [x, W.height(x, z) + .15, z]; }, red = v.ink; for (const [a, b, c, d] of [[-1.6, -4.2, 1.6, -4.2], [1.6, -4.2, 1.6, 4.2], [1.6, 4.2, -1.6, 4.2], [-1.6, 4.2, -1.6, -4.2], [0, -3.4, 0, 3], [-1.6, -2, 1.6, -2], [-1.6, 0, 1.6, 0], [-1.6, 2, 1.6, 2]]) loose.line(g(a, b), g(c, d), red, k, 1.6); } } }, {}); }
       return false; };
-  FRAME.push(dt => { const f = flight, [a, b, t] = f.world.country(f.x, f.z), K = t < .5 ? a : b; if (f.phase !== 'cruise' || K.cave || a.under || b.under) return; if ((next -= dt) < 0) next = !(way.at < stage.hush) && !stage.gate && stomp() ? 140 + rand() * 130 : 3;
+  FRAME.push(dt => { const f = flight, [a, b, t] = f.world.country(f.x, f.z), K = t < .5 ? a : b; if (f.phase !== 'cruise' || K.cave || a.under || b.under) return; if ((next -= dt) < 0) next = !(way.at < stage.hush) && !stage.gate && stomp() ? 720 + rand() * 600 : 3;
       const j = f.time - (f.jolt ?? -9); if (j < .6 && j >= 0) f.roll += (rand() - .5) * .035 * (1 - j / .6); });
   window.STOMP = () => { next = 0; }; }
