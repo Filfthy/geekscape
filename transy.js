@@ -339,3 +339,14 @@
         { const z = -2.2; M.line([[-1, 11, z - .05], [-1, 14.4, z], [1, 14.4, z], [1, 11, z - .05]], 10, true); for (const x of [-.5, 0, .5]) M.line([[x, 11, z - .05], [x, 14.4, z]], 10); }      // the little door in his middle
         for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = 5.4 + (i % 3) * .5; limb(M, [[Math.cos(a) * r, -.6, Math.sin(a) * r * .8, .2], [Math.cos(a + .25) * 2.2, 3 + (i % 4) * .4, Math.sin(a + .25) * 1.6, .12]], 10, { n: 4 }); } });      // brushwood stacked round his feet
 })();
+
+// The headless horseman, to sit on a horse: coat and boots, a high collar with nothing in it, one arm up to hold his pumpkin, his cape streaming out behind. The seat is at 0.
+(() => {
+    const { pose } = BUILD, { section, limb, ball } = BUILD.kit, TAU = Math.PI * 2, mix = (a, b, k) => a + (b - a) * k;
+    pose('headless', 12, (M, u) => { const a = u * TAU, w = (p, k = .08) => k * Math.sin(a - p), b = .04 * Math.sin(a * 2);
+        for (const s of [-1, 1]) { limb(M, [[s * .24, .1, .1, .22], [s * .66, -.22, -.42, .17], [s * .68, -.62, -.28, .13]], 7, { n: 7 }); limb(M, [[s * .68, -.6, -.28, .16], [s * .68, -1.12, -.05, .12], [s * .68, -1.22, -.34, .08]], 11, { n: 6 }); }
+        M.loft([section(0, 0, .1, .3, .24, 9), section(0, .5 + b, .02, .27, .2, 9), section(0, 1.02 + b, -.1, .42, .24, 9), section(0, 1.16 + b, -.12, .2, .16, 9)], 0, { hoops: [0, 1, 2], posts: 1 }); for (const y of [.35, .6, .85]) M.line([[-.05, y + b, -.24 - (y - .35) * .2], [.05, y + b, -.24 - (y - .35) * .2]], 4);
+        const neck = M.ring(0, 1.24 + b, -.12, .11, 8); M.loft([M.ring(0, 1.12 + b, -.12, .12, 8), neck], 2); { const C = [-1, -.5, 0, .5, 1].map(v => [v, Math.sin(v * 1.9), Math.cos(v * 1.9)]), lo = C.map(([, x, z]) => [x * .22, 1.12 + b, z * .2 - .12]), hi = C.map(([v, x, z]) => [x * .38, 1.5 + b + .08 * Math.abs(v), z * .3 - .08]); M.faces([...lo, ...hi], [0, 1, 2, 3].flatMap(i => [i, i + 1, i + 6, i, i + 6, i + 5])); M.line(hi, 0); for (const i of [0, 2, 4]) M.line([lo[i], hi[i]], 0); }
+        limb(M, [[.4, 1 + b, -.1, .14], [.78, 1.18 + b, -.14, .11], [.84, 1.72 + b, -.3, .09]], 0, { n: 6 }); ball(M, [.84, 1.8 + b, -.32], .1, 1, 6); limb(M, [[-.4, 1 + b, -.1, .14], [-.52, .6 + b, -.34, .11], [-.16, .46 + b, -.86, .09]], 0, { n: 6 }); ball(M, [-.14, .45 + b, -.92], .1, 1, 6);
+        const K = 5, J = 6, G = Array.from({ length: K }, (_, i) => Array.from({ length: J }, (_, j) => { const x = i / (K - 1) * 2 - 1, v = j / (J - 1); return [x * mix(.36, 1.05, v), mix(1.1, .72, v) + b + w(v * 5 + x, .24 * v) - Math.abs(x) * .2, mix(.1, 2.7, v) + (j === J - 1 && i % 2 ? -.35 : 0)]; })), t = []; for (let i = 0; i < K - 1; i++) for (let j = 0; j < J - 1; j++) { const q = i * J + j; t.push(q, q + 1, q + J + 1, q, q + J + 1, q + J); } M.faces(G.flat(), t); for (const q of G) M.line(q, 0); for (const j of [2, 4, J - 1]) M.line(G.map(q => q[j]), 0); }); MODELS.headless.palm = [.84, 1.9, -.32];
+})();
