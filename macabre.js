@@ -23,6 +23,8 @@
             const ft = o.feet[i], [k, a] = joint([H[0] + s * .1, H[1] - .04, H[2]], ft, .46, .47, o.knee?.[i] || [s * .15, 0, -1]); stick(M, [H[0] + s * .1, H[1] - .04, H[2]], k, .036); stick(M, k, a, .03); M.line([[a[0], a[1] - .02, a[2] + .07], [a[0] - .05, a[1] - .06, a[2] - .19], [a[0] + .05, a[1] - .06, a[2] - .19]], 0, true); });
         return head(M, [N[0] + (o.head?.[2] || 0), N[1] + .27, N[2] - .03], o.head?.[0] || 0, o.head?.[1] || 0, o.eye); };
 
+    BUILD.person = person;
+
     // ---------- The band ----------
     pose('bandGuitar', 32, (M, u) => { const sw = wave(u) * .06, hipY = .95 + .02 * wave(u, 4), G = (x, y, z) => { const a = -.42; return [sw + x * C(a) - y * S(a), 1.13 + x * S(a) + y * C(a), -.24 + z]; }, strum = .11 * wave(u, 4), T = person(M, { hip: [sw, hipY, 0], lean: [sw * .6, -.02], head: [.35 * wave(u), .16 * wave(u, 4)], hands: [G(-.08, strum, -.12), G(.62 + .05 * wave(u, 2), .02, -.04)], feet: [[-.2, .07 + .07 * Math.max(0, wave(u, 4)), -.12], [.18, .07, .06]] });
         const B = [[-.36, 0], [-.31, .16], [-.16, .2], [-.03, .13], [.08, .14], [.17, .08], [.19, 0], [.17, -.08], [.08, -.14], [-.03, -.13], [-.16, -.2], [-.31, -.16]]; M.loft([-.1, .02].map(z => B.map(([x, y]) => G(x, y, z))), ORANGE, { posts: 3 }); M.line(Array.from({ length: 8 }, (_, i) => G(-.06 + C(i / 8 * TAU) * .055, S(i / 8 * TAU) * .055, -.105)), GOLD, true); M.loft([[.18, .02], [.72, .018], [.74, .045], [.86, .04]].map(([x, w]) => [G(x, -w, -.09), G(x, w, -.09), G(x, w, -.04), G(x, -w, -.04)]), ORANGE, { posts: 1 }); for (const y of [-.012, .012]) M.line([G(-.2, y, -.106), G(.78, y, -.096)], WHITE); sombrero(M, T, RED, GOLD); });

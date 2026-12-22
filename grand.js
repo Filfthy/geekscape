@@ -34,7 +34,7 @@ const GRAND = (() => {
         if (!I || !I.P.grand) return; const j = n - I.from; if (j < LEAD) { way.bend *= .7; return; } if (j === LEAD) lay(I, n, spot); if (j > I.P.long - 8) return;
         const O = I.O, [x, , z] = place(O, (j - LEAD) * STEP, 0); spot[0] = x; spot[1] = z; spot[2] = way.heading = O.h; way.bend = 0;      // dead straight up to it and through
     };
-    const LONG = 750, giant0 = callGiant; callGiant = want => want !== 'dragon' && all.some(g => on(g) && g.O.s + LONG > way.at - 60 && g.O.s < way.at + 1750) ? false : giant0(want);      // no giant walks through any of them
+    const LONG = 850, giant0 = callGiant; callGiant = want => want !== 'dragon' && all.some(g => on(g) && g.O.s + LONG > way.at - 60 && g.O.s < way.at + 1750) ? false : giant0(want);      // no giant walks through any of them
 
     // ---------- Each frame ----------
     FRAME.push((dt, light) => {
