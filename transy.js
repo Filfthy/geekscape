@@ -209,19 +209,28 @@
           M.faces([...arc.map(p => [p[0], p[1], -T]), ...arc.map(p => [p[0], p[1], T])], Array.from({ length: n }, (_, i) => [i, i + 1, n + 2 + i, i, n + 2 + i, n + 1 + i]).flat()); M.faces([[-a, 0, -T], [a, 0, -T], [a, 0, T], [-a, 0, T]], [0, 1, 2, 0, 2, 3]); for (const i of [2, 7]) M.line([[...arc[i].slice(0, 2), -T], [...arc[i].slice(0, 2), T]], 0);
           M.loft([[-drop, 1.25], [-3 - spring, 1], [0, 1]].map(([y, k]) => [[a - pier * k, y, -T * k], [a + pier * k, y, -T * k], [a + pier * k, y, T * k], [a - pier * k, y, T * k]]), 0); };
       { const M = BUILD.maker(); wall(M, 58, 75, 3.2, 22); for (const s of [-1, 1]) for (const z of [-3.4, 3.4]) { M.box(s * 29, 0, z, 1.4, 4.2, 1.4); M.line([[s * 29, 4.2, z], [s * 29, 6, z]], 1); M.line(Array.from({ length: 6 }, (_, i) => [s * 29 + Math.cos(i / 6 * TAU) * .8, 6.6, z + Math.sin(i / 6 * TAU) * .8]), 4, true); } M.save('bridgeSpan'); }
-      { const M = BUILD.maker(); wall(M, 16, 75, 2, 9); M.save('bridgeArch'); } }
+      { const M = BUILD.maker(); wall(M, 16, 75, 2, 9); M.save('bridgeArch'); }
+      // The gatehouse where it lands: two square towers under red points, the road going through between them.
+      { const M = BUILD.maker(), W = 3.5, sq = (z, y, k) => [[-k, y, z - k], [k, y, z - k], [k, y, z + k], [-k, y, z + k]];
+          for (const s of [-1, 1]) { const z = s * 7.7; M.loft([sq(z, -5, W), sq(z, 18, W), sq(z, 18, W + .7), sq(z, 20.4, W + .7)], 0, { hoops: [1, 2, 3] }); M.loft([sq(z, 20.4, W + 1.1), sq(z, 35, .05)], 2); M.line([[0, 35, z], [0, 38, z]], 1); M.line([[0, 38, z], [2.6, 37.2, z], [0, 36.4, z]], 2);
+              for (const e of [-1, 1]) for (const y of [6.5, 13]) { const x = e * (W + .06), P = [[x, y, z - .8], [x, y + 2.2, z - .8], [x, y + 3.2, z], [x, y + 2.2, z + .8], [x, y, z + .8]]; M.line(P, 4, true); M.line([[x, y, z], [x, y + 3.2, z]], 4); } }
+          M.box(0, 10, 0, 4.4, 6, 8.5); for (const e of [-1, 1]) { const x = e * 2.26; for (let i = 0; i < 4; i++) { const z = -3.6 + i * 2.05; M.line([[x, 16, z], [x, 17.4, z], [x, 17.4, z + 1.1], [x, 16, z + 1.1]], 0); } M.line([[x, 10, -4.2], [x, 12.4, -2.2], [x, 13.6, 0], [x, 12.4, 2.2], [x, 10, 4.2]], 0); }
+          for (let i = -3; i <= 3; i++) M.line([[0, 10, i * 1.15], [0, 7.9, i * 1.15]], 10); M.line([[0, 8.7, -4.1], [0, 8.7, 4.1]], 10); M.save('bridgeGate'); } }
 })();
 
-// The foot: a bare right foot and as much leg as anybody needs, for coming down out of the sky without warning. Toes to the front, the sole at 0.
+// The foot: one smooth bare foot out of an old painting, plump, high in the arch, and cut off flat above the ankle. Toes to the front, the sole at 0.
 (() => {
-    const { limb } = BUILD.kit, TAU = Math.PI * 2;
-    for (const [name, S] of [['skyFootR', 1], ['skyFootL', -1]]) { const M = BUILD.maker(), n = 12, sec = (z, x, w, top, arch) => Array.from({ length: n }, (_, i) => { const q = (i + .5) / n * TAU, c = Math.cos(q), s = Math.sin(q), y = top / 2 + Math.sign(s) * Math.pow(Math.abs(s), .6) * top / 2; return [S * (x + c * w), y + (y < top * .3 && c < 0 ? arch * -c : 0), z]; });
-        M.loft([sec(4.9, 0, .8, 1.7, 0), sec(4.3, 0, 1.75, 3.3, 0), sec(2.6, 0, 2.1, 4.9, .1), sec(.2, .15, 2, 4.7, .9), sec(-2.4, .1, 2.45, 3.7, 1), sec(-4.8, 0, 3, 2.7, .3), sec(-6.8, 0, 3.15, 1.9, 0), sec(-7.7, 0, 2.95, 1.5, 0)], 0, { hoops: [1, 3, 5, 6], posts: 2 });
-        for (const [x, z, r, l] of [[-2.15, -7.2, .98, 3.1], [-.62, -7.4, .66, 2.75], [.52, -7.3, .6, 2.35], [1.52, -7.1, .55, 1.95], [2.42, -6.7, .5, 1.6]]) { const at = (u, y, k) => [S * (x - .06 * u), y, z - l * u, r * k]; limb(M, [at(0, r * 1.05, .95), at(.45, r * 1.15, .84), at(.8, r * 1.02, 1.05), at(.98, r * .9, .62)], 0, { n: 8, posts: 2, hoops: [1, 2, 3] });
-            const w = r * .55, y = r * 1.95; M.line([[S * (x - w), y, z - l * .68], [S * (x + w), y, z - l * .68], [S * (x + w * .9), y - r * .35, z - l * .97], [S * (x - w * .9), y - r * .35, z - l * .97]], 1, true); }      // five toes, and their nails
-        limb(M, [[0, 3.2, 1.5, 2.15], [0, 6.6, 1.7, 1.72], [0, 10, 1.7, 1.75], [0, 16, 1.9, 2.6], [0, 22, 2, 3.05], [0, 30, 1.6, 2.75], [0, 37, 1.1, 2.75], [0, 46, .9, 3.3], [0, 70, .5, 4.4], [0, 100, 0, 5]], 0, { n: 12, posts: 2 });
-        for (const s of [-1, 1]) M.line(Array.from({ length: 9 }, (_, i) => [s * 1.95, 5 + Math.sin(i / 8 * TAU) * .75, 1.5 + Math.cos(i / 8 * TAU) * .75]), 0, true);
-        for (const x of [-.7, .3, 1.2]) M.line([[S * x * .5, 4.75, -.6], [S * x, 3.45, -3], [S * x * 1.6, 2.35, -5.6]], 0); M.save(name); }
+    const { limb } = BUILD.kit, TAU = Math.PI * 2, mix = (a, b, k) => a + (b - a) * k;
+    // Slices fanned round from level at the ankle to upright at the ball: where each meets the shin and instep, where it meets the heel and sole, half its width, the arch, the slant and the fall away to the little toe.
+    const CUT = [[3.5, 19, -3.5, 19, 3.2, 0, 0, 0], [2.9, 15.6, -2.8, 15.4, 2.45, 0, 0, 0], [3.1, 12.8, -2.8, 11.8, 3.05, 0, 0, 0], [3.7, 11, -3.9, 8.2, 3.05, 0, 0, 0], [4.6, 9.8, -4.9, 5.2, 3.05, 0, 0, 0], [5.5, 8.9, -5.2, 2.8, 2.95, 0, 0, 0], [6.5, 8, -4.4, .8, 2.85, 0, 0, .2], [7.5, 7.2, -2.6, .05, 2.8, .2, 0, .4],
+        [8.8, 6.45, -.4, 0, 2.95, 1, 0, .6], [10.6, 5.5, 3.2, 0, 3.3, 2, .04, .8], [12.4, 4.65, 7.6, 0, 3.95, 1.5, .1, 1.1], [14, 3.95, 11.4, 0, 4.5, .3, .18, 1.2], [15.5, 3.3, 14.4, 0, 4.5, 0, .3, 1.1]];
+    for (const [name, S] of [['skyFootR', 1], ['skyFootL', -1]]) { const M = BUILD.maker(), n = 14;
+        const skin = (c, q) => { const i = Math.min(CUT.length - 2, Math.floor(c)), v = CUT[i].map((a, k) => mix(a, CUT[i + 1][k], c - i)), [f0, y0, f1, y1, w, arch, slant, fall] = v, C = Math.cos(q), X = Math.sin(q) * w, k = C < 0 && c > 5.5 ? -Math.pow(-C, .5) : C, u = (k + 1) / 2, out = (X / w + 1) / 2; return [S * X, Math.max(0, mix(y1, y0, u) - fall * out * u + arch * (1 - out) * Math.pow(1 - u, 2) * 1.2), -(mix(f1, f0, u) - slant * X)]; };
+        M.loft(CUT.map((_, c) => Array.from({ length: n }, (_, i) => skin(c === CUT.length - 1 ? c - 1e-6 : c, (S > 0 ? i : -i) / n * TAU))), 0, { hoops: [0, 2, 4, 6, 8, 9, 10, 11], posts: 2 });
+        for (const [x, f, r, l] of [[-2.72, 14.4, 1.78, 5.6], [-.3, 15, 1.12, 4.3], [1.22, 14.5, 1.02, 3.7], [2.6, 13.8, .95, 3.1], [3.85, 12.9, .9, 2.6]]) { const Y = [1.1, 1.32, 1.08, 1.02, .95, .92], U = [-.2, .22, .52, .8, .95, 1.01], K = [.95, .92, .84, 1.02, .74, .3], T = U.map((u, i) => [S * (x - .05 * u * l), r * Y[i], -(f + u * l), r * K[i]]); limb(M, T, 0, { n: 10, posts: 2, hoops: [1, 3, 4] });
+            const on = (u, a) => { let i = 0; while (i < U.length - 2 && U[i + 1] < u) i++; const k = (u - U[i]) / (U[i + 1] - U[i]), g = q => mix(T[i][q], T[i + 1][q], k), rr = g(3) + .05; return [g(0) + Math.sin(a) * rr, g(1) + Math.cos(a) * rr, g(2)]; };
+            M.line([on(.7, -.62), on(.66, 0), on(.7, .62), on(.88, .6), on(.955, .3), on(.965, -.3), on(.88, -.6)], 1, true); }      // five toes, and their nails
+        M.save(name); }
 })();
 
 // The village under the castle: crooked timbered houses that lean over the street, a leaning church, a gibbet, and the people who have had enough.
