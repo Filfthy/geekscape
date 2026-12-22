@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate canoes canoes bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate canoes canoes bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate canoes canoes bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate canoes canoes bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -217,6 +217,14 @@
             if (p.items.length < 5) return false;
             for (const q of p.items.slice(0, 3)) { const a = rand() * TAU, d = q.s + .5; if (W.height(q.x + Math.cos(a) * d, q.z + Math.sin(a) * d) < w - .5) p.items.push({ m: 'lilyFlower', x: q.x + Math.cos(a) * d, z: q.z + Math.sin(a) * d, y: w - .03, s: 1.3, yaw: rand() * TAU, ink: INK.w, ph: rand() * TAU }); } },
         tick(p, k, dt) { const T = flight.time; for (const q of p.items) { q.y = p.w - .03 + Math.sin(T * .9 + q.ph) * .04; q.yaw += Math.sin(T * .2 + q.ph) * dt * .02; } } };
+    // An anaconda swimming the river beside the way, S-curving through the water, steering round the bends, a ripple spreading from its head.
+    QUIET.anaconda = { off: [12, 24], r: 9, tall: 2, sight: 300, wet: true, again: 220,
+        make(p) { const W = flight.world, w = W.water(p.x, p.z), S = 1.3, wet = (x, z) => W.height(x, z) < w - .8 && fromWay(x, z) > 8;
+            let best = null; for (let i = 0; i < 12 && best === null; i++) { const yaw = p.h + (rand() < .5 ? Math.PI : 0) + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3, [fx, fz] = ahead(yaw); if ([-8, -4, 0, 4, 8].every(d => wet(p.x + fx * d * S, p.z + fz * d * S))) best = yaw; }
+            if (best === null) return false; p.w = w; p.S = S; p.items = [{ m: 'anaconda', x: p.x, z: p.z, y: w - .05, s: S, yaw: best, ink: [.7, .85, .2], step: rand() }]; },
+        tick(p, k, dt) { const W = flight.world, S = p.S, q = p.items[0], wet = (x, z) => W.height(x, z) < p.w - .8 && fromWay(x, z) > 8, [fx, fz] = ahead(q.yaw), bow = (yaw, d) => { const [a, b] = ahead(yaw); return wet(q.x + a * d * S, q.z + b * d * S); };
+            q.step = (q.step + dt * .55) % 1; if (bow(q.yaw, 10)) { q.x += fx * dt * 2.2; q.z += fz * dt * 2.2; } else q.yaw += (bow(q.yaw - .5, 9) ? -1 : 1) * dt * .5;
+            const nose = [q.x + fx * 8.2 * S, p.w + .05, q.z + fz * 8.2 * S]; for (const sd of [-1, 1]) loose.line(nose, [nose[0] - fx * 4 + fz * sd * 1.6, p.w + .05, nose[2] - fz * 4 - fx * sd * 1.6], INK.w, k * .4, 1); } };      // the ripple from its head
     // Dugout canoes paddling down the river, one or two, steering round the bends to keep in the water and clear of the way, a ripple at each bow.
     QUIET.canoes = { off: [12, 28], r: 8, tall: 4, sight: 380, wet: true, again: 140,
         make(p) { const W = flight.world, w = W.water(p.x, p.z), S = 1.15, wet = (x, z) => W.height(x, z) < w - .7 && fromWay(x, z) > 7;

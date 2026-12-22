@@ -430,4 +430,15 @@
             const e = up([sd * .55, .95, .45], al); M.line(Array.from({ length: 6 }, (_, j) => { const a = j / 6 * TAU; return [e[0] + Math.cos(a) * .2, e[1] + Math.sin(a) * .16, e[2]]; }), 1, true);      // an eye up on its turret
             const ea = up([sd * .62, 1.05, 1.15], al); M.line([[ea[0] - sd * .05, ea[1] - .1, ea[2]], [ea[0] + sd * .18, ea[1] + .3, ea[2] + .1], [ea[0] + sd * .3, ea[1] - .05, ea[2] + .05]], 0);      // an ear
             const n = up([sd * .32, .6, -2.05], al); M.line(Array.from({ length: 5 }, (_, j) => { const a = j / 5 * TAU; return [n[0] + Math.cos(a) * .1, n[1] + .02, n[2] + Math.sin(a) * .14]; }), 0, true); } });      // a nostril
+    // An anaconda swimming: a long body in a travelling S-wave lying half in the water (y 0 is the waterline), the head raised a little, yellow eyes on top, a forked tongue that flicks now and then, dark spots along the back.
+    pose('anaconda', 16, (M, u) => { const N = 26, path = [];
+        for (let i = 0; i < N; i++) { const t = i / (N - 1), z = -6 + 13 * t, A = .35 + 1.25 * t, w = t < .05 ? .36 + t * 3 : t < .6 ? .52 : .52 - (t - .6) / .4 * .44; path.push([A * Math.sin(TAU * (z / 6 - u)), .02, z, w]); }
+        tube(M, path, 0, 7, { hoops: [0, 3, 6, 9, 12, 15, 18, 21] });
+        const dir = i => { const a = path[Math.max(0, i - 1)], b = path[Math.min(N - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[2] - a[2]); return [(a[0] - b[0]) / l, (a[2] - b[2]) / l]; };      // forward, towards the head
+        for (let i = 2; i < N - 3; i += 2) { const [fx, fz] = dir(i), P = path[i], b = (i % 4 ? 1 : -1) * P[3] * .45; M.line(Array.from({ length: 5 }, (_, k) => { const a = k / 5 * TAU; return [P[0] - fz * b + fx * Math.cos(a) * .26 - fz * Math.sin(a) * .13, P[1] + P[3] * .88, P[2] + fx * b + fz * Math.cos(a) * .26 + fx * Math.sin(a) * .13]; }), 8, true); }      // dark spots along the back
+        const [fx, fz] = dir(0), P0 = path[0], at = (a, b, c) => [P0[0] + fx * a - fz * b, .2 + c, P0[2] + fz * a + fx * b];      // along the head, to its right, up
+        M.loft([[-.2, .46, .3], [.45, .6, .33], [1.1, .56, .3], [1.65, .38, .2], [2, .14, .09]].map(([a, w, h]) => Array.from({ length: 8 }, (_, k) => { const th = k / 8 * TAU; return at(a, Math.cos(th) * w, Math.sin(th) * h); })), 0, { caps: [false, true], hoops: [0, 2, 4] });
+        for (const q of [-1, 1]) { M.line(Array.from({ length: 5 }, (_, k) => { const th = k / 5 * TAU; return at(.95 + Math.cos(th) * .12, q * .31 + Math.sin(th) * .08, .31); }), 4, true); M.line([at(1.82, q * .09, .12), at(1.9, q * .1, .13)], 8); }      // eyes on top, nostrils
+        const out = Math.max(0, Math.sin(u * TAU * 2 - 1)) ** 2 * .7, T0 = at(1.85, 0, -.04), T1 = at(1.98 + out, 0, -.06); M.line([T0, T1], 2); for (const q of [-1, 1]) M.line([T1, at(1.98 + out * 1.25, q * out * .18, -.07)], 2); });      // the tongue, flicking
+
 })();
