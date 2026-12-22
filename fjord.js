@@ -410,4 +410,24 @@
         batherFig(M, sh, hip, [-.8, 1.12 + .08 * a, 0], [.8, 1.12 - .08 * a, 0], [hip, [-.22 - .14 * a, .02 * b, 0]], [hip, [.22 - .14 * a, .02 * (1 - b), 0]], 1.52);
         const sk = [[-.32, .55, 0], [.32, .55, 0], [.14, 1.05, 0], [-.14, 1.05, 0]]; M.faces(sk, [0, 1, 2, 0, 2, 3]); M.line(sk, 0, true); });      // a bunad skirt
 
+    // A mountain railway's electric loco: a green body with rounded cab ends, lit windows, a white band, bogies and a pantograph on the roof.
+    make('flamLoco', M => { const sec = (z, w, h, y0 = .6) => [[-w, y0, z], [w, y0, z], [w, y0 + h * .82, z], [w * .7, y0 + h, z], [-w * .7, y0 + h, z], [-w, y0 + h * .82, z]];
+        M.loft([sec(-5, .9, 2.4, 1), sec(-4.6, 1.25, 3), sec(4.6, 1.25, 3), sec(5, .9, 2.4, 1)], 0, { caps: true });
+        for (const z of [-4.75, 4.75]) M.line([[-.75, 2.3, z * 1.01], [.75, 2.3, z * 1.01], [.6, 3.1, z * 1.005], [-.6, 3.1, z * 1.005]], 4, true);      // cab windows
+        for (const sx of [-1, 1]) { M.line([[sx * 1.27, 1.9, -4.4], [sx * 1.27, 1.9, 4.4]], 1); for (const z of [-2.6, 0, 2.6]) M.line([[sx * 1.27, 2.3, z - .8], [sx * 1.27, 2.3, z + .8], [sx * 1.27, 3, z + .8], [sx * 1.27, 3, z - .8]], 4, true); }
+        for (const z of [-3, 3]) { M.box(0, .15, z, 2.1, .45, 2.4, 0); for (const sx of [-1, 1]) for (const dz of [-.7, .7]) M.line(M.ring(sx * 1.08, .3, z + dz, .3, 'x', 8), 0, true); }      // bogies
+        M.line([[0, 3.6, -1.2], [.7, 4.4, 0], [0, 5.1, 1.1], [-.7, 4.4, 0], [0, 3.6, -1.2]], 1); M.line([[-.9, 5.1, 1.1], [.9, 5.1, 1.1]], 1); });      // pantograph
+    // And a carriage to go behind it: a long green coach with a rounded roof, a row of lit windows each side, a white band and doors.
+    make('flamCar', M => { const sec = (z) => [[-1.25, .6, z], [1.25, .6, z], [1.25, 3.05, z], [.85, 3.5, z], [-.85, 3.5, z], [-1.25, 3.05, z]];
+        M.loft([sec(-6), sec(6)], 0, { caps: true });
+        for (const sx of [-1, 1]) { M.line([[sx * 1.27, 1.95, -5.8], [sx * 1.27, 1.95, 5.8]], 1); for (let i = 0; i < 6; i++) { const z = -4.4 + i * 1.75; M.line([[sx * 1.27, 2.2, z - .6], [sx * 1.27, 2.2, z + .6], [sx * 1.27, 2.95, z + .6], [sx * 1.27, 2.95, z - .6]], 4, true); }
+            for (const z of [-5.5, 5.5]) M.line([[sx * 1.27, .7, z - .35], [sx * 1.27, 2.95, z - .35], [sx * 1.27, 2.95, z + .35], [sx * 1.27, .7, z + .35]], 0, true); }      // doors at each end
+        for (const z of [-4.2, 4.2]) { M.box(0, .15, z, 2.1, .45, 2, 0); for (const sx of [-1, 1]) for (const dz of [-.6, .6]) M.line(M.ring(sx * 1.08, .3, z + dz, .3, 'x', 8), 0, true); } });
+    // A railway tunnel mouth: a stone face with a round-headed arch, its keystone and a dark way in.
+    make('tunnelArch', M => { const arch = [[-2.4, 0, 0], ...Array.from({ length: 11 }, (_, i) => { const a = Math.PI - i / 10 * Math.PI; return [Math.cos(a) * 2.4, 3.6 + Math.sin(a) * 2.4, 0]; }), [2.4, 0, 0]];
+        M.faces(arch, arch.slice(1, -1).map((_, i) => [0, i + 1, i + 2]).flat()); M.line(arch, 0);      // the dark hole
+        const out = [[-5, 0, .1], [-5, 7.6, .1], [5, 7.6, .1], [5, 0, .1]]; M.line(out, 0); M.line([[-5.4, 7.6, -.3], [5.4, 7.6, -.3], [5.4, 8.3, -.3], [-5.4, 8.3, -.3]], 0, true);      // the face and its coping
+        const ring2 = Array.from({ length: 11 }, (_, i) => { const a = Math.PI - i / 10 * Math.PI; return [Math.cos(a) * 3.1, 3.6 + Math.sin(a) * 3.1, -.05]; }); M.line(ring2, 0); for (let i = 1; i < 10; i++) M.line([ring2[i], arch[i + 1]], 0);      // voussoirs
+        for (const y of [1.6, 3.4, 5.4]) { M.line([[-5, y, .05], [-3.3, y, .05]], 0); M.line([[3.3, y, .05], [5, y, .05]], 0); } });      // courses of stone
+
 })();
