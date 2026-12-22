@@ -14,10 +14,10 @@
     const canopy = much => [['canopyTree0', much * 1.6, 1, .35, 'e'], ['canopyTree1', much * .8, 1, .35, 'J'], ['canopyTree2', much * 1.4, 1, .35, 'J'], ['canopyTree3', much * .8, 1, .35, 'e']];
     COUNTRY.rainforest = { water: SEA, wet: 'u', clump: .22, density: 22, reach: .6, air: 'rain', showers: true, birds: 'none', height: (x, z, s) => sunk(low(x, z, s), x, z, s),
         scenery: [...canopy(1), ...kapoks(.22), ['treeFern0', 1, 1, .4, 'g'], ['treeFern1', .8, 1, .4, 'g'], ['banana0', .8, 1.1, .4, 'g'], ['banana1', .5, 1.1, .4, 'g'], ['elephantEar', 1, 1.2, .5, 'g'], ['fern', 1.5, 1.3, .6, 'a'], ['palm', .5, 1.4, .4, 'g'], ['banyan', .12, 1, .3, 'e', 4], ...rocks(.3, .8)],
-        balloons: true, balloonUp: 36, animals: ['elephant', 'elephant', 'jaguar'], landmarks: ['templeRuins', 'jungleFalls', 'headsCourt', 'treetops', 'templeRuins', 'headsCourt'], giant: ['anaconda', 'anaconda', 'anaconda', 'bigApe'] };
+        balloons: true, balloonUp: 36, animals: ['elephant', 'elephant', 'jaguar', 'tapir'], landmarks: ['templeRuins', 'jungleFalls', 'headsCourt', 'treetops', 'templeRuins', 'headsCourt'], giant: ['anaconda', 'anaconda', 'anaconda', 'bigApe'] };
     COUNTRY.junglehills = { water: SEA, wet: 'u', clump: .3, density: 17, reach: .66, air: 'rain', showers: true, birds: 'none', height: (x, z, s) => sunk(high(x, z, s), x, z, s),
         scenery: [...canopy(.9), ...kapoks(.12), ['treeFern0', 1.6, 1, .4, 'g'], ['treeFern1', 1.4, 1, .4, 'g'], ['banana0', .4, 1.1, .4, 'g'], ['elephantEar', .6, 1.2, .5, 'g'], ['fern', 1.2, 1.3, .6, 'a'], ...rocks(1.4, 1, 'L')],
-        balloons: true, balloonUp: 36, animals: ['elephant', 'jaguar', 'jaguar'], landmarks: ['jungleFalls', 'templeRuins', 'jungleFalls', 'headsCourt', 'treetops'], giant: ['bigApe', 'bigApe', 'anaconda'] };
+        balloons: true, balloonUp: 36, animals: ['elephant', 'jaguar', 'jaguar', 'tapir'], landmarks: ['jungleFalls', 'templeRuins', 'jungleFalls', 'headsCourt', 'treetops'], giant: ['bigApe', 'bigApe', 'anaconda'] };
     for (const k of ['rainforest', 'junglehills']) COUNTRY[k].name = k;
     PLANETS.push({ name: 'Jungle', ink: 'J', country: ['rainforest', 'junglehills'], edge: 0 });
 
@@ -290,7 +290,7 @@
             for (const E of [A, B]) for (const side of [-1, 1]) loose.line([E[0] + ux * side * .95, E[1] - .3, E[2] + uz * side * .95], [E[0] + ux * side * .95, E[1] + 2.6, E[2] + uz * side * .95], wood, k, 2);
             for (const side of [-1, 1]) { let a = null, h = null; for (let i = 0; i <= n; i++) { const u = i / n, d = at(u, side, 0), t = at(u, side, 1.7); if (a) { loose.line(a, d, rope, k, 1.3); loose.line(h, t, rope, k, 1.3); } if (i % 2 === 0) loose.line(d, t, rope, k * .8, 1); a = d; h = t; } }
             for (let i = 1; i < n; i++) loose.line(at(i / n, -1, 0), at(i / n, 1, 0), wood, k, 1.6); } };
-    BEASTS.jaguar = [1.35, [1, 1], 6]; COAT.jaguar = [1, .72, .12]; const INK_CAPY = [.9, .55, .25];
+    BEASTS.jaguar = [1.35, [1, 1], 6]; COAT.jaguar = [1, .72, .12]; BEASTS.tapir = [1.4, [1, 3], 4]; COAT.tapir = [.62, .42, .25]; const INK_CAPY = [.9, .55, .25];
     // Fireflies: a drift of tiny sparks low among the trees beside the way, each blinking on and off in its own time.
     QUIET.fireflies = { off: [7, 15], r: 8, tall: 4, sight: 160, again: 35, blind: true,
         make(p) { const W = flight.world, [ax, az] = ahead(p.h); p.items = []; p.flies = [];

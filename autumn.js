@@ -119,4 +119,15 @@
             for (const q of [-1, 1]) { M.line([[q * .12, .2, -.02], [q * .2, .34, .02], [q * .25, .2, .06]], 0); M.line(Array.from({ length: 5 }, (_, i) => [q * .13 + Math.sin(i / 5 * TAU) * .04, .07 + Math.cos(i / 5 * TAU) * .03, -.3]), 3, true); }      // round ears; green eyes
             M.line([[-.06, -.08, -.49], [0, -.12, -.5], [.06, -.08, -.49]], 10); M.line([[0, -.12, -.5], [0, -.18, -.48]], 10); for (let n = 0; n < 6; n++) { const q = n % 2 ? 1 : -1; M.line(Array.from({ length: 4 }, (_, i) => [q * (.1 + (n >> 1) * .04) + Math.sin(i / 4 * TAU) * .03, .1 + Math.cos(i / 4 * TAU) * .03, -.12 - (n >> 1) * .08]), 10, true); } }); });
 
+    // A tapir: a heavy rounded body on short legs, a white saddle round its middle, a short trunk drooping from its snout, white-rimmed round ears.
+    walks('tapir', 16, .45, (M, u) => { const b = .025 * wave(u, 2);
+        legs(M, u, { wide: .26, H: .58, front: -.72, back: .72, R: .45, lift: .18, foot: .1, r: .11 });
+        const rows = [[1.12, .2, .62 + b, .86 + b], [.92, .38, .46 + b, 1.04 + b], [.35, .44, .4 + b, 1.12 + b], [-.3, .43, .42 + b, 1.08 + b], [-.82, .35, .5 + b, 1 + b], [-1.04, .2, .62 + b, .9 + b]]; trunk(M, rows, 10, 0, { hoops: [0, 1, 4, 5] });
+        for (const [z, w, lo, hi] of [[.62, .45, .41, 1.12], [-.08, .45, .41, 1.11]]) M.line(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU + .2; return [Math.cos(a) * w * 1.02, (lo + hi) / 2 + b + Math.sin(a) * (hi - lo) / 2 * 1.02, z]; }), 1, true);      // the white saddle's edges
+        M.line([[0, .9 + b, 1.12], [0, .78 + b, 1.2]], 0);      // a stub of a tail
+        placed(M, { y: .86 + b, z: -1.04, tip: -.06 + .05 * wave(u, 2, .3) }, () => { trunk(M, [[.12, .2, -.24, .18], [-.12, .22, -.22, .16], [-.36, .16, -.2, .08], [-.52, .11, -.18, .02]], 8);
+            tube(M, [[0, -.06, -.5, .09], [0, -.1, -.64, .075], [0, -.2, -.72, .06], [0, -.3, -.73, .05]], 0, 5, { hoops: [3] });      // the short trunk, drooping
+            for (const q of [-1, 1]) { const E = [q * .14, .08, .1]; M.line(Array.from({ length: 6 }, (_, i) => { const a = i / 6 * TAU; return [E[0] + q * Math.cos(a) * .07, E[1] + .1 + Math.sin(a) * .1, E[2]]; }), 1, true);      // round ears, rimmed white
+                M.line(Array.from({ length: 4 }, (_, i) => [q * .18 + Math.sin(i / 4 * TAU) * .03, .06 + Math.cos(i / 4 * TAU) * .03, -.22]), 1, true); } }); });      // small eyes
+
 })();
