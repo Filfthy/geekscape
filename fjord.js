@@ -116,6 +116,15 @@
             M.line([[bx, 2.48, bz], [bx, 1.6, bz + .15]], 1); for (const y of [2.25, 2.05, 1.85]) M.line([[bx - .28, y, bz + .05], [bx, y + .06, bz], [bx + .28, y, bz + .05]], 1);      // the spine and ribs
             M.line([[bx, 2.35, bz], hand], 1); }      // a bony arm on the oar
     });
+    // A portaledge: a big-wall climbers' hanging tent. A slung platform with a box tent on it, lamp-lit doorway facing out, straps up to the anchor and a haul bag hanging below. -z is the wall side.
+    make('portaledge', M => { const X = 1.1, Z0 = 0, Z1 = 1.4, floor = [[-X, 0, Z0], [X, 0, Z0], [X, 0, Z1], [-X, 0, Z1]];
+        M.faces(floor, [0, 1, 2, 0, 2, 3]); M.line(floor, 1, true);
+        const top = [[-X, 1.15, Z0], [X, 1.15, Z0], [X, .95, Z1], [-X, .95, Z1]], P = [...floor, ...top]; M.faces(P, [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7, 4, 5, 6, 4, 6, 7]);      // the tent, closed all round
+        M.line(top, 0, true); for (let i = 0; i < 4; i++) M.line([floor[i], top[i]], 0);
+        M.line([[-.4, .05, Z1 + .01], [-.4, .55, Z1 + .01], [-.25, .72, Z1 + .01], [0, .78, Z1 + .01], [.25, .72, Z1 + .01], [.4, .55, Z1 + .01], [.4, .05, Z1 + .01]], 4); M.line([[0, .1, Z1 + .01], [0, .74, Z1 + .01]], 4);      // the lit doorway
+        const hang = [0, 2.5, .25]; for (const c of floor) M.line([c, hang], 1); M.line([hang, [0, 9, .1]], 1);      // straps to the anchor, the rope above
+        M.line([[0, 0, .7], [0, -1, .7]], 1); M.box(0, -1.55, .7, .5, .55, .5, 2); });      // the haul bag
+
     // A longship drawn up on the shore: sail furled, oars shipped.
     make('longshipMoored', M => shipBody(M, false));
     // A Viking longhouse: low timber walls bowed out like a hull, a great turf roof sweeping down almost to the ground, crossed dragon heads at each gable.
