@@ -14,7 +14,7 @@ const REACH = { v: 1 };
 const near = new draw.Ground(CELL), scenery = new draw.Group(), landmarks = new draw.Group(), bigMarks = new draw.Group(), animals = new draw.Group(), passers = new draw.Group(), sky = new draw.Sky(), loose = new draw.Loose();
 const BEASTS = { // size, how many, speed (the game's own), and for those the game doesn't walk: ground covered in a stride, height off the ground
     wolf: [.82, [4, 8], 11], fox: [.55, [1, 4], 8], trex: [1.7, [1, 2], 9], raptor: [.72, [4, 9], 13], triceratops: [1.25, [3, 8], 6.5], sauropod: [2, [2, 5], 5],
-    bison: [.95, [8, 18], 11], horse: [.95, [6, 13], 12], camel: [1, [4, 9], 6.5], elephant: [1.5, [4, 9], 4.6], giraffe: [1.1, [3, 8], 8], llama: [.85, [5, 12], 7], zebra: [.95, [8, 17], 11], reindeer: [.95, [7, 15], 10.5],
+    bison: [.95, [8, 18], 11], horse: [.95, [6, 13], 12], camel: [1, [4, 9], 6.5], elephant: [1.5, [4, 9], 4.6], jungleElephant: [1.6, [4, 8], 4.2], giraffe: [1.1, [3, 8], 8], llama: [.85, [5, 12], 7], zebra: [.95, [8, 17], 11], reindeer: [.95, [7, 15], 10.5],
     polarbear: [1.2, [1, 3], 4.5], stegosaur: [1.45, [2, 4], 4.2], crystalStag: [1.05, [5, 10], 9], glassmanta: [2.6, [2, 5], 11, 8, 9],
     seaTurtle: [1.5, [2, 5], 4, 5, .1], mammoth: [1, [3, 7], 4.4], moose: [1.2, [1, 3], 5], bear: [1.2, [1, 3], 4.2],
     boneRaptor: [.62, [3, 6], 10], boneOx: [1.15, [4, 9], 6], scorpion: [1.15, [2, 5], 4.5],
