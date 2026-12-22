@@ -430,4 +430,20 @@
         const ring2 = Array.from({ length: 11 }, (_, i) => { const a = Math.PI - i / 10 * Math.PI; return [Math.cos(a) * 3.1, 3.6 + Math.sin(a) * 3.1, -.05]; }); M.line(ring2, 0); for (let i = 1; i < 10; i++) M.line([ring2[i], arch[i + 1]], 0);      // voussoirs
         for (const y of [1.6, 3.4, 5.4]) { M.line([[-5, y, .05], [-3.3, y, .05]], 0); M.line([[3.3, y, .05], [5, y, .05]], 0); } });      // courses of stone
 
+    // ---------- The Fossegrim ----------
+    // A wet black boulder at the foot of a waterfall, for him to sit on.
+    make('fossRock', M => { const r = stream(7300), n = 9, k = Array.from({ length: n }, () => .82 + r() * .3), ring = (y, w) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [Math.cos(a) * w * k[i], y, Math.sin(a) * w * k[(i + 3) % n]]; });
+        M.loft([ring(-1.6, 1.8), ring(.3, 1.6), ring(.9, 1.25), ring(1.2, .7)], 0, { caps: true, hoops: [1] }); });
+    // The Fossegrim, the fiddler of the falls: sitting on his rock with his long hair down his back, a red Hardanger fiddle under his chin, sawing away with the bow, one foot swinging.
+    pose('fossegrim', 16, (M, u) => { const b = Math.sin(u * TAU), add = (a, c, k = 1) => [a[0] + c[0] * k, a[1] + c[1] * k, a[2] + c[2] * k];
+        const sh = [0, .6, .02], Ls = [-.17, .58, 0], Rs = [.17, .58, 0], hy = .66; M.line([[0, 0, 0], sh], 0); M.line([Ls, Rs], 0);
+        M.box(-.05, hy, -.02, .24, .26, .24, 0); for (const x of [-.09, 0, .09]) M.line([[x - .03, hy + .24, .08], [x - .02, hy + .05, .16], [x * 1.3, .42, .14 + Math.abs(x)]], 0);      // head over the fiddle; long hair
+        M.line([[-.13, 0, 0], [.13, 0, 0]], 0); M.line([[-.13, 0, 0], [-.15, .02, -.42], [-.16, -.42, -.48]], 0); M.line([[.13, 0, 0], [.15, .02, -.42], [.16 - .03 * b, -.42, -.45 - .08 * b]], 0);      // sitting, one foot swinging
+        const A = [-.8, .1, -.6], P = [.52, .49, -.7], C = [-.14, .6, -.14], at = (t, w) => add(add(C, A, t), P, w), wide = t => t < -.03 ? .11 - Math.max(0, -t - .12) * .5 : t < .05 ? .075 : .095;
+        const outline = []; for (let i = 0; i <= 8; i++) { const t = -.2 + i * .05; outline.push(at(t, wide(t))); } for (let i = 8; i >= 0; i--) { const t = -.2 + i * .05; outline.push(at(t, -wide(t))); }
+        M.line(outline, 2, true); M.line([at(.2, .03), at(.44, .02), at(.44, -.02), at(.2, -.03)], 2); M.line(Array.from({ length: 5 }, (_, i) => { const a = i / 5 * TAU; return add(at(.48, 0), [Math.cos(a) * .04, Math.sin(a) * .04, 0]); }), 2, true);      // the fiddle, its neck and scroll
+        M.line([at(-.16, 0), at(.44, 0)], 1); M.line([at(-.1, .04), at(-.1, -.04)], 1);      // the strings and the bridge
+        const Bd = [.64, .12, -.76], Cp = at(-.07, 0), off = .22 + .44 * (b + 1) / 2, F = add(Cp, Bd, off), Tp = add(Cp, Bd, off - .8); M.line([F, Tp], 4); M.line([add(F, [0, .04, 0]), add(Tp, [0, .04, 0])], 4);      // the bow, going to and fro
+        M.line([Rs, [(Rs[0] + F[0]) / 2 + .1, (Rs[1] + F[1]) / 2 - .16, (Rs[2] + F[2]) / 2 + .06], F], 0); M.line([Ls, [-.36, .38, -.2], at(.34, 0)], 0); });
+
 })();
