@@ -116,8 +116,8 @@
     LANDS.crags = 'mob carriage lab graveyard carriage castle owls ruin'; LANDS.hollow = 'mob graveyard carriage lab graveyard mob carriage castle owls';
     // ---------- The village ----------
     // A street of crooked houses to fly down, lamplit and red-windowed, and villages of the same round a leaning church. In both the chimneys smoke.
-    INK.J = [1, .72, .22]; const HOUSES = ['crookHouse0', 'crookHouse1', 'crookHouse2', 'crookHouse3'], AMBER = INK.J;
-    PASSAGES.crookStreet = { m: HOUSES, size: [1.75, .35], rows: [18.5, 36], gap: 17, ink: 'J', level: [44, 84], facing: .24, long: 64,
+    INK.amber = [1, .72, .22]; const HOUSES = ['crookHouse0', 'crookHouse1', 'crookHouse2', 'crookHouse3'], AMBER = INK.amber;
+    PASSAGES.crookStreet = { m: HOUSES, size: [1.75, .35], rows: [18.5, 36], gap: 17, ink: 'amber', level: [44, 84], facing: .24, long: 64,
         each(n, I, x, z, h, end) { if (n % 4 || end < 4) return; const [ax, az] = ahead(h), s = n % 8 ? 1 : -1, o = s * 11.2; way.items.push({ n, m: 'lantern', x: x - az * o, z: z + ax * o, s: 1.7, yaw: h + Math.PI + s * .6, ink: INK.W, big: 0, step: 0 }); } };      // carved pumpkins on the doorsteps
     // The ruined cathedral, its churchyard on either side. The bats come out of the west door as we go in.
     INK.S = [.42, .55, 1];

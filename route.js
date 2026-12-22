@@ -217,7 +217,7 @@ const GIANTS = {
     cthulhu: { face: true, lasts: 80, off: [155, 210], start: 900, size: 7.5, speed: 8, ink: [.45, .95, .8], puff: true }, skyInvader: { lasts: 55, off: [30, 70], start: 760, high: 92, size: 3.4, rate: .5, speed: 8, ink: [.55, 1, .5] }, dragon: { lasts: 46, escort: 88, off: [40, 54], start: 460, size: 3.1, speed: 15, rate: .42, high: 36, ink: 'r', breath: true }, lung: { lasts: 52, escort: 96, off: [42, 56], start: 460, size: 1.45, speed: 10, rate: .16, high: 36, ink: 'r' }
 };
 // Now and then, instead of the land's own giant, one of the wanderers: never the same one twice running, and the ape and the lizard keep out of the sea.
-function roamer(K) { const f = flight; if (K.spook || K.magma || rand() > .32) return null; const l = ['bigApe', 'megaLizard', 'cthulhu', 'skyInvader'].filter(k => k !== f.lastRoam && !(GIANTS[k].dry && K.sea)); return f.lastRoam = l[Math.floor(rand() * l.length)]; }
+function roamer(K) { const f = flight; if (K.spook || K.magma || K.heaven || rand() > .32) return null; const l = ['bigApe', 'megaLizard', 'cthulhu', 'skyInvader'].filter(k => k !== f.lastRoam && !(GIANTS[k].dry && K.sea)); return f.lastRoam = l[Math.floor(rand() * l.length)]; }
 const BULKY = /^(haunt|lab|wicker)$/;
 function callGiant(want) {
     const f = flight, W = f.world; for (const d of [0, 400, 1000]) { const [x, z] = onWay(way.at + d); if (W.depth(x, z) > 0 || W.caved(x, z) > 0) return false; }      // nothing great comes by where the sea is near, nor under a roof
