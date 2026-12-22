@@ -79,10 +79,24 @@
 
     // ---------- The monster ----------
     // Tall as a tower, he comes lurching down the valley towards us, sparks jumping between the bolts in his neck, and as we go by he bends and gropes for us.
-    CRAGS.giant = ['monster']; HOLLOW.giant = ['monster'];
+    CRAGS.giant = ['monster', 'reaper']; HOLLOW.giant = ['monster', 'reaper'];
     GIANTS.monster = { face: true, lasts: 75, off: [46, 60], start: 900, size: 5.6, speed: 10, ink: [.35, 1, .2], puff: true, glade: (s, o) => glade(off(s - 300, o * 1.1), off(s + 60, o * 1.1), 34, 78),
         act(g, q, gap, dt) { const near = smooth(150, 60, gap) * smooth(-40, 0, gap), face = Math.atan2(flight.x - g.x, -(flight.z - g.z)); g.reach = (g.reach || 0) + (near - (g.reach || 0)) * Math.min(1, dt * 1.2); q.yaw += wrap(face - q.yaw) * g.reach; q.tip = -.34 * g.reach;
             const k = q.bright * smooth(620, 420, gap); if (k > .02 && Math.sin(g.t * 2.3) + Math.sin(g.t * 5.1) > .3) for (let i = 0; i < 2; i++) { const a = onModel(q, -1.55, 12.4, .05), b = onModel(q, 1.55, 12.4, .05), c = onModel(q, 0, 16.6 + i, 0); spark(a, c, 5, 7, INK.c, k); spark(c, b, 5, 7, INK.c, k); } } };
+
+    // Death, gliding along beside the way; he turns to watch us come, and bends down for a better look.
+    GIANTS.reaper = { face: true, lasts: 75, off: [40, 54], start: 900, size: 5.2, speed: 13, rate: .24, ink: BLOOD, glade: (s, o) => glade(off(s - 300, o * 1.1), off(s + 60, o * 1.1), 34, 78),
+        act(g, q, gap, dt) { const near = smooth(190, 70, gap) * smooth(-50, 0, gap), face = Math.atan2(flight.x - g.x, -(flight.z - g.z)); g.reach = (g.reach || 0) + (near - (g.reach || 0)) * Math.min(1, dt * 1.2); q.yaw += wrap(face - q.yaw) * g.reach; q.tip = -.42 * g.reach; q.y += 1 + Math.sin(g.t * .9) * 1.2; } };
+
+    // ---------- The haunted house ----------
+    // On a knoll of its own among dead trees, its windows lit, and its ghosts coming and going; as we pass, some of them come out to meet us.
+    QUIET.haunt = { room: 34, off: [44, 60], r: 16, tall: 50, sight: 640, slope: 99, blind: true, again: 110,
+        make(p) { const W = flight.world; if (soaked(W, p.x, p.z) || within(p.s - 50, p.s + 50)) return false; const y = W.height(p.x, p.z) + 9; glade(off(p.s - 260, p.off * .8), [p.x, p.z], 26, 58); W.flatten(p.x, p.z, 24, 58, y); redo(W, p.x - 66, p.z - 66, p.x + 66, p.z + 66); Object.assign(p, { y, r0: 30, x0: p.x, z0: p.z, far: true }); const [ax, az] = ahead(p.face), rx = -az, rz = ax;
+            p.items = [{ m: 'hauntedHouse', x: p.x, y: y - .2, z: p.z, s: 1.55, yaw: p.face, ink: [.3, .55, 1], step: 0, far: true }, ...[[-22, 6], [21, 3], [-17, -12]].map(([u, v], i) => ({ m: 'deadwood' + i % 3, x: p.x + rx * u + ax * v, z: p.z + rz * u + az * v, y: y - .5, s: 3 + i * .3, yaw: rand() * TAU, ink: INK.W, step: 0 }))];
+            p.ghosts = Array.from({ length: 8 }, (_, i) => ({ m: 'ghost', x: p.x, y, z: p.z, s: 2.4, yaw: 0, ink: i % 3 ? [.6, 1, 1] : [.5, 1, .5], step: rand(), fade: 0, q: i, a: i / 8 * TAU })); p.items.push(...p.ghosts); },
+        tick(p, k, dt) { const gap = p.s - way.at, H = p.items[0], come = smooth(150, 60, gap); for (const g of p.ghosts) { const t = p.t * .11 + g.q / 8, u = t % 1, out = smooth(0, .16, u), win = onModel(H, g.q % 2 ? -5.4 : -.1, 6.4, -7.2), e = g.a + p.t * (.42 + g.q * .02), r = 17 + 7 * Math.sin(p.t * .5 + g.q), X = p.x + Math.cos(e) * r, Z = p.z + Math.sin(e) * r, Y = p.y + 14 + 12 * Math.sin(p.t * .4 + g.q * 1.7) + g.q; let x = mix(win[0], X, out), y = mix(win[1], Y, out), z = mix(win[2], Z, out);
+                if (g.q < 4) { const [mx, mz, mh] = onWay(way.at + 42 + g.q * 9), [ax, az] = ahead(mh), w = Math.sin(p.t * .8 + g.q * 1.6) * 13 + Math.sign(p.off) * 5; x = mix(x, mx - az * w, come); z = mix(z, mz + ax * w, come); y = mix(y, flight.y + 3 + Math.sin(p.t * 1.3 + g.q) * 4, come); }
+                const dx = x - g.x, dz = z - g.z; if (Math.hypot(dx, dz) > .02) g.yaw += wrap((come > .5 && g.q < 4 ? Math.atan2(flight.x - x, -(flight.z - z)) : Math.atan2(dx, -dz)) - g.yaw) * Math.min(1, dt * 4); Object.assign(g, { x, y, z, step: (g.step + dt * .8) % 1, s: 2.6 * (.15 + .85 * out), fade: smooth(0, .05, u) * smooth(1, .93, u) }); } } };
 
     // ---------- The laboratory ----------
     QUIET.lab = { off: [62, 92], r: 12, tall: 60, sight: 720, slope: 99, blind: true, again: 110,
@@ -98,7 +112,7 @@
     // A street of crooked houses to fly down, lamplit and red-windowed, and villages of the same round a leaning church. In both the chimneys smoke.
     INK.J = [1, .72, .22]; const HOUSES = ['crookHouse0', 'crookHouse1', 'crookHouse2', 'crookHouse3'], AMBER = INK.J;
     PASSAGES.crookStreet = { m: HOUSES, size: [1.75, .35], rows: [18.5, 36], gap: 17, ink: 'J', level: [44, 84], facing: .24, long: 64,
-        each(n, I, x, z, h, end) { if (n % 4 || end < 4) return; const [ax, az] = ahead(h), s = n % 8 ? 1 : -1, o = s * 11.2; way.items.push({ n, m: 'lantern', x: x - az * o, z: z + ax * o, s: 1.7, yaw: h - s * Math.PI / 2 + (rand() - .5), ink: INK.W, big: 0, step: 0 }); } };      // carved pumpkins on the doorsteps
+        each(n, I, x, z, h, end) { if (n % 4 || end < 4) return; const [ax, az] = ahead(h), s = n % 8 ? 1 : -1, o = s * 11.2; way.items.push({ n, m: 'lantern', x: x - az * o, z: z + ax * o, s: 1.7, yaw: h + Math.PI + s * .6, ink: INK.W, big: 0, step: 0 }); } };      // carved pumpkins on the doorsteps
     THROUGH.crags = CRAGS.through = ['darkPines', 'crookStreet', 'deadAve', 'crookStreet']; THROUGH.hollow = HOLLOW.through = ['crookStreet', 'darkOaks', 'crookStreet', 'graves', 'deadAve'];
     { const put = (L, m, a, d, s, yaw, ink) => ({ m, x: L.x + Math.cos(a) * d, z: L.z + Math.sin(a) * d, y: L.y - .25, yaw, s, ink }), pale = [.8, .84, 1];
       VILLAGES.hamlet = (L, r) => { const out = [put(L, 'leanChurch', 0, 1, 1.5, L.yaw, pale)]; for (let i = 0; i < 16; i++) { const a = r() * TAU, d = 17 + r() * 7; out.push(put(L, 'grave' + Math.floor(r() * 3), a, d, 2 + r() * .5, L.yaw + (r() - .5) * .4, pale)); }
@@ -211,7 +225,9 @@
         make(p) { const W = flight.world; if (within(p.s - 70, p.s + 70)) return false; const [x, z, h] = onWay(p.s), [ax, az] = ahead(h), g = W.surface(x, z); for (const u of [-20, 20]) { const e = W.surface(x - az * u, z + ax * u); if (Math.abs(e - g) > 9 || W.height(x - az * u, z + ax * u) < W.water(x, z) - .5) return false; }
             const Y = g + 33; Object.assign(p, { x, z, y: g, h, hub: [x, Y, z], down: 0, r0: 0, roof: [p.s - 7, p.s + 7, g + 20] }); p.items = [{ m: 'caveWeb', x, y: Y, z, s: 3.1, yaw: h + Math.PI, ink: [.8, .9, 1], step: 0, far: true }, ...[-1, 1].map(s => { const u = s * 20, X = x - az * u, Z = z + ax * u; return { m: 'deadwood0', x: X, y: Math.min(W.height(X, Z), W.height(X + 3, Z), W.height(X - 3, Z)) - .6, z: Z, s: 54 / 5.4, yaw: h + (s > 0 ? 0 : Math.PI), ink: INK.W, step: 0, far: true }; }), { m: 'caveSpider', x, y: Y, z, s: 2.1, yaw: h + Math.PI, ink: BLOOD, step: 0, tip: 0 }]; },
         tick(p, k, dt) { const gap = p.s - way.at, S = p.items[3], want = gap < 210 && gap > 62 ? 1 : 0; p.down += (want - p.down) * Math.min(1, dt * (want ? 1.3 : 4)); const [x, y, z] = p.hub, [ax, az] = ahead(p.h), Y = y - 1 - p.down * 17; S.x = x - ax * 1.6; S.z = z - az * 1.6; S.y = Y; S.tip = 1.45; S.step = (S.step + dt * (Math.abs(want - p.down) > .05 ? 1.1 : .16)) % 1; loose.line([S.x, y, S.z], [S.x, Y + 2, S.z], INK.w, k, 1.4); } };
-    LANDS.crags = 'mob carriage lab werewolves count graveyard witches webGate horseman ghostTrain castle werewolves owls ruin'; LANDS.hollow = 'mob graveyard carriage count lab witches horseman webGate ghostTrain graveyard werewolves castle owls';
+    LANDS.crags = 'mob carriage lab haunt werewolves count graveyard witches webGate horseman ghostTrain haunt werewolves owls'; LANDS.hollow = 'mob graveyard carriage count haunt lab witches horseman webGate ghostTrain graveyard werewolves owls';
+    // Smoke from some of the village chimneys.
+    FRAME.push((dt, light) => { if (!light) return; const f = flight; let n = 0; for (const q of way.items) if (q.y !== undefined && n < 7 && /^crookHouse/.test(q.m) && Math.abs(Math.round(q.x * 3)) % 3 === 0) { const d = Math.hypot(q.x - f.x, q.z - f.z); if (d < 26 || d > 260) continue; n++; puffs(...onModel(q, ...MODELS[q.m].pot), f.time, light * .8, { n: 4, rise: 11, size: 1.9, q: (q.x * .37) % 1 }); } });
     // Only one of these keeps us company at a time, or it is all noise.
     { const CHASE = ['count', 'witches', 'horseman', 'ghostTrain', 'werewolves', 'carriage']; for (const k of CHASE) { const make0 = QUIET[k].make; QUIET[k].make = function (p) { if (stage.props.some(q => q !== p && CHASE.includes(q.kind))) return false; return make0.call(this, p); }; } }
     window.TRANSY = { redo, share, fromWay, steepAt, forget, MOON, PURPLE, BLOOD, teeth };
