@@ -20,7 +20,7 @@
 
     // ---------- The channel ----------
     // How far a spot is from the way, from a coarse index of the way's points, rebuilt whenever the way changes.
-    const CW = 64; let index = new Map(), mark = '';
+    const CW = 108; let index = new Map(), mark = '';
     const fromWay = (x, z) => {
         const P = way.points, key = way.first + ':' + P.length + ':' + (P.length ? P[0][0] : 0); if (key !== mark) { mark = key; index = new Map(); for (let i = 0; i < P.length; i++) { const k = Math.floor(P[i][0] / CW) * 65536 + Math.floor(P[i][1] / CW); (index.get(k) || index.set(k, []).get(k)).push(P[i]); } }
         const ci = Math.floor(x / CW), cj = Math.floor(z / CW); let d2 = 1e12; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const L = index.get((ci + a) * 65536 + cj + b); if (L) for (const q of L) { const e = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (e < d2) d2 = e; } }
@@ -29,13 +29,27 @@
     const share = (W, x, z) => { const [a, b, t] = W.country(x, z); return (a.fjord ? 1 - t : 0) + (b.fjord ? t : 0); };
     // How wide the water is here, either side of the way: each kind of fjord its own range, wandering along it.
     const width = (W, x, z) => { const [a, b, t] = W.country(x, z), A = a.fjord || b.fjord, B = b.fjord || a.fjord; return mix(mix(A[0], B[0], t), mix(A[1], B[1], t), smooth(-.45, .45, noise(x / 650, z / 650, W.seed + 41))); };
-    // The cut, given the ground's own height h: the bed of the fjord, a short shelving shore (wider here and there), then the cliff.
+    // The side of the fjord, going out from the water: a shore, a slope of scree, then the wall, which goes up in drops with benches
+    // between them, small plateaus that come and go along it; here and there none at all, and it is one bare face from the scree to the top.
+    const WALL = {}, wall = (W, x, z) => {
+        const s = W.seed, n = (q, k) => noise(x / q, z / q, s + k), bare = smooth(.26, .4, n(250, 49)), B = WALL;
+        B.w = width(W, x, z); B.toe = 10 * smooth(.15, .6, n(240, 42)); B.scree = 20 * smooth(-.4, .2, n(150, 53)) * (1 - bare * .8);
+        B.b1 = 32 * smooth(-.36, -.14, n(125, 50)) * (1 - bare); B.b2 = 32 * smooth(-.26, -.04, n(140, 51)) * (1 - bare);
+        const k = 4 * (n(90, 43) * .5 + .5); B.c1 = 7 + k; B.c2 = (8 + k) * mix(.35, 1, B.b1 / 32); B.c3 = (8 + k) * mix(.35, 1, B.b2 / 32);
+        B.y1 = SEA + 33 + 15 * n(170, 54); B.y2 = SEA + 72 + 18 * n(190, 55); B.end = B.w + 2 + B.toe + B.scree + B.c1 + B.b1 + B.c2 + B.b2 + B.c3; return B; };
+    const drop = t => Math.pow(clamp(t, 0, 1), .6);
+    // The cut, given the ground's own height h: the bed of the fjord, then its side.
     const cut = (W, x, z, h) => {
-        const sh = share(W, x, z); if (sh < .01) return h; const s = W.seed, d = fromWay(x, z), w = width(W, x, z), toe = 10 * smooth(.15, .6, noise(x / 240, z / 240, s + 42)), cliff = 8 + 7 * (noise(x / 90, z / 90, s + 43) * .5 + .5);
-        if (d > w + 2 + toe + cliff) return h;
-        const shore = SEA + .8 + toe * .12, p = d < w ? SEA - 15 + 9 * (d / w) ** 2 : d < w + 2 ? mix(SEA - 6, SEA + .8, (d - w) / 2) : d < w + 2 + toe ? SEA + .8 + (d - w - 2) * .12 : mix(shore, h, Math.pow((d - w - 2 - toe) / cliff, .55));
+        const sh = share(W, x, z); if (sh < .01) return h; const d = fromWay(x, z); if (d > 215) return h; const B = wall(W, x, z), w = B.w; if (d > B.end) return h;
+        let p, e = d - w - 2 - B.toe; const shore = SEA + .8 + B.toe * .12, foot = shore + B.scree * .55;
+        if (d < w) p = SEA - 15 + 9 * (d / w) ** 2; else if (d < w + 2) p = mix(SEA - 6, SEA + .8, (d - w) / 2); else if (e < 0) p = SEA + .8 + (d - w - 2) * .12; else if (e < B.scree) p = shore + e * .55;
+        else if ((e -= B.scree) < B.c1) p = mix(foot, B.y1, drop(e / B.c1)); else if ((e -= B.c1) < B.b1) p = B.y1 + e * .22;
+        else if ((e -= B.b1) < B.c2) p = mix(B.y1 + B.b1 * .22, B.y2, drop(e / B.c2)); else if ((e -= B.c2) < B.b2) p = B.y2 + e * .22; else p = mix(B.y2 + B.b2 * .22, Math.max(h, B.y2 + B.b2 * .22), drop((e - B.b2) / B.c3));
         return mix(h, Math.min(h, p), smooth(.04, .3, sh));
     };
+    // How steep the ground is at a spot, and whether it is too steep for a tree to stand on.
+    const steepAt = (W, x, z, e = 1.5) => { const h = W.height(x, z); return Math.max(Math.abs(W.height(x + e, z) - h), Math.abs(W.height(x - e, z) - h), Math.abs(W.height(x, z + e) - h), Math.abs(W.height(x, z - e) - h)) / e; };
+    World.prototype.sheer = function (x, z) { return share(this, x, z) > .3 && steepAt(this, x, z) > .75; };
     // Glaciers: now and then, beside the way, a valley of ice rising from the water up into the mountains, ending in a short ice cliff.
     // Each is fixed to a point of the way as it is laid. The ground in the valley becomes the ice; at the water it ends in an ice cliff, outside the channel.
     const glaciers = [], ICE = [.25, .95, 1]; window.GLACIERS = glaciers;
@@ -44,9 +58,9 @@
     const glaciate = (W, x, z, h) => { for (const G of glaciers) { if (G.W !== W) continue; const q = inIce(G, x, z); if (!q) continue; const [along, across] = q, k = Math.max(smooth(G.w, G.w + 36, Math.abs(across)), smooth(270, 350, along), smooth(G.cw, G.cw - 4, along)); h = mix(iceTop(G, along, across), h, k); } return h; };
     const shape = World.prototype.shape; World.prototype.shape = function (x, z) { const h = cut(this, x, z, shape.call(this, x, z)); return glaciers.length ? glaciate(this, x, z, h) : h; };
     World.prototype.fjordWidth = function (x, z) { return width(this, x, z); };
-    World.prototype.fjordFrom = fromWay;
+    World.prototype.fjordFrom = fromWay; World.prototype.fjordWall = function (x, z) { return wall(this, x, z); };
     // As the way is laid, the ground along it is worked out again: whatever was asked of it before the water was let in is forgotten.
-    const R = 115, forget = (W, x, z) => { for (let i = Math.floor((x - R) / CELL); i <= (x + R) / CELL + 1; i++) for (let j = Math.floor((z - R) / CELL); j <= (z + R) / CELL + 1; j++) W.nodes.delete(i * 67108864 + j); };
+    const R = 215, forget = (W, x, z) => { for (let i = Math.floor((x - R) / CELL); i <= (x + R) / CELL + 1; i++) for (let j = Math.floor((z - R) / CELL); j <= (z + R) / CELL + 1; j++) W.nodes.delete(i * 67108864 + j); };
     const lay = layWay; layWay = function () {
         const W = flight.world, n0 = way.first + way.points.length; lay(); if (!W) return;
         for (let n = Math.max(way.first, n0 - 1); n < way.first + way.points.length; n++) { const p = way.points[n - way.first]; if (share(W, p[0], p[1]) > .005) forget(W, p[0], p[1]);
@@ -61,7 +75,7 @@
     const paint = World.prototype.paint; World.prototype.paint = function (x, z, h, out, cell) {
         const r = paint.call(this, x, z, h, out, cell); if (out[3] < .1 || out[3] > .4 || share(this, x, z) < .3) return r;
         const s = this.seed, up = h - SEA, e = 6, steep = Math.abs(this.height(x + e, z) - this.height(x - e, z)) + Math.abs(this.height(x, z + e) - this.height(x, z - e));
-        let c = up > 118 + 16 * noise(x / 140, z / 140, s + 47) ? SNOW : up > 30 + 14 * noise(x / 90, z / 90, s + 48) || steep > 24 ? ROCK : GRASS;
+        let c = up > 118 + 16 * noise(x / 140, z / 140, s + 47) ? SNOW : up > 98 + 14 * noise(x / 90, z / 90, s + 48) || steep > 22 ? ROCK : GRASS;
         for (const G of glaciers) { const q = G.W === this && inIce(G, x, z); if (q && q[0] > G.cw - 4 && q[0] < 330 && Math.abs(q[1]) < G.w + 6 && Math.abs(h - iceTop(G, q[0], q[1])) < 2.5) c = ICE; }
         for (let i = 0; i < 3; i++) out[i] = c[i] * .88; out[3] = .45; return r;
     };
@@ -99,7 +113,7 @@
                 for (let i = 0; i < 7; i++) { const a = facing(c.x, c.z) + Math.PI + (i - 3) * .28, d = 13 + r() * 4, x = c.x + Math.sin(a) * d, z = c.z - Math.cos(a) * d; const h = W.height(x, z); if (fromWay(x, z) > width(W, x, z) + 4 && Math.abs(h - L.y) < 1.5) out.push({ m: 'runeStone', x, z, y: h - .3, yaw: a, s: .45 + r() * .2, ink: ROCK }); } }
             const j = shore[0]; if (j) out.push({ m: 'jetty', x: j.x, z: j.z, y: SEA + .2, yaw: facing(j.x, j.z), s: 1.1, ink: [.62, .4, .22] });
         }
-        for (let k = 0; k < 40 && out.length < 34; k++) { const a = r() * TAU, d = L.flat * (1 + r() * .7), x = L.x + Math.cos(a) * d, z = L.z + Math.sin(a) * d, h = W.height(x, z); if (h > L.y + 3 && h < L.y + 40 && fromWay(x, z) > width(W, x, z) + 12 && !near(x, z, 5)) out.push({ m: PINES[Math.floor(r() * 3)][0], x, z, y: h - .4, yaw: r() * TAU, s: 1.6 + r(), ink: INK.g }); }      // pines on the slopes behind
+        for (let k = 0; k < 40 && out.length < 34; k++) { const a = r() * TAU, d = L.flat * (1 + r() * .7), x = L.x + Math.cos(a) * d, z = L.z + Math.sin(a) * d, h = W.height(x, z); if (h > L.y + 3 && h < L.y + 40 && fromWay(x, z) > width(W, x, z) + 12 && !W.sheer(x, z) && !near(x, z, 5)) out.push({ m: PINES[Math.floor(r() * 3)][0], x, z, y: h - .4, yaw: r() * TAU, s: 1.6 + r(), ink: INK.g }); }      // pines on the slopes behind
         L.items = out;
     }
 
@@ -107,29 +121,31 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'reindeerSwim reindeerSwim gannets gannets portaledges ghostShip rockArch rockArch veilFalls veilFalls veilFalls veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro avalanche submarine wing dory shoreReindeer cruiseShip sauna iceClimb heliRescue cliffFace midsummer cliffRail fossegrim thorRide nokk frostGiant skaters skaters paragliders valkyries';
-    LANDS.sound = 'reindeerSwim reindeerSwim portaledges ghostShip rockArch rockArch veilFalls veilFalls veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip ferry ferry hydro submarine boats wing dory shoreReindeer cruiseShip cruiseShip sauna heliRescue cliffFace midsummer cliffRail fossegrim thorRide nokk frostGiant frostGiant paragliders worldSerpent valkyries';
+    LANDS.fjord = 'cliffFarm reindeerSwim reindeerSwim gannets gannets portaledges ghostShip rockArch rockArch veilFalls veilFalls veilFalls veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro avalanche submarine wing dory shoreReindeer cruiseShip sauna iceClimb heliRescue cliffFace midsummer cliffRail fossegrim thorRide nokk frostGiant skaters skaters paragliders valkyries';
+    LANDS.sound = 'cliffFarm reindeerSwim reindeerSwim portaledges ghostShip rockArch rockArch veilFalls veilFalls veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip ferry ferry hydro submarine boats wing dory shoreReindeer cruiseShip cruiseShip sauna heliRescue cliffFace midsummer cliffRail fossegrim thorRide nokk frostGiant frostGiant paragliders worldSerpent valkyries';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
 
     // ---------- Things going on ----------
-    // Out from a spot, across the way, find the foot of the cliff and its top, and the slope between, sampled.
-    const across = (W, x, z, dx, dz) => { const water = SEA; let foot = null, top = null, prev = -1e9; const prof = [];
-        for (let d = 0; d < 140; d += 1.5) { const px = x + dx * d, pz = z + dz * d, h = W.height(px, pz); if (foot === null && h > water + .5) foot = d; if (foot !== null) { prof.push([px, Math.max(h, water), pz]); if (h < prev + 1.2 && h > water + 30) { top = d; break; } } prev = h; }
-        return { foot, top, prof }; };      // prof runs from the foot up to the top
+    // Out from a spot, across the way, find the foot of the fjord's side and its top, and the slope between, sampled; and the first drop of it on its own.
+    const across = (W, x, z, dx, dz) => { let foot = null, top = null; const prof = [];
+        for (let d = 0; d < 230; d += 1.5) { const px = x + dx * d, pz = z + dz * d, h = W.height(px, pz); if (foot === null && h > SEA + .5) foot = d; if (foot !== null) { prof.push([px, Math.max(h, SEA), pz]); if (h > SEA + 30 && fromWay(px, pz) > wall(W, px, pz).end) { top = d; break; } } }
+        let a = 0; while (a < prof.length - 1 && prof[a + 1][1] - prof[a][1] < 1.8) a++; let b = a; while (b < prof.length - 1 && prof[b + 1][1] - prof[b][1] > 1) b++;
+        return { foot, top, prof, face: prof.slice(a, b + 1) }; };      // prof runs from the foot up to the top
     // A waterfall: a veil of water down the cliff face from the top, streaks running down it, spray where it meets the fjord.
     // Now and then a row of them, four to six narrow falls side by side down the same wall.
     QUIET.veilFalls = { off: [18, 30], r: 3, tall: 2, sight: 900, wet: true, blind: true, again: 22,
         make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out, many = rand() < .3 ? 4 + Math.floor(rand() * 3) : 1; p.items = []; p.falls = []; if (nearIce(W, p)) return false;
             for (let j = 0; j < many; j++) { const o = (j - (many - 1) / 2) * 13, { foot, top, prof } = across(W, p.x + ax * o, p.z + az * o, dx, dz); if (foot === null || top === null || prof.length < 4) continue;
-                const wide = many > 1 ? 1.6 + rand() * 1.8 : 4 + rand() * 7; p.falls.push({ prof, foot: prof[0], wide, strands: many > 1 ? 3 : 4 + Math.floor(wide / 1.3), phase: rand(), speed: 1.4 + rand() * .5 }); }
+                const wide = many > 1 ? 1.6 + rand() * 1.8 : 4 + rand() * 7; const path = prof.map(q => [q[0], q[1], q[2]]).reverse(), len = [0]; for (let i = 1; i < path.length; i++) len.push(len[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1], path[i][2] - path[i - 1][2]));
+                p.falls.push({ prof, path, len, foot: prof[0], wide, strands: many > 1 ? 3 : 4 + Math.floor(wide / 1.3), phase: rand(), speed: 1.4 + rand() * .5 }); }
             if (!p.falls.length) { p.dead = true; return; } const F = p.falls[0]; Object.assign(p, { dx, dz, ax, az, foot: F.foot, top: F.prof[F.prof.length - 1][1] });
             p.fish = p.falls.some(F => F.foot[1] < SEA + 1.5) ? Array.from({ length: 3 }, () => ({ m: 'leapSalmon', x: F.foot[0], y: SEA - 3, z: F.foot[2], s: 1.2, yaw: Math.atan2(dx, -dz), ink: [1, .3, .22], step: 0, show: false, t: -1, wait: 1 + rand() * 5 })) : []; p.items.push(...p.fish); p.drops = []; },      // salmon leaping at the foot of the falls
         tick(p, k, dt) { if (p.dead) return; const T = flight.time, ink = [.3, .92, 1];
-            for (const F of p.falls) { const P = F.prof, n = P.length, at = (u, side) => { const f = u * (n - 1), i = Math.min(n - 2, Math.floor(f)), t = f - i, a = P[n - 1 - i], b = P[Math.max(0, n - 2 - i)]; return [mix(a[0], b[0], t) - p.dx * .9 + p.ax * side, mix(a[1], b[1], t), mix(a[2], b[2], t) - p.dz * .9 + p.az * side]; };
+            for (const F of p.falls) { const P = F.path, N = F.len, n = P.length, at = (u, side) => { const e = u * N[n - 1]; let lo = 1, hi = n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (N[m] < e) lo = m + 1; else hi = m; } const t = (e - N[lo - 1]) / (N[lo] - N[lo - 1] || 1), a = P[lo - 1], b = P[lo]; return [mix(a[0], b[0], t) - p.dx * .9 + p.ax * side, mix(a[1], b[1], t) + .4, mix(a[2], b[2], t) - p.dz * .9 + p.az * side]; };
                 for (let j = 0; j < F.strands; j++) { const side = (j / (F.strands - 1) - .5) * F.wide; let last = null;
-                    for (let i = 0; i <= 14; i++) { const u = i / 14, q = at(u, side * (1 + u * .35)); if (last) { const run = ((u * 3 - T * F.speed + j * .37 + F.phase) % 1 + 1) % 1; if (run < .6 || run > .62 && run < .95) loose.line(last, q, ink, k * (.8 + .5 * (1 - u)), 1.8); } last = q; } }
+                    for (let i = 0; i <= 26; i++) { const u = i / 26, q = at(u, side * (1 + u * .35)); if (last) { const run = ((u * 3 - T * F.speed + j * .37 + F.phase) % 1 + 1) % 1; if (run < .6 || run > .62 && run < .95) loose.line(last, q, ink, k * (.8 + .5 * (1 - u)), 1.8); } last = q; } }
                 const f = F.foot, cx = f[0] - p.dx * 2, cz = f[2] - p.dz * 2, rings = p.falls.length > 1 ? 2 : 3;
                 for (let i = 0; i < rings; i++) { const a0 = (T * .5 + i / rings + F.phase) % 1, rr = 2 + a0 * F.wide * 1.4; for (let s = 0; s < 12; s++) { const a = s / 12 * Math.PI, b = (s + 1) / 12 * Math.PI; loose.line([cx + (p.ax * Math.cos(a) - p.dx * Math.sin(a)) * rr, SEA + .15, cz + (p.az * Math.cos(a) - p.dz * Math.sin(a)) * rr], [cx + (p.ax * Math.cos(b) - p.dx * Math.sin(b)) * rr, SEA + .15, cz + (p.az * Math.cos(b) - p.dz * Math.sin(b)) * rr], INK.w, k * (1 - a0) * .8, 1.1); } }
                 const t0 = at(0, 0); loose.line([t0[0] - p.ax * F.wide * .5, t0[1] + .2, t0[2] - p.az * F.wide * .5], [t0[0] + p.ax * F.wide * .5, t0[1] + .2, t0[2] + p.az * F.wide * .5], ink, k, 1.4); }
@@ -142,11 +158,12 @@
             p.drops = p.drops.filter(d => d.y > SEA); } };
     const onIce = (W, x, z) => glaciers.some(G => { if (G.W !== W) return false; const q = inIce(G, x, z); return q && q[0] > G.cw - 8 && q[0] < 335 && Math.abs(q[1]) < G.w + 12; });
     const patch = World.prototype.patch; World.prototype.patch = function (i, j) { const had = this.patches.has(i + ',' + j), list = patch.call(this, i, j); if (!had && glaciers.length) for (let n = list.length - 1; n >= 0; n--) if (onIce(this, list[n].x, list[n].z)) list.splice(n, 1); return list; };
-    // Pines clinging to ledges on the cliff faces, in clumps, low enough down the walls to be seen from the water: ordinary scenery passes over ground this steep.
+    // Pines on the benches and the scree, in clumps; none on the faces, whatever put them there.
     { const before = World.prototype.patch; World.prototype.patch = function (i, j) { const had = this.patches.has(i + ',' + j), list = before.call(this, i, j); if (had) return list; const r = randomFrom(hash(i, j, this.seed + 517) * 4e9), S = PATCH, kinds = ['pineYoung', 'pineBroad', 'pineTall', 'pineLeaning', 'pineYoung'];
-        for (let n = 0; n < 140; n++) { const x = (i + r()) * S, z = (j + r()) * S, pick = kinds[Math.floor(r() * kinds.length)], s = .9 + r() * .8, [a, b, t] = this.country(x, z), K = t < .5 ? a : b; if (!K.fjord) continue; const h = this.height(x, z); if (h < SEA + 3 || h > SEA + 58) continue;
-            const e = 1.5, low = Math.min(this.height(x + e, z), this.height(x - e, z), this.height(x, z + e), this.height(x, z - e)); if (h - low < 2.6 || h - low > 30 || noise(x / 40, z / 40, this.seed + 77) < -.05) continue;
-            const Lm = this.landmark(Math.floor(x / LAND_CELL), Math.floor(z / LAND_CELL)); if (Lm && Math.hypot(x - Lm.x, z - Lm.z) < Lm.flat) continue; const M = MODELS[pick]; list.push({ m: pick, x, z, y: (h + low) / 2 - M.low * s - .1, yaw: r() * TAU, s, ink: INK.g, big: M.wide * s * .5, step: 0 }); }
+        if (share(this, (i + .5) * S, (j + .5) * S) < .02) return list; for (let n = list.length - 1; n >= 0; n--) if (/^(pine|rock)/.test(list[n].m) && this.sheer(list[n].x, list[n].z)) list.splice(n, 1);
+        for (let n = 0; n < 70; n++) { const x = (i + r()) * S, z = (j + r()) * S, pick = kinds[Math.floor(r() * kinds.length)], s = 1 + r() * .9, [a, b, t] = this.country(x, z), K = t < .5 ? a : b; if (!K.fjord) continue; const h = this.height(x, z); if (h < SEA + 2 || h > SEA + 104 || noise(x / 40, z / 40, this.seed + 77) < -.05) continue;
+            if (fromWay(x, z) > wall(this, x, z).end || steepAt(this, x, z) > .62) continue;
+            const Lm = this.landmark(Math.floor(x / LAND_CELL), Math.floor(z / LAND_CELL)); if (Lm && Math.hypot(x - Lm.x, z - Lm.z) < Lm.flat) continue; const M = MODELS[pick]; if (onIce(this, x, z)) continue; list.push({ m: pick, x, z, y: h - M.low * s - .3, yaw: r() * TAU, s, ink: INK.g, big: M.wide * s * .5, step: 0 }); }
         return list; }; }
     const nearIce = (W, p) => glaciers.some(G => G.W === W && Math.hypot(G.x - p.x, G.z - p.z) < 220);
     // Bands across the ice, bowed down towards the water, as the glacier flows; drawn on the ice as we come near.
@@ -182,7 +199,11 @@
     // Mountain goats on the very edge of the cliff top, small against the sky, grazing.
     // A farm on a shelf halfway up the cliff: a turf-roofed house and a red barn on a ledge of rock, goats grazing, a ladder down the face.
     QUIET.cliffFarm = { off: [20, 30], r: 3, tall: 2, sight: 900, wet: true, blind: true, again: 200,
-        make(p) { const W = flight.world, out = Math.sign(p.off) || 1, [ax, az] = ahead(p.h), dx = -az * out, dz = ax * out, { top, prof } = across(W, p.x, p.z, dx, dz); p.items = []; if (nearIce(W, p) || top === null) return false;
+        make(p) { const W = flight.world, out = Math.sign(p.off) || 1, [ax, az] = ahead(p.h), dx = -az * out, dz = ax * out, { top, prof, face } = across(W, p.x, p.z, dx, dz); p.items = []; if (nearIce(W, p) || top === null) return false;
+            const lip = face[face.length - 1]; if (lip && lip[1] > SEA + 18 && lip[1] < SEA + 64) { let deep = 0; while (deep < 40 && W.height(lip[0] + dx * (deep + 1.5), lip[2] + dz * (deep + 1.5)) - W.height(lip[0] + dx * deep, lip[2] + dz * deep) < 1.1) deep += 1.5;
+                const spots = [[7, -5], [7.5, 6], [3.5, 0], [3.5, 10]].map(([b, a]) => [lip[0] + dx * b + ax * a, lip[2] + dz * b + az * a]), base = ([x, z], r) => Math.min(...[[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => W.height(x + a, z + b)));      // the bench is wide enough: the farm stands on it
+                if (deep >= 12 && spots.every(([x, z]) => steepAt(W, x, z, 3) < .75)) { const yaw = Math.atan2(-dx, dz), it = (m, i, r, s, turn, ink, more) => ({ m, x: spots[i][0], z: spots[i][1], y: base(spots[i], r) - .1, s, yaw: yaw + turn, ink, step: rand(), ...more });
+                    p.items = [it('fjordHouse2', 0, 3, 1.25, .1, [.95, .15, .1], { step: 0 }), it('fjordHouse1', 1, 2, .95, -.15, [1, 1, 1], { step: 0 }), it('goat', 2, .5, 2.2, 1, [1, 1, 1], { speed: .12 }), it('goat', 3, .5, 2.2, -2, [1, 1, 1], { speed: .09 })]; Object.assign(p, { x: lip[0] + dx * 7, z: lip[2] + dz * 7, r: 13, tall: 12 }); Object.assign(p, { x0: p.x, z0: p.z, r0: p.r }); return; } }
             const Y = SEA + 26 + rand() * 12, i = prof.findIndex(q => q[1] >= Y); if (i < 1 || prof[prof.length - 1][1] < Y + 14) return false; const F = prof[i];
             for (const b of [6, 12]) if (W.height(F[0] + dx * b, F[2] + dz * b) < Y + 3) return false;      // there must be cliff behind it, not a slope it would sit on
             const L = { m: 'cliffLedge', x: F[0] - dx * 1.5, z: F[2] - dz * 1.5, y: Y, s: 1.3, yaw: Math.atan2(-dx, dz), ink: ROCK, step: 0 }, at = (lx, lz) => onModel(L, lx, .3, lz);
@@ -482,9 +503,9 @@
         tick(p, k, dt) { p.to = Math.max(...p.items.map(q => q.at)) + 30; for (const q of p.items) { q.at += p.dir * 2.2 * dt; const [x, z, h] = onWay(q.at), [ax, az] = ahead(h); Object.assign(q, { x: x - az * q.side, z: z + ax * q.side, yaw: h + (p.dir > 0 ? 0 : Math.PI), y: SEA + Math.sin(flight.time * 2 + q.step * 6) * .05, step: (q.step + dt * .8) % 1 }); } } };
     // A natural rock arch across the sound, the flight passing under it: its ends buried deep in both cliff walls, a few pines growing along the top.
     QUIET.rockArch = { off: [0, 0], r: 3, tall: 2, sight: 1100, wet: true, blind: true, again: 600,
-        make(p) { const W = flight.world, [ax, az] = ahead(p.h), reach = sd => { const dx = -az * sd, dz = ax * sd; for (let d = 0; d < 120; d += 1) if (W.height(p.x + dx * d, p.z + dz * d) > SEA + 70) return d; return null; };
+        make(p) { const W = flight.world, [ax, az] = ahead(p.h), reach = sd => { const dx = -az * sd, dz = ax * sd; for (let d = 0; d < 150; d += 1) if (W.height(p.x + dx * d, p.z + dz * d) > SEA + 70) return d; return null; };
             const rA = reach(-1), rB = reach(1); if (rA === null || rB === null) return false; const c = (rB - rA) / 2, at = (d, y) => [p.x - az * d, y, p.z + ax * d];
-            for (let S = Math.max(40, Math.ceil((rA + rB + 8) / 10) * 10); S <= 130; S += 10) { const U = Math.min(44, Math.max(28, S * .45)), top = U + 11 + 20, ends = [c - S / 2, c + S / 2].map(d => W.height(...[at(d, 0)[0], at(d, 0)[2]]));
+            for (let S = Math.max(40, Math.ceil((rA + rB + 8) / 10) * 10); S <= 180; S += 10) { const U = Math.min(44, Math.max(28, S * .45)), top = U + 11 + 20, ends = [c - S / 2, c + S / 2].map(d => W.height(...[at(d, 0)[0], at(d, 0)[2]]));
                 if (ends.some(h => h < SEA + top - 1)) continue; const e = Math.abs(2 * c / S), under = U * (1 - e ** 3); if (under < 26) return false;
                 for (let t = -14; t <= 14; t += 7) { const [X, Z] = onWay(p.s + t); if (Math.hypot(X - (p.x + ax * t), Z - (p.z + az * t)) > 4) return false; }      // the way runs straight beneath it
                 const [X, , Z] = at(c, 0); p.items = [{ m: 'rockArch' + S, x: X, z: Z, y: SEA, s: 1, yaw: p.h, ink: [.82, .88, 1], step: 0, far: true }];
@@ -565,7 +586,7 @@ QUIET.sauna = { off: [0, 0], r: 0, tall: 4, sight: 500, wet: true, blind: true, 
 // Big-wall climbers camped on a sheer cliff: three portaledges hung one above another high on the face, their doorways lamp-lit, and a climber working up the rope between them.
 QUIET.portaledges = { off: [18, 30], r: 3, tall: 2, sight: 750, wet: true, blind: true, again: 500,
     make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out; if (nearIce(W, p)) return false;
-        const { foot, top, prof } = across(W, p.x, p.z, dx, dz); if (foot === null || top === null || prof.length < 8) return false;
+        const { foot, top, face: prof } = across(W, p.x, p.z, dx, dz); if (foot === null || top === null || prof.length < 6) return false;
         const H = prof[prof.length - 1][1] - prof[0][1]; if (H < 70) return false;
         const at = (u, side, off = 1) => { const f = u * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(f)), t = f - i, a = prof[i], b = prof[i + 1]; return [mix(a[0], b[0], t) - dx * off + ax * side, mix(a[1], b[1], t), mix(a[2], b[2], t) - dz * off + az * side]; };
         const yaw = Math.atan2(dx, -dz), tents = [[1, .45, .1], [1, .85, .1], [1, .22, .15]], per = 1 / Math.hypot(prof[prof.length - 1][0] - prof[0][0], H, prof[prof.length - 1][2] - prof[0][2]);
@@ -578,8 +599,8 @@ QUIET.portaledges = { off: [18, 30], r: 3, tall: 2, sight: 750, wet: true, blind
 // A frozen waterfall: a curtain of blue-white ice hanging down the cliff, bulging in bands, icicles fringing its lip; two climbers roped together working up it, axes swinging, chips of ice falling.
 QUIET.iceClimb = { off: [18, 30], r: 3, tall: 2, sight: 700, wet: true, blind: true, again: 180,
     make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out; if (nearIce(W, p)) return false;
-        const { foot, top, prof } = across(W, p.x, p.z, dx, dz); if (foot === null || top === null || prof.length < 8) return false;
-        const H = prof[prof.length - 1][1] - prof[0][1]; if (H < 35) return false;
+        const { foot, top, face: prof } = across(W, p.x, p.z, dx, dz); if (foot === null || top === null || prof.length < 4) return false;
+        const H = prof[prof.length - 1][1] - prof[0][1]; if (H < 24) return false;
         const at = (u, side, off = 1) => { const f = u * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(f)), t = f - i, a = prof[i], b = prof[i + 1]; return [mix(a[0], b[0], t) - dx * off + ax * side, mix(a[1], b[1], t), mix(a[2], b[2], t) - dz * off + az * side]; };
         const wide = 9 + rand() * 5, yaw = Math.atan2(dx, -dz), jackets = [[1, .2, .12], [1, .85, .1], [.2, .5, 1], [1, .45, .1]], j = Math.floor(rand() * 4);
         const lead = { m: 'iceClimber', x: 0, y: 0, z: 0, s: 2, yaw, ink: jackets[j], step: 0, u: .3 + rand() * .2, rate: 1 }, second = { m: 'iceClimber', x: 0, y: 0, z: 0, s: 2, yaw, ink: jackets[(j + 1 + Math.floor(rand() * 3)) % 4], step: .5, u: 0, rate: .8 };
@@ -595,8 +616,9 @@ QUIET.iceClimb = { off: [18, 30], r: 3, tall: 2, sight: 700, wet: true, blind: t
 // A cliff rescue: a helicopter hovering off the cliff face, its searchlight on two people stranded on a ledge, the winchman going down on the cable and bringing them up one at a time, snow whirling in the downwash; then it peels away.
 QUIET.heliRescue = { off: [18, 30], r: 3, tall: 2, sight: 900, wet: true, blind: true, again: 300,
     make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out;
-        const { foot, top, prof } = across(W, p.x, p.z, dx, dz); if (foot === null || top === null || prof.length < 8) return false;
-        const i = Math.floor(prof.length * (.35 + rand() * .2)), P = prof[i], L = [P[0] - dx * 1, P[1], P[2] - dz * 1], H = [P[0] - dx * 10, P[1] + 13, P[2] - dz * 10];
+        const { foot, top, prof, face } = across(W, p.x, p.z, dx, dz); if (foot === null || top === null || prof.length < 8) return false;
+        const lip = face[face.length - 1], bench = lip && face.length < prof.length - 4 && lip[1] > SEA + 20 && lip[1] < SEA + 62, i = Math.floor(prof.length * (.35 + rand() * .2)), P = bench ? lip : prof[i]; if (!bench && (P[1] < SEA + 18 || P[1] > SEA + 70)) return false;
+        const L = bench ? [P[0] + dx * 1.2, W.height(P[0] + dx * 1.2, P[2] + dz * 1.2), P[2] + dz * 1.2] : [P[0] - dx * 1, P[1], P[2] - dz * 1], H = [P[0] - dx * 10, P[1] + 13, P[2] - dz * 10];
         if (fromWay(H[0], H[2]) < 14 || H[1] < W.height(H[0], H[2]) + 8) return false;
         for (const Q of prof) if (Q[1] > L[1] && Q[1] < H[1] + 4 && (Q[0] - H[0]) * dx + (Q[2] - H[2]) * dz < 8.8) return false;      // room for the rotor
         const heli = { m: 'rescueHeli', x: H[0], y: H[1], z: H[2], s: 1, yaw: Math.atan2(ax, -az), ink: [1, .15, .12], step: 0 }; const side = onModel(heli, 3, 0, 0); if ((side[0] - H[0]) * dx + (side[2] - H[2]) * dz < 0) heli.yaw += Math.PI;      // the door towards the cliff

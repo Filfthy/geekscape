@@ -580,7 +580,7 @@
 
 
     // A natural rock arch flung right across the sound: thick and rough at the crown, rising into each cliff wall at its ends. One for every span, wall to wall.
-    for (let S = 40; S <= 130; S += 10) make('rockArch' + S, M => { let seed = S * 7919; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - .5, U = Math.min(44, Math.max(28, S * .45)), T = 15, D = 21, n = 16, rings = [];
+    for (let S = 40; S <= 180; S += 10) make('rockArch' + S, M => { let seed = S * 7919; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - .5, U = Math.min(44, Math.max(28, S * .45)), T = 15, D = 21, n = 16, rings = [];
         for (let i = 0; i <= n; i++) { const x0 = (i / n - .5) * S, e = Math.abs(2 * x0 / S), lump = rnd() * 4, wide = D * (1 + rnd() * .3), yu = U * Math.max(0, 1 - e ** 3) + (i % n ? rnd() * 3 : 0), yt = U + T + e * e * 20 + lump, j = (a = 2.4) => rnd() * a, x = () => x0 + (i % n ? rnd() * S / n * .7 : 0);      // lumpy, and each facet a little askew
             rings.push([[x(), yu - 1.5 + j(), j()], [x(), yu + j(), -wide * .42 + j()], [x(), (yu + yt) / 2 + j(4), -wide / 2 + j()], [x(), yt - 2 + j(), -wide * .34 + j()], [x(), yt + 1.4 + j(), j()], [x(), yt - 2 + j(), wide * .34 + j()], [x(), (yu + yt) / 2 + j(4), wide / 2 + j()], [x(), yu + j(), wide * .42 + j()]]); }
         M.loft(rings, 0, { caps: true, hoops: Array.from({ length: n - 1 }, (_, i) => i + 1) });
