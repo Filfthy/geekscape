@@ -197,6 +197,18 @@
             const E = (f, g, out = .15) => [cx + tx / tl * f + nx / nl * out, cy + g, cz + tz / tl * f + nz / nl * out];
             M.line(Array.from({ length: 10 }, (_, j) => { const b = j / 10 * TAU; return E(Math.cos(b) * 1.9, Math.sin(b) * 1.35); }), 4, true); M.line(Array.from({ length: 8 }, (_, j) => { const b = j / 8 * TAU; return E(Math.cos(b) * 1.05, Math.sin(b) * .7); }), 4, true);
             M.line([E(-1, 0, .2), E(1, 0, .2)], 4); M.line([E(-2.4, 1.5), E(-.9, 2.25), E(.9, 2.25), E(2.4, 1.4)], 0); } });
+    // A tall ship: a three-masted square-rigger under full sail, jibs out on the bowsprit, a yellow stripe and gunports along her side, a red pennant at each masthead.
+    make('tallShip', M => { const sec = (z, w, h, k = 1) => [[-w, h, z], [-w * .92, h * .45, z], [-w * .5 * k, 0, z], [w * .5 * k, 0, z], [w * .92, h * .45, z], [w, h, z]];
+        const hull = [sec(-12, .2, 3.6, .3), sec(-10.5, 1.5, 3.3, .6), sec(-7, 2.3, 3.1), sec(0, 2.5, 3), sec(7, 2.4, 3.1), sec(10.5, 2.1, 3.6), sec(11.6, 1.8, 3.8, .8)]; M.loft(hull, 0, { caps: true, hoops: [0, 6] });
+        for (const sd of [-1, 1]) { M.line([[sd * 1.4, 2.4, -10.6], [sd * 2.25, 2.3, -7], [sd * 2.45, 2.25, 0], [sd * 2.35, 2.3, 7], [sd * 2.05, 2.6, 10.5]], 4); for (let z = -7; z <= 8; z += 2.5) { const w = sd * (2.45 - Math.abs(z) * .012) * 1.01; M.line([[w, 1.75, z - .35], [w, 1.75, z + .35], [w, 2.05, z + .35], [w, 2.05, z - .35]], 4, true); } }      // the stripe and the gunports
+        M.line([[0, 3.4, -11.6], [0, 5.6, -17]], 0);      // the bowsprit
+        const masts = [[-6.2, 17], [0, 19.5], [6, 15.5]];
+        for (const [z, H] of masts) { M.line([[0, 3, z], [0, H, z]], 0); const yards = [[H * .32, 4.2], [H * .58, 3.4], [H * .8, 2.5]];
+            for (let i = 0; i < 3; i++) { const [y, w] = yards[i], y2 = i < 2 ? yards[i + 1][0] - .5 : H - .9, top = y2 - .1, b = (top - y) * .25, wt = i < 2 ? yards[i + 1][1] : w * .7;
+                M.line([[-w - .4, y, z], [w + .4, y, z]], 0);      // the yard
+                const S = [[-wt, top, z], [wt, top, z], [w * .98, (y + top) / 2, z - b], [w, y + .2, z - b * .4], [-w, y + .2, z - b * .4], [-w * .98, (y + top) / 2, z - b]]; M.faces(S, [0, 1, 2, 0, 2, 5, 5, 2, 3, 5, 3, 4]); M.line(S, 1, true); }
+            M.line([[0, H, z], [0, H - .5, z + 2.2], [0, H - 1, z]], 2, true); M.line([[0, H * .32, z + 4], [0, H, z]], 0); }      // the pennant; a stay running aft
+        for (const [ty, by] of [[13, 5.4], [10, 4.6]]) { const J = [[0, ty, -6.4], [0, by + .3, -17 + (5.6 - by) * 2.4], [0, 3.8, -11.8]]; M.faces(J, [0, 1, 2]); M.line(J, 1, true); } });      // two jibs
     // ---------- High on the cliffs ----------
     // A tiny figure standing on the edge, arms up: someone has climbed all that way.
     const figure = (M, x, y, z, ink, up) => { M.line([[x, y, z], [x - .25, y + .9, z], [x, y + 1.7, z], [x + .25, y + .9, z], [x, y, z]], ink); M.line([[x - .55, y + (up ? 2.3 : 1), z], [x, y + 1.55, z], [x + .55, y + (up ? 2.3 : 1), z]], ink); M.line(Array.from({ length: 7 }, (_, k) => { const a = k / 6 * TAU; return [x + Math.cos(a) * .22, y + 2 + Math.sin(a) * .22, z]; }), ink); };
