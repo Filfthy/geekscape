@@ -107,8 +107,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro avalanche submarine wing dory dory';
-    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip ferry ferry hydro submarine boats wing dory dory';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro avalanche submarine wing dory dory shoreReindeer shoreReindeer';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip ferry ferry hydro submarine boats wing dory dory shoreReindeer shoreReindeer';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -118,7 +118,6 @@
     const across = (W, x, z, dx, dz) => { const water = SEA; let foot = null, top = null, prev = -1e9; const prof = [];
         for (let d = 0; d < 140; d += 1.5) { const px = x + dx * d, pz = z + dz * d, h = W.height(px, pz); if (foot === null && h > water + .5) foot = d; if (foot !== null) { prof.push([px, Math.max(h, water), pz]); if (h < prev + 1.2 && h > water + 30) { top = d; break; } } prev = h; }
         return { foot, top, prof }; };      // prof runs from the foot up to the top
-    // A waterfall: a veil of water down the cliff face from the top, streaks running down it, spray where it meets the fjord.
     // A waterfall: a veil of water down the cliff face from the top, streaks running down it, spray where it meets the fjord.
     // Now and then a row of them, four to six narrow falls side by side down the same wall.
     QUIET.veilFalls = { off: [18, 30], r: 3, tall: 2, sight: 900, wet: true, blind: true, again: 22,
@@ -458,4 +457,20 @@ QUIET.dory = { off: [16, 26], r: 6, tall: 3, sight: 380, wet: true, again: 140,
         p.rings = p.rings.filter(r => r[2] < 2.4);
         for (const d of p.drops) { d.vy -= 12 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; loose.line([d.x, d.y, d.z], [d.x - d.vx * .04, d.y - d.vy * .04, d.z - d.vz * .04], white, k * .8, 1.3); }
         p.drops = p.drops.filter(d => d.y > p.w); } };
+// A small herd of reindeer on a strip of flat shore beside the fjord, grazing, then ambling a little way along the water's edge and grazing again.
+QUIET.shoreReindeer = { off: [0, 0], r: 0, tall: 6, sight: 600, wet: true, blind: true, again: 150,
+    make(p) { const W = flight.world, [ax, az] = ahead(p.h), sides = rand() < .5 ? [1, -1] : [-1, 1], near = [...W.landmarks.values()].filter(L => L && L.items && Math.hypot(L.x - p.x, L.z - p.z) < 160).flatMap(L => L.items), land = (x, z) => { const g = W.height(x, z); return g > SEA + .3 && g < SEA + 7 && !near.some(q => Math.hypot(q.x - x, q.z - z) < 7 * Math.max(1, q.s || 1)) ? g : null; };
+        for (const sd of sides) { const dx = -az * sd, dz = ax * sd; let d = 10; while (d < 55 && W.height(p.x + dx * d, p.z + dz * d) < SEA + .3) d += 1; if (d >= 55) continue;
+            const cx = p.x + dx * (d + 5), cz = p.z + dz * (d + 5), g = land(cx, cz); if (g === null) continue; let ok = true;
+            for (let a = 0; a < 8 && ok; a++) { const h = land(cx + Math.cos(a / 8 * TAU) * 5, cz + Math.sin(a / 8 * TAU) * 5); if (h === null && W.height(cx + Math.cos(a / 8 * TAU) * 5, cz + Math.sin(a / 8 * TAU) * 5) > SEA) ok = false; else if (h !== null && Math.abs(h - g) > 2) ok = false; }
+            if (!ok) continue; const n = 4 + Math.floor(rand() * 4); p.items = [];
+            for (let i = 0; i < n * 12 && p.items.length < n; i++) { const x = cx + (rand() - .5) * 8 + ax * (rand() - .5) * 16, z = cz + (rand() - .5) * 8 + az * (rand() - .5) * 16, h = land(x, z); if (h === null || p.items.some(q => Math.hypot(q.x - x, q.z - z) < 4.5)) continue;
+                p.items.push({ m: 'reindeer', x, z, y: h - .1, s: .95 * (.82 + rand() * .2), yaw: Math.atan2(ax, -az) + (rand() - .5) * 1.4, ink: [.95, .62, .3], step: rand(), wait: 2 + rand() * 6, go: 0 }); }
+            if (p.items.length < 3) continue; Object.assign(p, { ax, az, land }); return; }
+        return false; },
+    tick(p, k, dt) { const W = flight.world;
+        for (const q of p.items) { if (q.wait > 0) { q.wait -= dt; if (q.wait <= 0) { q.go = 2 + rand() * 4; q.yaw += (rand() - .5) * 1.2; } continue; }      // grazing, then off a few steps
+            const vx = Math.sin(q.yaw), vz = -Math.cos(q.yaw), v = 1.4, nx = q.x + vx * v * dt, nz = q.z + vz * v * dt, h = p.land(nx + vx * 2, nz + vz * 2);
+            if (h === null) { q.yaw += Math.PI * (.6 + rand() * .5); continue; }      // the water's edge, or too steep: turn back
+            q.x = nx; q.z = nz; q.y = W.height(q.x, q.z) - .1; q.step = (q.step + dt * v / (4.47 * q.s)) % 1; q.go -= dt; if (q.go <= 0) q.wait = 3 + rand() * 7; } } };
 })();
