@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -85,6 +85,18 @@
             if (hi - lo > 3.5 || lo < W.water(p.x, p.z) + 1 || fromWay(p.x, p.z) < 26) return false;
             const y = Math.min(W.height(p.x, p.z), lo + 1) - .15; p.items = [{ m: 'planeWreck', x: p.x, z: p.z, y, s: S, yaw, ink: [.78, .82, .88] }];
             for (const [lx, lz] of [[-.3, 2.9], [.1, -1.5]]) { const cy = lz < 0 ? 1.2 + (lz + 4) * .1 : 1.6 + lz * .04, q = onModel(p.items[0], lx, cy + 1.42, lz); p.items.push({ m: 'macawSit', x: q[0], y: q[1], z: q[2], s: 1.1, yaw: yaw + (rand() - .5) * 2, ink: rand() < .5 ? [1, .12, .08] : [.15, .45, 1], step: rand() }); } } };
+    // Hummingbirds: a few clumps of heliconia beside the way, hummingbirds hovering at the red bracts, then darting to the next.
+    QUIET.hummingbirds = { off: [8, 13], r: 6, tall: 6, sight: 260, slope: .6, again: 45,
+        make(p) { const W = flight.world, T = BUILD.heliconiaTips; p.items = []; p.flowers = [];
+            for (let k = 0; k < 6 && p.items.length < 3; k++) { const a = rand() * TAU, d = k ? 3.5 + rand() * 3 : 0, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (p.items.some(q => Math.hypot(q.x - x, q.z - z) < 3.4) || W.height(x, z) < W.water(x, z) + .5) continue;
+                const q = { m: 'heliconia', x, z, y: W.height(x, z) - .1, s: 1.25, yaw: rand() * TAU, ink: [.15, 1, .3] }; p.items.push(q); const c = Math.cos(q.yaw), sn = Math.sin(q.yaw);
+                for (const [lx, ly, lz, ox, oz] of T) { const P = onModel(q, lx, ly, lz), wx = ox * c - oz * sn, wz = ox * sn + oz * c; p.flowers.push([P[0] + wx * 1.1, P[1], P[2] + wz * 1.1, wx, wz]); } }
+            if (!p.flowers.length) return false;
+            p.birds = Array.from({ length: 2 + Math.floor(rand() * 2) }, (_, i) => { const b = { m: 'hummingbird', x: p.x, y: -999, z: p.z, s: 1, yaw: 0, tip: .5, ink: [.1, 1, .45], step: 0, at: null, to: Math.floor(rand() * p.flowers.length), t: 1, wait: rand() * 1.5 }; p.items.push(b); return b; }); },
+        tick(p, k, dt) { for (const b of p.birds) { const F = p.flowers[b.to]; b.t += dt;
+                if (b.at === null) { [b.x, b.y, b.z] = F; b.at = b.to; b.t = 0; }
+                if (b.at !== b.to) { const A = p.flowers[b.at], u = smooth(0, .4, b.t), arc = Math.sin(u * Math.PI) * .8; b.x = mix(A[0], F[0], u); b.y = mix(A[1], F[1], u) + arc; b.z = mix(A[2], F[2], u); b.yaw = Math.atan2(F[0] - A[0], -(F[2] - A[2])); b.tip = .15; if (b.t > .4) { b.at = b.to; b.t = 0; b.wait = .9 + rand() * 1.8; } }
+                else { b.x = F[0] + Math.sin(b.t * 2.3) * .05; b.y = F[1] + Math.sin(b.t * 3.1) * .08; b.z = F[2]; b.yaw = Math.atan2(-F[3], F[4]); b.tip = .55; if (b.t > b.wait) { b.to = Math.floor(rand() * p.flowers.length); b.t = 0; } } } } };
     // Monkeys: a troop in a row of trees beside the way, sitting about, tails swinging, and one by one leaping on to the next tree and the next.
     const tops = {}, top = m => tops[m] ??= MODELS[m].p[0].reduce((h, v, i) => i % 3 === 1 ? Math.max(h, v) : h, 0);      // the top of a tree's crown, where a monkey sits
     QUIET.monkeys = { off: [18, 34], r: 20, tall: 22, sight: 420, slope: .6, again: 60,

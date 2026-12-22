@@ -344,4 +344,19 @@
         for (const s of [-1, 1]) { M.line(Array.from({ length: 6 }, (_, i) => H([s * .2, 1.13 + Math.sin(i / 6 * TAU) * .08, -.24 + Math.cos(i / 6 * TAU) * .09])), 1, true);
             M.line([[s * .27, .85, .02], [s * .31, .4, .2], [s * .2, -.1, .42]], 7); M.line([[s * .26, .7, .06], [s * .3, .45, .17]], 4); M.line([[s * .08, -.05, .1], [s * .1, -.15, -.05], [s * .1, -.15, .2]], 1); }      // folded wings, a yellow band, the feet
         const sw = Math.sin(u * TAU + 1) * .06, P = [[-.12, -.05, .32], [.12, -.05, .32], [.05 + sw, -1.9, .78], [-.05 + sw, -1.9, .78]]; M.faces(P, [0, 1, 2, 0, 2, 3]); M.line(P, 0, true); M.line([[0, -.1, .34], [sw, -1.9, .78]], 7); });      // the long tail
+
+    // A heliconia clump: big paddle leaves on long stalks, and three stems of zigzag red bracts tipped with yellow; BUILD.heliconiaTips are the bract mouths a hummingbird feeds at, each with the way out.
+    { const r = stream(91), tips = [];
+      make('heliconia', M => { for (let k = 0; k < 7; k++) { const a = k / 7 * TAU + r() * .5, c = Math.cos(a), s = Math.sin(a), h = 1.1 + r() * .9, out = .4 + r() * .3, base = [c * out, h, s * out], tip = [c * (out + 2.6), h + 1.9 + r() * .6, s * (out + 2.6)], w = .75, nx = -s * w, nz = c * w, mid = [(base[0] + tip[0]) / 2, (base[1] + tip[1]) / 2, (base[2] + tip[2]) / 2];
+              M.line([[c * .1, 0, s * .1], base], 0); const P = [base, [mid[0] + nx, mid[1], mid[2] + nz], tip, [mid[0] - nx, mid[1], mid[2] - nz]]; M.faces(P, [0, 1, 2, 0, 2, 3]); M.line(P, 0, true); M.line([base, tip], 0); }
+          for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + .5, c = Math.cos(a), s = Math.sin(a), x0 = c * .8, z0 = s * .8, top = 4.2 + k * .35; M.line([[x0 * .3, 0, z0 * .3], [x0, top, z0]], 3);
+              for (let b = 0; b < 5; b++) { const y = top - 1.9 + b * .42, side = b % 2 ? 1 : -1, ox = -s * side, oz = c * side, L = .85 - b * .08, root = [x0, y, z0], end = [x0 + ox * L, y + .3, z0 + oz * L], low = [x0 + ox * L * .55, y - .08, z0 + oz * L * .55];
+                  M.faces([root, end, low], [0, 1, 2]); M.line([root, low, end, root], 2); M.line([end, [end[0] - ox * .15, end[1] + .1, end[2] - oz * .15]], 4); if (b === 2 || b === 3) tips.push([end[0], end[1], end[2], ox, oz]); } } });
+      BUILD.heliconiaTips = tips; }
+    // A hummingbird hovering, nose up, its wings a blur either side, needle beak forward.
+    make('hummingbird', M => { const tub = (pts, ink) => M.loft(pts.map(([y, z, R]) => Array.from({ length: 6 }, (_, i) => { const a = i / 6 * TAU; return [Math.cos(a) * R, y + Math.sin(a) * R, z]; })), ink, { hoops: false });
+        tub([[0, -.25, .1], [.02, 0, .15], [0, .25, .11], [-.03, .42, .04]], 0); tub([[.08, -.3, .1], [.12, -.44, .09], [.12, -.5, .03]], 0);
+        M.line([[0, .12, -.52], [0, .06, -1.1]], 1); M.line([[-.08, 0, -.32], [0, -.08, -.25], [.08, 0, -.32], [0, .02, -.42]], 2, true);      // the beak, the ruby throat
+        { const P = [[-.05, -.03, .4], [.05, -.03, .4], [.16, -.1, .72], [0, -.08, .66], [-.16, -.1, .72]]; M.faces(P, [0, 1, 2, 0, 2, 3, 0, 3, 4]); M.line(P, 0, true); }
+        for (const s of [-1, 1]) for (const [tx, ty, tz] of [[.78, .22, -.42], [.72, .34, .32]]) M.line([[s * .1, .08, -.05], [s * tx * .5, ty * .7 + .1, tz * .5 - .12], [s * tx, ty, tz], [s * tx * .55, ty * .6, tz * .6 + .1]], 5, true); });      // the wing-blur, forward and back strokes
 })();
