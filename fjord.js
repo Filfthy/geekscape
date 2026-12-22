@@ -541,4 +541,13 @@
         M.line([[.24, R[1] + .55, R[2] - .45], [.3, R[1] + .9, R[2] - 2.3]], 1); M.faces([[.3, R[1] + .9, R[2] - 2.3], [.26, R[1] + .95, R[2] - 2], [.34, R[1] + .85, R[2] - 2.02]], [0, 1, 2, 0, 2, 1]); M.line([[.3, R[1] + .9, R[2] - 2.55], [.24, R[1] + .97, R[2] - 2.25], [.36, R[1] + .83, R[2] - 2.25], [.3, R[1] + .9, R[2] - 2.55]], 1);      // the spear levelled
         const sh = Array.from({ length: 8 }, (_, i) => [-.42, R[1] + .45 + Math.sin(i / 8 * TAU) * .3, R[2] - .4 + Math.cos(i / 8 * TAU) * .3]); M.faces([[-.43, R[1] + .45, R[2] - .4], ...sh], sh.map((_, i) => [0, i + 1, (i + 1) % 8 + 1]).flat().concat(sh.map((_, i) => [0, (i + 1) % 8 + 1, i + 1]).flat())); M.line(sh, 2, true); M.line([[-.43, R[1] + .45, R[2] - .4], [-.44, R[1] + .5, R[2] - .42]], 4); });      // the round shield, red-rimmed
 
+
+    // A natural rock arch flung right across the sound: thick and rough at the crown, rising into each cliff wall at its ends. One for every span, wall to wall.
+    for (let S = 40; S <= 130; S += 10) make('rockArch' + S, M => { let seed = S * 7919; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - .5, U = Math.min(44, Math.max(28, S * .45)), T = 15, D = 21, n = 16, rings = [];
+        for (let i = 0; i <= n; i++) { const x0 = (i / n - .5) * S, e = Math.abs(2 * x0 / S), lump = rnd() * 4, wide = D * (1 + rnd() * .3), yu = U * Math.max(0, 1 - e ** 3) + (i % n ? rnd() * 3 : 0), yt = U + T + e * e * 20 + lump, j = (a = 2.4) => rnd() * a, x = () => x0 + (i % n ? rnd() * S / n * .7 : 0);      // lumpy, and each facet a little askew
+            rings.push([[x(), yu - 1.5 + j(), j()], [x(), yu + j(), -wide * .42 + j()], [x(), (yu + yt) / 2 + j(4), -wide / 2 + j()], [x(), yt - 2 + j(), -wide * .34 + j()], [x(), yt + 1.4 + j(), j()], [x(), yt - 2 + j(), wide * .34 + j()], [x(), (yu + yt) / 2 + j(4), wide / 2 + j()], [x(), yu + j(), wide * .42 + j()]]); }
+        M.loft(rings, 0, { caps: true, hoops: Array.from({ length: n - 1 }, (_, i) => i + 1) });
+        for (let k = 0; k < 7; k++) { const x0 = (rnd() * .6) * S, e = Math.abs(2 * x0 / S), yu = U * Math.max(0, 1 - e ** 3), z = rnd() * D * .5, l = 3 + Math.abs(rnd()) * 8, w = 1 + Math.abs(rnd()) * 1.4;      // rough points of rock hanging from the underside
+            M.line([[x0 - w, yu + .5, z], [x0 + rnd(), yu - l, z + rnd()], [x0 + w, yu + .5, z]], 0); M.line([[x0, yu + .5, z - w], [x0 + rnd(), yu - l, z + rnd()]], 0); } });
+
 })();
