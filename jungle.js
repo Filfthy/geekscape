@@ -651,6 +651,11 @@
         for (let k = 0; k < 14; k++) { const th = .35 + (Math.PI - .7) * (k + .5) / 14 + rnd() * .1, cx = S / 2 * Math.cos(th), cy = U * Math.sin(th) - 4.5 - 3 * (1 - Math.sin(th)), z = rnd() * D * .8, l = 3 + Math.abs(rnd()) * 12;      // vines hanging from the underside
             M.line([[cx, cy, z], [cx + rnd() * .8, cy - l * .5, z + rnd() * .6], [cx + rnd(), cy - l, z + rnd()]], 3); } });
 
+    // A paper sky lantern: a tall tapering paper shade open at the bottom, a small flame burning inside.
+    make('skyLantern', M => { const sq = (y, w) => [[-w, y, -w], [w, y, -w], [w, y, w], [-w, y, w]], B = sq(0, .42), T = sq(1.15, .55);
+        M.faces([...B, ...T], [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7, 4, 5, 6, 4, 6, 7]); M.line(B, 0, true); M.line(T, 0, true); for (let i = 0; i < 4; i++) M.line([B[i], T[i]], 0);
+        M.line([[-.42, 0, 0], [.42, 0, 0]], 0); M.line([[0, .05, 0], [0, .35, 0]], 4); M.line([[-.08, .12, 0], [0, .35, 0], [.08, .12, 0]], 4); });
+
     // A jungle railway: a red steel truss carrying the line high across the way, and timber trestle bents of every height striding away across the valley on either side, each with its own stretch of deck, ties and rails.
     make('trussSpan', M => { M.box(0, -1.5, 0, 44, .7, 5, 10); for (const z of [-.75, .75]) M.line([[-22, .05, z], [22, .05, z]], 1);      // the deck, ties and rails
         for (const z of [-2.5, 2.5]) { const top = x => [x, 5.6, z]; M.box(0, -1.6, z, 44, .9, .45, 2); M.line([[-22, -.7, z], top(-17.6), top(17.6), [22, -.7, z]], 2);      // chords and end posts
