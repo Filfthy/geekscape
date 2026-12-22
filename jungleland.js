@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws toucans toucans monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws toucans toucans monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -79,6 +79,12 @@
             p.items = Array.from({ length: n }, (_, i) => ({ m: 'toucan', x: p.x, y: p.hy, z: p.z, s: 1.6, yaw: Math.atan2(dx, -dz), ink: [.45, .5, 1], step: rand(), show: false, lag: i * 5 + rand() * 4, wide: (rand() - .5) * 10, up: (rand() - .5) * 4 })); },
         tick(p, k, dt) { const gap = p.s - way.at; for (const a of p.items) { const L = (150 - gap) * p.speed / 26 - a.lag - 60, u = a.step, bob = u < .5 ? -1.1 + 2.2 * smooth(0, .5, u) : 1.1 - 2.2 * (u - .5) * 2;      // up on the flaps, down through the glide
             Object.assign(a, { x: p.x + p.dx * L - p.dz * a.wide, z: p.z + p.dz * L + p.dx * a.wide, y: p.hy + a.up + bob, step: (a.step + dt * .75) % 1, show: true, fade: smooth(0, 1.5, p.t) }); } } };
+    // A plane wreck: an old airliner that came down in the jungle long ago, lying in the clearing it made, macaws perched on it.
+    QUIET.planeWreck = { off: [20, 34], r: 22, tall: 6, sight: 520, slope: .4, again: 420,
+        make(p) { const W = flight.world, S = 1.25, yaw = p.h + (rand() - .5) * 2.4, hs = [0, 1, 2, 3, 4, 5, 6, 7].map(k => { const a = k / 8 * TAU; return W.height(p.x + Math.cos(a) * 14, p.z + Math.sin(a) * 14); }), lo = Math.min(...hs), hi = Math.max(...hs);
+            if (hi - lo > 3.5 || lo < W.water(p.x, p.z) + 1 || fromWay(p.x, p.z) < 26) return false;
+            const y = Math.min(W.height(p.x, p.z), lo + 1) - .15; p.items = [{ m: 'planeWreck', x: p.x, z: p.z, y, s: S, yaw, ink: [.78, .82, .88] }];
+            for (const [lx, lz] of [[-.3, 2.9], [.1, -1.5]]) { const cy = lz < 0 ? 1.2 + (lz + 4) * .1 : 1.6 + lz * .04, q = onModel(p.items[0], lx, cy + 1.42, lz); p.items.push({ m: 'macawSit', x: q[0], y: q[1], z: q[2], s: 1.1, yaw: yaw + (rand() - .5) * 2, ink: rand() < .5 ? [1, .12, .08] : [.15, .45, 1], step: rand() }); } } };
     // Monkeys: a troop in a row of trees beside the way, sitting about, tails swinging, and one by one leaping on to the next tree and the next.
     const tops = {}, top = m => tops[m] ??= MODELS[m].p[0].reduce((h, v, i) => i % 3 === 1 ? Math.max(h, v) : h, 0);      // the top of a tree's crown, where a monkey sits
     QUIET.monkeys = { off: [18, 34], r: 20, tall: 22, sight: 420, slope: .6, again: 60,

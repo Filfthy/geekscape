@@ -311,4 +311,37 @@
             M.faces([root0, wrist, tip, trail, root1], [0, 1, 4, 1, 3, 4, 1, 2, 3]); M.line([root0, wrist, tip, trail, root1], 0); }
         M.faces([[-.16, 0, .6], [.16, 0, .6], [.2, -.06, 1.9], [-.2, -.06, 1.9]], [0, 1, 2, 0, 2, 3]); M.line([[-.16, 0, .6], [-.2, -.06, 1.9], [.2, -.06, 1.9], [.16, 0, .6]], 0); M.line([[-.12, -.08, .62], [0, -.12, .9], [.12, -.08, .62]], 2);      // the long square tail, red beneath
     });
+
+    // An old propeller airliner come down in the jungle long ago: nose in the ground, one wing snapped and lying apart, the tail broken off and rolled over, vines grown across it.
+    make('planeWreck', M => { const r = stream(81), hoop = (y, z, R, n = 10, j = 0) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, q = R * (1 + (j ? (r() - .5) * j : 0)); return [Math.cos(a) * q, y + Math.sin(a) * q, z]; });
+        const cy = z => z < -4 ? .5 + (z + 8) * .175 : z < 0 ? 1.2 + (z + 4) * .1 : 1.6 + z * .04;      // the fuselage's middle, low at the buried nose
+        M.loft([hoop(cy(-8), -8, .45), hoop(cy(-7), -7, 1), hoop(cy(-5.5), -5.5, 1.35), hoop(cy(0), 0, 1.35), hoop(cy(5), 5, 1.35)], 0, { hoops: [1, 2] });
+        M.line(hoop(cy(5), 5.05, 1.36, 12, .3), 0, true);      // the torn end
+        M.line(hoop(cy(-4.6), -4.6, 1.37, 10), 2, true); M.line(hoop(cy(-4.2), -4.2, 1.37, 10), 2, true);      // a faded red band
+        for (const s of [-1, 1]) { M.line([[s * .2, cy(-6.4) + .95, -6.3], [s * .85, cy(-6.4) + .7, -6.4], [s * .9, cy(-6.8) + .35, -6.85], [s * .25, cy(-6.8) + .6, -6.95]], 5, true);      // the cockpit windows
+            for (let z = -3.2; z < 4.5; z += 1.25) pane(M, s * 1.36, cy(z) + .05, z, .45, .5, 'x', 5); }
+        const wing = (x0, x1, y0, y1, c0, c1) => { const P = [[x0, y0, c0[0]], [x1, y1, c1[0]], [x1, y1, c1[1]], [x0, y0, c0[1]]]; M.faces(P, [0, 1, 2, 0, 2, 3]); M.line(P, 0, true); return P; };
+        wing(-1.2, -12, .85, .3, [-1.6, 1.2], [-.6, .6]);      // the left wing, its tip resting on the ground
+        { const P = [[1.2, .85, -1.6], [4.5, .8, -1.3], [4.9, .78, -.5], [4.2, .8, .1], [4.7, .8, .8], [1.2, .85, 1.2]]; M.faces(P, [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]); M.line(P, 0, true); }      // the right wing's snapped stub
+        { const P = [[7, .15, 1.2], [15, .1, 4.2], [14.6, .1, 5.3], [6.6, .15, 3.1], [7.3, .2, 2.5], [6.8, .2, 1.9]]; M.faces(P, [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]); M.line(P, 0, true); }      // and the rest of it lying in the undergrowth
+        const nacelle = (x, y0, y1) => { M.loft([-3.2, -2.6, 0, 1.5].map((z, i) => { const y = y0 + (y1 - y0) * (z + 3.2) / 4.7, R = [.35, .6, .6, .3][i]; return Array.from({ length: 8 }, (_, k) => { const a = k / 8 * TAU; return [x + Math.cos(a) * R, y + Math.sin(a) * R, z]; }); }), 0, { hoops: [1] });
+            for (let b = 0; b < 3; b++) { const a = b / 3 * TAU + .4 + r(), bend = .3 + r() * .6; M.line([[x, y0, -3.3], [x + Math.cos(a) * .9, y0 + Math.sin(a) * .9, -3.3 - .05], [x + Math.cos(a + .25) * 1.5, y0 + Math.sin(a + .25) * 1.5, -3.3 + bend]], 1); } };      // three bent propeller blades
+        nacelle(-4.5, .95, 1.05); nacelle(3.4, .45, 1.1);
+        const roll = 1.15, cr = Math.cos(roll), sr = Math.sin(roll), T = ([x, y, z]) => [x * cr - (y - 1.25) * sr + 2.6, x * sr + (y - 1.25) * cr + 1.25, z + 1.5];      // the tail, broken off and rolled on to its side
+        const thoop = (z, R) => Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU; return T([Math.cos(a) * R, 1.25 + Math.sin(a) * R, z]); });
+        M.loft([thoop(8.5, 1.25), thoop(11.5, .95), thoop(14.5, .35)], 0, { hoops: [1] }); M.line(Array.from({ length: 12 }, (_, i) => { const a = i / 12 * TAU, q = 1.27 * (1 + (r() - .5) * .3); return T([Math.cos(a) * q, 1.25 + Math.sin(a) * q, 8.45]); }), 0, true);
+        { const P = [[0, 2.1, 11.6], [0, 4.6, 13.9], [0, 4.6, 14.9], [0, 1.6, 14.6]].map(T); M.faces(P, [0, 1, 2, 0, 2, 3]); M.line(P, 0, true); M.line([[0, 3.2, 13.1], [0, 3.2, 14.75]].map(T), 2); }      // the fin, with a red stripe
+        { const P = [[.3, 1.25, 12.9], [3, 1.25, 14.2], [3, 1.25, 14.9], [.3, 1.25, 14.6]].map(T); M.faces(P, [0, 1, 2, 0, 2, 3]); M.line(P, 0, true); }
+        for (const z of [-2.2, 1.4, 3.8]) { const pts = [[1.9, 0, z + .5], [1.45, cy(z) - .5, z + .2]]; for (let k = 0; k <= 8; k++) { const a = -.35 + k / 8 * (Math.PI + .7); pts.push([Math.cos(a) * 1.45, cy(z) + Math.sin(a) * 1.45, z + Math.sin(k * 1.7) * .15]); } pts.push([-1.9, 0, z - .4]); M.line(pts, 3);      // vines grown over it
+            for (let k = 2; k < pts.length - 1; k += 2) { const [x, y, zz] = pts[k]; M.line([[x, y, zz], [x * 1.25, y + .25, zz + .3]], 3); } }
+        for (const x of [-3, -6.5, -9.5]) { const y = .85 + (.3 - .85) * (-x - 1.2) / 10.8; M.line([[x, y, .9], [x + .1, y - .1, 1.6], [x - .2, 0, 2.1]], 3); M.line([[x + .4, y, -.9], [x + .2, y - .2, -1.6], [x + .5, 0, -2.2]], 3); } });
+
+    // A macaw perched: sitting up, the long tail hanging, the head turning to look about.
+    pose('macawSit', 8, (M, u) => { const t = Math.sin(u * TAU) * .35, c = Math.cos(t), sn = Math.sin(t), H = ([x, y, z]) => [x * c - (z + .1) * sn, y, x * sn + (z + .1) * c - .1];      // the head turns
+        tube(M, [[0, -.05, .32, .18], [0, .4, .12, .3], [0, .85, 0, .26]], 0, 6, { hoops: [1] });
+        tube(M, [[0, .85, 0, .26], [0, 1.15, -.1, .24], [0, 1.32, -.12, .14]].map(([x, y, z, w]) => [...H([x, y, z]), w]), 0, 6, { hoops: false });
+        M.line([[0, 1.3, -.3], [0, 1.22, -.56], [0, 1.02, -.58], [0, .96, -.4], [0, 1.08, -.32]].map(H), 1, true);      // the hooked pale beak
+        for (const s of [-1, 1]) { M.line(Array.from({ length: 6 }, (_, i) => H([s * .2, 1.13 + Math.sin(i / 6 * TAU) * .08, -.24 + Math.cos(i / 6 * TAU) * .09])), 1, true);
+            M.line([[s * .27, .85, .02], [s * .31, .4, .2], [s * .2, -.1, .42]], 7); M.line([[s * .26, .7, .06], [s * .3, .45, .17]], 4); M.line([[s * .08, -.05, .1], [s * .1, -.15, -.05], [s * .1, -.15, .2]], 1); }      // folded wings, a yellow band, the feet
+        const sw = Math.sin(u * TAU + 1) * .06, P = [[-.12, -.05, .32], [.12, -.05, .32], [.05 + sw, -1.9, .78], [-.05 + sw, -1.9, .78]]; M.faces(P, [0, 1, 2, 0, 2, 3]); M.line(P, 0, true); M.line([[0, -.1, .34], [sw, -1.9, .78]], 7); });      // the long tail
 })();
