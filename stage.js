@@ -67,7 +67,7 @@ function scare(q) { const n = 10 + Math.floor(rand() * 8), birds = Array.from({ 
 const FUR = [.42, .24, .1], APE = [1, .5, .18], SILVERBACK = [.86, .9, 1], PALE = [.8, .84, .95], STONE = [.78, .78, .72];
 // Several of a thing scattered about one spot, each standing on the ground.
 // Things other files add that run every frame, given dt and the light.
-const FRAME = [], BUILT = /^(crystalHenge|geodeHalf|crystalPylon|crystalHut|crystalTower|crystalLamp|geodeSlice|prismBeam|fortGate|fortWall|watchTower|hideTent|siegeTower|station|railStation|clockHall|clocktower|mill|beamEngine|gearTower|gearWall|windingGear|escapement|flyball|bigWheel|waterwheel|gasometer|terrace|shopRow|townHall|cottage|clayBank|riverLog)/;
+const FRAME = [], BUILT = /^(crystalHenge|geodeHalf|crystalPylon|crystalHut|crystalTower|crystalLamp|geodeSlice|prismBeam|fortGate|fortWall|watchTower|hideTent|siegeTower|station|railStation|clockHall|clocktower|mill|beamEngine|gearTower|gearWall|windingGear|escapement|flyball|bigWheel|waterwheel|gasometer|terrace|shopRow|townHall|cottage|clayBank|riverLog|trestle|trussSpan)/;
 const about = (p, list) => list.map(([m, u, v, s, yaw, ink, sink = .15]) => { const [ax, az] = ahead(p.h), x = p.x - az * u + ax * v, z = p.z + ax * u + az * v, W = flight.world, e = MODELS[m].wide * s * .35, g = Math.min(W.height(x, z), W.height(x + e, z), W.height(x - e, z), W.height(x, z + e), W.height(x, z - e)); return { m, x, z, y: FOOTED.test(m) ? footY(W, m, x, z, s, p.h + yaw) : Math.max(g, W.water(x, z) - 1) - sink, s, yaw: p.h + yaw, ink, step: 0 }; });
 
 // ---------- The quiet things ----------
