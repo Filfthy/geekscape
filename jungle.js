@@ -431,7 +431,7 @@
             const ea = up([sd * .62, 1.05, 1.15], al); M.line([[ea[0] - sd * .05, ea[1] - .1, ea[2]], [ea[0] + sd * .18, ea[1] + .3, ea[2] + .1], [ea[0] + sd * .3, ea[1] - .05, ea[2] + .05]], 0);      // an ear
             const n = up([sd * .32, .6, -2.05], al); M.line(Array.from({ length: 5 }, (_, j) => { const a = j / 5 * TAU; return [n[0] + Math.cos(a) * .1, n[1] + .02, n[2] + Math.sin(a) * .14]; }), 0, true); } });      // a nostril
     // An anaconda swimming: a long body in a travelling S-wave lying half in the water (y 0 is the waterline), the head raised a little, yellow eyes on top, a forked tongue that flicks now and then, dark spots along the back.
-    pose('anaconda', 16, (M, u) => { const N = 26, path = [];
+    pose('riverSnake', 16, (M, u) => { const N = 26, path = [];
         for (let i = 0; i < N; i++) { const t = i / (N - 1), z = -6 + 13 * t, A = .35 + 1.25 * t, w = t < .05 ? .36 + t * 3 : t < .6 ? .52 : .52 - (t - .6) / .4 * .44; path.push([A * Math.sin(TAU * (z / 6 - u)), .02, z, w]); }
         tube(M, path, 0, 7, { hoops: [0, 3, 6, 9, 12, 15, 18, 21] });
         const dir = i => { const a = path[Math.max(0, i - 1)], b = path[Math.min(N - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[2] - a[2]); return [(a[0] - b[0]) / l, (a[2] - b[2]) / l]; };      // forward, towards the head

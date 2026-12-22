@@ -259,7 +259,7 @@
     QUIET.anaconda = { off: [12, 24], r: 9, tall: 2, sight: 300, wet: true, again: 220,
         make(p) { const W = flight.world, w = W.water(p.x, p.z), S = 1.3, wet = (x, z) => W.height(x, z) < w - .8 && fromWay(x, z) > 8;
             let best = null; for (let i = 0; i < 12 && best === null; i++) { const yaw = p.h + (rand() < .5 ? Math.PI : 0) + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3, [fx, fz] = ahead(yaw); if ([-8, -4, 0, 4, 8].every(d => wet(p.x + fx * d * S, p.z + fz * d * S))) best = yaw; }
-            if (best === null) return false; p.w = w; p.S = S; p.items = [{ m: 'anaconda', x: p.x, z: p.z, y: w - .05, s: S, yaw: best, ink: [.7, .85, .2], step: rand() }]; },
+            if (best === null) return false; p.w = w; p.S = S; p.items = [{ m: 'riverSnake', x: p.x, z: p.z, y: w - .05, s: S, yaw: best, ink: [.7, .85, .2], step: rand() }]; },
         tick(p, k, dt) { const W = flight.world, S = p.S, q = p.items[0], wet = (x, z) => W.height(x, z) < p.w - .8 && fromWay(x, z) > 8, [fx, fz] = ahead(q.yaw), bow = (yaw, d) => { const [a, b] = ahead(yaw); return wet(q.x + a * d * S, q.z + b * d * S); };
             q.step = (q.step + dt * .55) % 1; if (bow(q.yaw, 10)) { q.x += fx * dt * 2.2; q.z += fz * dt * 2.2; } else q.yaw += (bow(q.yaw - .5, 9) ? -1 : 1) * dt * .5;
             const nose = [q.x + fx * 8.2 * S, p.w + .05, q.z + fz * 8.2 * S]; for (const sd of [-1, 1]) loose.line(nose, [nose[0] - fx * 4 + fz * sd * 1.6, p.w + .05, nose[2] - fz * 4 - fx * sd * 1.6], INK.w, k * .4, 1); } };      // the ripple from its head
