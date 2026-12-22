@@ -625,4 +625,15 @@
             const H = [sd * .32, 1.55 + bob, .3], F = [sd * .3, fy, fz], A = [sd * .3, fy + .45, fz + .32], K = [sd * .36, (H[1] + A[1]) / 2 + .05, Math.min(H[2], A[2]) - .55];
             M.loft([ring(H[2] - .05, .3, .32, H[1], H[0]), ring(K[2], .17, .18, K[1], K[0])], 0, { caps: [false, true], hoops: [0] }); M.line([K, A, F], 0); M.line([F, [F[0], F[1], F[2] - .42]], 0); } });      // the legs
 
+    // A jungle railway: a red steel truss carrying the line high across the way, and timber trestle bents of every height striding away across the valley on either side, each with its own stretch of deck, ties and rails.
+    make('trussSpan', M => { M.box(0, -1.5, 0, 44, .7, 5, 10); for (const z of [-.75, .75]) M.line([[-22, .05, z], [22, .05, z]], 1);      // the deck, ties and rails
+        for (const z of [-2.5, 2.5]) { const top = x => [x, 5.6, z]; M.box(0, -1.6, z, 44, .9, .45, 2); M.line([[-22, -.7, z], top(-17.6), top(17.6), [22, -.7, z]], 2);      // chords and end posts
+            for (let i = -3; i <= 3; i++) { const x = i * 4.4 * 1.333; M.line([[x, -.7, z], top(x)], 2); if (i < 3) M.line([[x, -.7, z], top(x + 5.87)], 2); if (i > -3) M.line([[x, -.7, z], top(x - 5.87)], 2); } }      // verticals and diagonals
+        for (let i = -3; i < 3; i++) { const a = i * 5.87, b = a + 5.87; M.line([[a, 5.6, -2.5], [b, 5.6, 2.5]], 2); M.line([[a, 5.6, 2.5], [b, 5.6, -2.5]], 2); } M.line([[-17.6, 5.6, -2.5], [-17.6, 5.6, 2.5]], 2); M.line([[17.6, 5.6, -2.5], [17.6, 5.6, 2.5]], 2); });      // bracing across the top
+    for (let H = 6; H <= 54; H += 6) make('trestle' + H, M => { M.box(0, -1.5, 0, 12.2, .7, 5, 10); for (const z of [-.75, .75]) M.line([[-6.1, .05, z], [6.1, .05, z]], 1); for (const z of [-2.5, 2.5]) M.line([[-6.1, -.5, z], [6.1, -.5, z]], 10);      // its stretch of deck, ties, rails and guard timbers
+        const foot = -1.5 - H, sp = z => z * (1 + H * .045); M.box(0, -2.2, 0, .8, .7, 6, 10); M.box(0, foot, 0, .8, .7, sp(6.4), 10);      // cap and sill
+        for (const z of [-2.6, -.9, .9, 2.6]) tube(M, [[0, -2, z, .3], [0, foot + .4, sp(z), .34]], 10, 4);      // the posts, splayed
+        const at = (y, z) => { const t = (-2 - y) / (-2 - foot); return [0, y, mix(z, sp(z), t)]; }; for (let y = -2 - 6; y > foot + 1; y -= 6) M.line([at(y, -2.6), at(y, 2.6)], 10);      // girts
+        for (let y = -2; y > foot + 1; y -= 6) { const y2 = Math.max(foot + .5, y - 6); M.line([at(y, -2.6), at(y2, 2.6)], 10); M.line([at(y, 2.6), at(y2, -2.6)], 10); } });      // and cross-bracing
+
 })();
