@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws macaws toucans toucans toucans planeWreck kapok kapok zipline zipline figGate figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids peacock peacock clayLick monkeys monkeys monkeys crocs crocs botos botos capybaras capybaras giantLilies giantLilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies dugouts jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas explorerCamp lone lone otters logBridge';
-    LANDS.junglehills = 'macaws macaws macaws toucans toucans planeWreck kapok zipline figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids peacock peacock clayLick monkeys monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras giantLilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone otters logBridge';
+    LANDS.rainforest = 'macaws macaws macaws macaws toucans toucans toucans planeWreck kapok kapok zipline zipline figGate figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids peacock peacock clayLick monkeys monkeys monkeys crocs crocs botos botos capybaras capybaras giantLilies giantLilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies dugouts jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas explorerCamp lone lone otters logBridge morphos morphos';
+    LANDS.junglehills = 'macaws macaws macaws toucans toucans planeWreck kapok zipline figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids peacock peacock clayLick monkeys monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras giantLilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone otters logBridge morphos morphos';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -308,6 +308,15 @@
             const t = p.dir > 0 ? 1 - u : u, top = mix(p.hA, p.hB, t) - .3 + mix(1.9, 3.5, t) * p.sc; q.y = u > 0 && u < 1 ? top : W.surface(x, z); q.tip = u > 0 && u < 1 ? (p.dir > 0 ? 1 : -1) * p.log.tip : 0;
             q.fade = smooth(-.25, -.08, u) * smooth(1.25, 1.08, u);
             if (u > 1.25) { p.dir = -p.dir; p.u = -.25; p.rest = 0; p.wait = 8 + rand() * 8; } } };
+    // Blue morpho butterflies: a loose cloud of them drifting across beside the way, bobbing and wandering, wings beating slowly and now and then gliding.
+    QUIET.morphos = { off: [5, 12], r: 4, tall: 6, sight: 200, slope: .8, again: 60,
+        make(p) { const W = flight.world; if (W.height(p.x, p.z) < W.water(p.x, p.z) + .5) return false; const [ax, az] = ahead(p.h), sd = rand() < .5 ? 1 : -1;
+            p.vx = -az * sd * .9 + ax * .3; p.vz = ax * sd * .9 + az * .3; p.cx = p.x; p.cz = p.z;
+            p.items = Array.from({ length: 3 + Math.floor(rand() * 3) }, () => ({ m: 'morpho', x: p.x, z: p.z, y: W.surface(p.x, p.z) + 3, s: 1.6, yaw: rand() * TAU, ink: [.2, .6, 1], step: rand(), ph: rand() * TAU, r: 2 + rand() * 3.5, f1: .4 + rand() * .3, f2: .28 + rand() * .3 })); },
+        tick(p, k, dt) { const W = flight.world, T = flight.time; p.cx += p.vx * dt; p.cz += p.vz * dt;
+            for (const q of p.items) { const x = p.cx + Math.sin(T * q.f1 + q.ph) * q.r, z = p.cz + Math.cos(T * q.f2 + q.ph * 1.3) * q.r, dx = x - q.x, dz = z - q.z;
+                if (Math.hypot(dx, dz) > .001) q.yaw = Math.atan2(dx, -dz); q.x = x; q.z = z; q.y = Math.max(W.surface(x, z), W.water(x, z)) + 3 + Math.sin(T * 1.1 + q.ph) * 1.2 + q.r * .3;
+                const gliding = Math.sin(T * .35 + q.ph * 2) > .55; if (gliding) q.step += ((.5 - q.step + 1.5) % 1 - .5) * Math.min(1, dt * 3); else q.step = (q.step + dt * .95) % 1; q.step = (q.step + 1) % 1; } } };
     // An anaconda swimming the river beside the way, S-curving through the water, steering round the bends, a ripple spreading from its head.
     QUIET.anaconda = { off: [12, 24], r: 9, tall: 2, sight: 300, wet: true, again: 220,
         make(p) { const W = flight.world, w = W.water(p.x, p.z), S = 1.3, wet = (x, z) => W.height(x, z) < w - .8 && fromWay(x, z) > 8;

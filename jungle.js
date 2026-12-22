@@ -517,4 +517,13 @@
         for (let i = 0; i < 10; i++) { const z = -L / 2 + 3 + r() * (L - 6), x = (r() - .5) * 1, d = 1.4 + r() * 2.6; M.line([[x, rad(z) * .2, z], [x + (r() - .5) * .3, rad(z) * .2 - d, z + (r() - .5) * .3]], 3); }      // moss and vines hanging beneath
         for (let i = 0; i < 7; i++) { const z = -L / 2 + 4 + r() * (L - 8), y = rad(z) * 2; for (const sd of [-1, 1]) M.line([[0, y, z], [sd * .6, y + .65, z + (r() - .5) * .4]], 3); } });      // ferns along the top
 
+    // A blue morpho butterfly: big rounded fore and hind wings, black edged with white spots near the tips, beating slowly.
+    pose('morpho', 16, (M, u) => { const a = mix(.12, 1.2, .5 + .5 * Math.cos(u * TAU)), c = Math.cos(a), sn = Math.sin(a);
+        M.line([[0, 0, -.28], [0, 0, .32]], 10); for (const s of [-1, 1]) M.line([[0, .02, -.28], [s * .12, .12, -.55], [s * .16, .15, -.6]], 10);      // body and feelers
+        for (const s of [-1, 1]) { const W = P => P.map(([x, z]) => [s * x * c, x * sn, z]);
+            const fore = W([[.02, -.16], [.35, -.42], [.72, -.4], [.82, -.18], [.6, .04], [.02, .06]]), hind = W([[.02, .04], [.5, .06], [.66, .3], [.45, .5], [.15, .42], [.02, .26]]);
+            for (const w of [fore, hind]) { M.faces(w, [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]); M.line(w, 0, true); }
+            const inner = W([[.12, -.12], [.38, -.32], [.64, -.3], [.7, -.14], [.52, .0]]); M.line(inner, 0);      // the black margin
+            for (const [x, z] of [[.68, -.3], [.62, -.16]]) { const [P] = W([[x, z]]); M.line([P, [P[0] + s * .03 * c, P[1] + .03 * sn, P[2] + .02]], 1); } } });      // white spots near the tips
+
 })();
