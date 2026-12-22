@@ -402,4 +402,12 @@
         for (let i = 0; i < 7; i++) { const x = -6 + i * 2; M.line([[x, 6.9 + (i % 2) * .4, -1], [x + .3, 7.7 + (i % 3) * .3, -.8]], 3); }      // moss on the brow
         M.line([[2.2, 7, -.8], [2.2, 10, -.8]], 10); for (let t = 0; t < 3; t++) { const y = 7.8 + t * .7, w = .9 - t * .25; M.line([[2.2 - w, y, -.8], [2.2, y + .7, -.8], [2.2 + w, y, -.8]], 3); } });      // a little pine
 
+    // A midsummer bonfire: a tall tower of logs stacked crosswise, narrowing as it rises, on a ring of stones.
+    make('midsummerPyre', M => { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, b = (i + 1) / 12 * TAU; M.line([[Math.cos(a) * 4.6, .2, Math.sin(a) * 4.6], [Math.cos(b) * 4.6, .2, Math.sin(b) * 4.6]], 0); M.box(Math.cos(a) * 4.6, 0, Math.sin(a) * 4.6, .7, .45, .7, 0); }      // the stone ring
+        for (let l = 0; l < 14; l++) { const w = 3.2 - l * .17, y = l * .62, along = l % 2 === 0; for (const o of [-1, 1]) { if (along) M.box(0, y, o * (w - .25), w * 2 + .5, .55, .5, 10); else M.box(o * (w - .25), y, 0, .5, .55, w * 2 + .5, 10); } } });      // log upon log, crosswise
+    // A midsummer dancer, arms out to hold hands in the ring, stepping sideways round the fire.
+    pose('ringDancer', 8, (M, u) => { const a = Math.sin(u * TAU), b = Math.abs(Math.cos(u * TAU)), sh = [0, 1.3, 0], hip = [0, .85, 0];
+        batherFig(M, sh, hip, [-.8, 1.12 + .08 * a, 0], [.8, 1.12 - .08 * a, 0], [hip, [-.22 - .14 * a, .02 * b, 0]], [hip, [.22 - .14 * a, .02 * (1 - b), 0]], 1.52);
+        const sk = [[-.32, .55, 0], [.32, .55, 0], [.14, 1.05, 0], [-.14, 1.05, 0]]; M.faces(sk, [0, 1, 2, 0, 2, 3]); M.line(sk, 0, true); });      // a bunad skirt
+
 })();
