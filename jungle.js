@@ -490,4 +490,19 @@
         for (let i = 0; i < 9; i++) { const x = -12 + i * 3 + r() * 1.5, t = C.top(x); M.line([[x, t, 1.12], [x + r() * .4, t - 1.5 - r() * 2, 1.0 - r() * .3]], 3); }      // roots hanging over the lip
         for (let i = 0; i < 8; i++) { const x = -11.5 + i * 3.2 + r(), z = 2.5 + r() * 4, t = C.top(x); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; M.line([[x, t, z], [x + Math.cos(a) * 1.4, t + .9, z + Math.sin(a) * 1.4]], 3); } } });      // ferns along the top
 
+    // A giant otter swimming: a long sleek body rippling as it goes, a broad head with whiskers, the front paws paddling, the flat tail sculling.
+    pose('giantOtter', 16, (M, u) => { const P = [[-.95, .1, .03], [-.82, .15, .11], [-.62, .11, .14], [-.3, .05, .2], [0, .02, .21], [.3, 0, .18], [.55, -.02, .12], [.85, -.02, .08], [1.2, 0, .05]];
+        const path = P.map(([z, y, w], i) => [Math.sin(u * TAU - i * .7) * .05 * (i / 8), y + Math.sin(u * TAU - i * .9) * .05, z, w]); tube(M, path, 0, 6);
+        const hd = path[1]; for (const s of [-1, 1]) { M.line([[hd[0] + s * .08, hd[1] + .1, hd[2] + .05], [hd[0] + s * .1, hd[1] + .16, hd[2] + .07]], 0); M.line([[hd[0] + s * .07, hd[1] + .07, hd[2] - .07], [hd[0] + s * .07, hd[1] + .09, hd[2] - .07]], 1);      // ears and eyes
+            for (const a of [-.15, 0, .15]) M.line([[path[0][0] + s * .04, path[0][1], path[0][2] + .02], [path[0][0] + s * .3, path[0][1] + a * .4, path[0][2] + .08 + a * .3]], 1); }      // whiskers
+        M.line([[hd[0], hd[1] - .08, hd[2] + .02], [path[2][0], path[2][1] - .12, path[2][2]]], 1);      // the pale throat
+        for (const s of [-1, 1]) { const ph = u * TAU + (s > 0 ? Math.PI : 0), b = path[2], c = path[6]; M.line([[b[0] + s * .12, b[1] - .05, b[2] + .05], [b[0] + s * .22, b[1] - .18, b[2] - .05 + Math.sin(ph) * .12]], 0);
+            M.line([[c[0] + s * .1, c[1] - .03, c[2]], [c[0] + s * .2, c[1] - .12, c[2] + .12 + Math.sin(ph) * .1], [c[0] + s * .08, c[1] - .14, c[2] + .2 + Math.sin(ph) * .1]], 0); } });      // paddling paws and webbed hind feet
+    // A giant otter reared up out of the water to look about: chest out, the pale throat patch showing, head turning.
+    pose('otterUp', 16, (M, u) => { const t = Math.sin(u * TAU) * .5, c = Math.cos(t), sn = Math.sin(t), R = ([x, y, z]) => [x * c - z * sn, y, x * sn + z * c];
+        tube(M, [[0, -.6, .15, .14], [0, -.2, .08, .2], [0, .25, .02, .18], [0, .55, 0, .13]], 0, 6); const H = [[0, .62, -.02, .12], [0, .72, -.12, .11], [0, .7, -.28, .05]].map(([x, y, z, w]) => [...R([x, y, z]), w]); tube(M, H, 0, 6);
+        for (const s of [-1, 1]) { M.line([R([s * .09, .8, -.05]), R([s * .11, .86, -.02])], 0); M.line([R([s * .07, .76, -.2]), R([s * .07, .78, -.2])], 1); for (const a of [-.1, .05]) M.line([R([s * .03, .7, -.3]), R([s * .28, .7 + a, -.34])], 1);
+            M.line([[s * .15, .28, -.1], [s * .16, .12, -.2], [s * .1, .05, -.22]], 0); }
+        M.line([[0, .55, -.14], [-.08, .35, -.17], [0, .2, -.2], [.08, .35, -.17], [0, .55, -.14]], 1); });      // the throat patch
+
 })();

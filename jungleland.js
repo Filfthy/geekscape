@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws macaws toucans toucans toucans planeWreck kapok kapok zipline zipline figGate figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids peacock peacock clayLick monkeys monkeys monkeys crocs crocs botos botos capybaras capybaras giantLilies giantLilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies dugouts jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas explorerCamp lone lone';
-    LANDS.junglehills = 'macaws macaws macaws toucans toucans planeWreck kapok zipline figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids peacock peacock clayLick monkeys monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras giantLilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws macaws toucans toucans toucans planeWreck kapok kapok zipline zipline figGate figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids peacock peacock clayLick monkeys monkeys monkeys crocs crocs botos botos capybaras capybaras giantLilies giantLilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies dugouts jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas explorerCamp lone lone otters';
+    LANDS.junglehills = 'macaws macaws macaws toucans toucans planeWreck kapok zipline figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids peacock peacock clayLick monkeys monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras giantLilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone otters';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -274,6 +274,22 @@
         tick(p, k, dt) { const B = p.bank; for (const q of p.items) if (q.m === 'macawSit') q.step = (q.step + dt * .25) % 1;
             for (const f of p.fly) { f.a += f.v * dt; const cx = Math.cos(f.a) * f.R, cz = -4 - 3 - Math.sin(f.a) * f.R * .45, P = onModel(B, cx, f.h + Math.sin(f.a * 2) * 1.5, cz), N = onModel(B, Math.cos(f.a + f.v * .2) * f.R, f.h, -7 - Math.sin(f.a + f.v * .2) * f.R * .45);
                 Object.assign(f, { x: P[0], y: P[1], z: P[2], yaw: Math.atan2(N[0] - P[0], -(N[2] - P[2])), step: (f.step + dt * 2.6) % 1 }); } } };
+    // Giant otters: a family of four swimming the river together, diving and coming up again in rings, now and then one rearing up out of the water to look about.
+    QUIET.otters = { off: [12, 22], r: 6, tall: 2, sight: 280, wet: true, again: 200,
+        make(p) { const W = flight.world, w = W.water(p.x, p.z), wet = (x, z) => W.height(x, z) < w - .6 && fromWay(x, z) > 7; if (!wet(p.x, p.z)) return false;
+            let yaw = null; for (let i = 0; i < 12 && yaw === null; i++) { const y = p.h + (rand() < .5 ? Math.PI : 0) + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3, [fx, fz] = ahead(y); if ([-6, -3, 0, 3, 6].every(d => wet(p.x + fx * d, p.z + fz * d))) yaw = y; }
+            if (yaw === null) return false; const [fx, fz] = ahead(yaw); p.items = [];
+            for (let i = 0; i < 4; i++) { const x = p.x - fx * i * 2.4 + fz * (rand() - .5) * 2, z = p.z - fz * i * 2.4 - fx * (rand() - .5) * 2; if (!wet(x, z)) continue; p.items.push({ m: 'giantOtter', x, z, y: w - .05, s: 1.3, yaw: yaw + (rand() - .5) * .3, ink: [.9, .55, .25], step: rand(), now: 'swim', left: 3 + rand() * 6 }); }
+            if (p.items.length < 3) return false; Object.assign(p, { w, wet, rings: [] }); },
+        tick(p, k, dt) { const T = flight.time, ring = (x, z) => p.rings.push([x, z, 0]);
+            for (const q of p.items) { const [fx, fz] = ahead(q.yaw), ok = d => p.wet(q.x + fx * d, q.z + fz * d); q.left -= dt;
+                if (q.now === 'up') { q.y = p.w - .1; q.step = (q.step + dt * .3) % 1; if (q.left < 0) { q.now = 'swim'; q.m = 'giantOtter'; q.left = 4 + rand() * 6; ring(q.x, q.z); } continue; }      // rearing up to look about
+                if (q.now === 'under') { q.show = false; q.y = p.w - 1.5; } else { q.show = true; q.y = p.w - .05 + Math.sin(T * 3 + q.x) * .03; }
+                q.step = (q.step + dt * 1.1) % 1; if (ok(4)) { q.x += fx * dt * 2.6; q.z += fz * dt * 2.6; } else q.yaw += (p.wet(q.x + Math.sin(q.yaw - .6) * 4, q.z - Math.cos(q.yaw - .6) * 4) ? -1 : 1) * dt * 1.2;
+                if (q.left < 0) { if (q.now === 'under') { q.now = 'swim'; q.left = 4 + rand() * 6; ring(q.x, q.z); } else if (rand() < .3) { q.now = 'up'; q.m = 'otterUp'; q.left = 2.5 + rand() * 2; ring(q.x, q.z); } else { q.now = 'under'; q.left = 1.2 + rand() * 1.5; ring(q.x, q.z); } }
+                if (q.now === 'swim') { const n = [q.x + fx * 1.3 * q.s, p.w + .05, q.z + fz * 1.3 * q.s]; for (const sd of [-1, 1]) loose.line(n, [n[0] - fx * 1.6 + fz * sd * .7, p.w + .05, n[2] - fz * 1.6 - fx * sd * .7], INK.w, k * .4, 1); } }      // a little wake at each nose
+            for (const r of p.rings) { r[2] += dt; const rad = .3 + r[2] * 1.3, a = 1 - r[2] / 1.6; for (let i = 0; i < 10; i++) loose.line([r[0] + Math.cos(i / 10 * TAU) * rad, p.w + .05, r[1] + Math.sin(i / 10 * TAU) * rad], [r[0] + Math.cos((i + 1) / 10 * TAU) * rad, p.w + .05, r[1] + Math.sin((i + 1) / 10 * TAU) * rad], INK.w, k * a * .6, 1.1); }
+            p.rings = p.rings.filter(r => r[2] < 1.6); } };
     // An anaconda swimming the river beside the way, S-curving through the water, steering round the bends, a ripple spreading from its head.
     QUIET.anaconda = { off: [12, 24], r: 9, tall: 2, sight: 300, wet: true, again: 220,
         make(p) { const W = flight.world, w = W.water(p.x, p.z), S = 1.3, wet = (x, z) => W.height(x, z) < w - .8 && fromWay(x, z) > 8;
