@@ -10,6 +10,9 @@
     const sunk = (b, x, z, s) => mix(b, Math.min(b, SEA - 4), river(x, z, s));
     const low = (x, z, s) => country(x, z, s) * .55 + canyons(x, z, s) * .3 + noise(x / 60, z / 60, s + 17) * 1.4;
     const high = (x, z, s) => country(x, z, s) * 1.45 + canyons(x, z, s) * 1.15 + noise(x / 90, z / 90, s + 18) * 4;
+    // The mangrove swamp: flat mud barely above the water and shallow lagoons, threaded with tidal creeks.
+    const creek = (x, z, s) => 1 - smooth(.05, .11, Math.abs(noise(x / 230, z / 230, s + 95)));
+    const flats = (x, z, s) => { const b = SEA + .7 + noise(x / 90, z / 90, s + 33) * 2.6 + noise(x / 26, z / 26, s + 34) * .7 + country(x, z, s) * .06; return mix(b, Math.min(b, SEA - 3.5), creek(x, z, s)); };
     const kapoks = (much, size = .9) => [0, 1, 2].map(i => ['kapok' + i, much, size, .3, 'g', 4.5]);
     const canopy = much => [['canopyTree0', much * 1.6, 1, .35, 'e'], ['canopyTree1', much * .8, 1, .35, 'J'], ['canopyTree2', much * 1.4, 1, .35, 'J'], ['canopyTree3', much * .8, 1, .35, 'e']];
     COUNTRY.rainforest = { water: SEA, wet: 'u', clump: .22, density: 22, reach: .6, air: 'rain', showers: true, birds: 'none', height: (x, z, s) => sunk(low(x, z, s), x, z, s),
@@ -18,18 +21,23 @@
     COUNTRY.junglehills = { water: SEA, wet: 'u', clump: .3, density: 17, reach: .66, air: 'rain', showers: true, birds: 'none', height: (x, z, s) => sunk(high(x, z, s), x, z, s),
         scenery: [...canopy(.9), ...kapoks(.12), ['treeFern0', 1.6, 1, .4, 'g'], ['treeFern1', 1.4, 1, .4, 'g'], ['banana0', .4, 1.1, .4, 'g'], ['elephantEar', .6, 1.2, .5, 'g'], ['fern', 1.2, 1.3, .6, 'a'], ...rocks(1.4, 1, 'L')],
         balloons: true, balloonUp: 36, animals: ['jungleElephant', 'jaguar', 'jaguar', 'tapir'], landmarks: ['jungleFalls', 'templeRuins', 'jungleFalls', 'headsCourt', 'treetops'], giant: ['bigApe', 'bigApe', 'anaconda'] };
-    for (const k of ['rainforest', 'junglehills']) { COUNTRY[k].name = k; COUNTRY[k].view = 520; }
-    PLANETS.push({ name: 'Jungle', ink: 'J', country: ['rainforest', 'junglehills'], edge: 0 });
+    COUNTRY.mangrove = { water: SEA, wet: 'u', clump: .2, density: 14, reach: .6, air: 'rain', showers: true, birds: 'none', height: (x, z, s) => sunk(flats(x, z, s), x, z, s),
+        scenery: [['mangrove0', 2.2, 1.35, .4, 'J'], ['mangrove1', 1.8, 1.35, .4, 'e'], ['mangrove2', 2, 1.25, .4, 'J'], ['palm', .5, 1.3, .4, 'g'], ['fern', .7, 1.2, .5, 'a'], ['elephantEar', .3, 1.1, .5, 'g'], ...rocks(.1, .7)],
+        balloons: true, balloonUp: 36, animals: [], landmarks: ['treetops', 'templeRuins', 'treetops'], giant: ['anaconda', 'anaconda', 'bigApe'] };
+    for (const k of ['mangrove', 'rainforest', 'junglehills']) { COUNTRY[k].name = k; COUNTRY[k].view = 520; }
+    PLANETS.push({ name: 'Jungle', ink: 'J', country: ['mangrove', 'rainforest', 'rainforest', 'junglehills'], edge: 1 });      // the swamp by the lowland forest, the hills beyond; the forest twice so it stays the commonest
 
     // The way through: an avenue under giant trees; a causeway lined with stelae and stone heads; a green tunnel of tree ferns and bananas.
     Object.assign(PASSAGES, {
         kapokAve: { m: ['kapok0', 'kapok1', 'kapok2', 'kapok1'], size: [.85, .25], rows: [13, 28, 44], gap: 17, ink: 'g', k: {} },
         causeway: { m: ['stela0', 'stela1', 'stoneHead', 'stela0', 'stela1'], size: [1.5, .3], rows: [9.5, 19], gap: 14, ink: 'L', level: [24, 60], k: { stoneHead: 1.3 } },
+        mangroveTunnel: { m: ['mangrove0', 'mangrove1', 'mangrove2', 'mangrove1'], size: [1.75, .3], rows: [8, 16], gap: 9, ink: 'JeJ', k: {} },      // a creek roofed over by mangroves
         fernway: { m: ['treeFern0', 'treeFern1', 'banana0', 'treeFern1', 'banana1', 'canopyTree2'], size: [1.6, .6], rows: [6, 11, 17, 25], gap: 7, ink: 'gJgJg', k: { canopyTree2: .9 } }
     });
-    THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
-    COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
+    THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway']; THROUGH.mangrove = ['mangroveTunnel', 'mangroveTunnel', 'fernway'];
+    COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills; COUNTRY.mangrove.through = THROUGH.mangrove;
     LANDS.rainforest = 'procession piranhas piranhas skyLanterns fallsArch fallsArch elephantCross elephantCross macaws macaws macaws macaws toucans toucans toucans planeWreck kapok kapok zipline zipline figGate figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids peacock peacock clayLick monkeys monkeys monkeys crocs crocs botos botos capybaras capybaras giantLilies giantLilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies dugouts jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas explorerCamp lone lone otters logBridge morphos morphos treeFall basking basking tigerSwim ropeSwing longNecks rootBridge floatMarket raptors trestle';
+    LANDS.mangrove = 'crocs crocs crocs botos botos dugouts dugouts stiltVillage stiltVillage floatMarket fireflies fireflies fireflies flyingFoxes flyingFoxes otters otters basking basking tigerSwim tigerSwim piranhas macaws macaws toucans monkeys monkeys steamer hummingbirds butterflies morphos glowFungi anaconda skyLanterns giantLilies giantLilies hippos lone lone raptors';
     LANDS.junglehills = 'procession piranhas piranhas skyLanterns fallsArch fallsArch elephantCross elephantCross macaws macaws macaws toucans toucans planeWreck kapok zipline figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids peacock peacock clayLick monkeys monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras giantLilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone otters logBridge morphos morphos treeFall basking basking tigerSwim ropeSwing longNecks tepui rootBridge floatMarket raptors trestle trestle';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 

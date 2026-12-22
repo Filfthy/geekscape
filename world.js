@@ -453,7 +453,7 @@ class World {
                 // Things grow in clumps, with clearings between.
                 if (noise(x / 80, z / 80, this.seed + 61) * .5 + .5 < K.clump + (keep - .5) * .3) continue;
                 const L = this.landmark(Math.floor(x / LAND_CELL), Math.floor(z / LAND_CELL)); if (L && Math.hypot(x - L.x, z - L.z) < L.flat) continue;
-                const h = this.height(x, z), w = this.water(x, z), reed = pick[0].startsWith('swampReed'), rock = pick[0].startsWith('karst');
+                const h = this.height(x, z), w = this.water(x, z), reed = /^(swampReed|mangrove)/.test(pick[0]), rock = pick[0].startsWith('karst');
                 if (K.cave && !/^(caveShroom|boulder|rock)/.test(pick[0]) && !this.offWay(x, z, pick[0] === 'caveColumn' ? 22 : 15)) continue;      // nothing tall in our way under a roof
                 if (pick[0] === 'caveColumn') { const top = this.ceiling(x, z), gap = top - h; if (gap > 28 && gap < 115) list.push({ m: pick[0], x, z, y: h - .8, yaw, s: (gap + 1.6) / 40, ink: INK[ink], big: MODELS.caveColumn.wide * gap / 80, step: 0 }); continue; }
                 if (pick[0].startsWith('stalactite')) { const top = this.ceiling(x, z), drop = -MODELS[pick[0]].low * size; if (top < 9000 && top - drop > h + 16) list.push({ m: pick[0], x, z, y: top + .4, yaw, s: size, ink: INK[ink], big: MODELS[pick[0]].wide * size * .5, step: 0 }); continue; }      // hung from the roof, only where it is high

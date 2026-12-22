@@ -26,6 +26,19 @@
         for (let i = 0; i < 6; i++) { const e = ends[i % n], a = r() * TAU; vine(M, r, e[0] + Math.cos(a) * 2.2, e[1] - .9, e[2] + Math.sin(a) * 2.2, 3 + r() * H * .55); }
         if (k === 1 || k === 3) for (let i = 0; i < 18; i++) { const e = ends[i % n], a = r() * TAU, d = i % 3 ? 2.7 + r() * .3 : r() * .8; bloom(M, e[0] + Math.cos(a) * d, e[1] + (i % 3 ? .8 + r() * .5 : 2.4), e[2] + Math.sin(a) * d, .48, k === 1 ? 2 : 6); }
     });
+    // Mangroves: a short trunk held up off the mud on a cage of arching stilt roots that plunge into the water, a low spreading crown of leaf lumps,
+    // and thin aerial roots dropping straight down from the limbs. Its roots reach to y -.8 so they sink below the water line.
+    for (let k = 0; k < 3; k++) make('mangrove' + k, M => {
+        const r = stream(5900 + k), H = [7, 8.5, 6][k], n = [6, 7, 6][k], lx = (r() - .5) * 1.2, lz = (r() - .5) * 1.2, top = [lx, H * .62, lz], ends = [];
+        tube(M, [[0, 1.6, 0, .3], [lx * .4, H * .35, lz * .4, .26], [...top, .2]], 10, 5, { hoops: [0] });
+        for (let i = 0; i < n; i++) { const a = i / n * TAU + (r() - .5) * .5, y0 = 1.5 + r() * 1.7, R = 1.7 + r() * 1.5, c = Math.cos(a), sn = Math.sin(a), pts = [];
+            for (let j = 0; j <= 6; j++) { const t = j / 6, rr = R * (1 - (1 - t) ** 2), y = mix(y0, -.8, t * t) + Math.sin(t * Math.PI) * .45; pts.push([c * (.15 + rr), y, sn * (.15 + rr)]); }
+            M.line(pts, 10); }      // the stilt roots, arching out and down into the water
+        const m = [3, 4, 3][k], a0 = r() * TAU;
+        for (let i = 0; i < m; i++) { const a = a0 + i / m * TAU + (r() - .5) * .5, d = 2.2 + r() * 1.4, e = [lx + Math.cos(a) * d, H + r() * 1.2, lz + Math.sin(a) * d]; limb(M, top, e, .2, .1); leaves(M, r, e[0], e[1] + .4, e[2], 2.3 + r() * .6, 0, 5, .5); ends.push(e); }
+        leaves(M, r, lx, H + 1.8, lz, 2.7, 0, 6, .55);
+        for (let i = 0; i < 2; i++) { const e = ends[i % m], t = .45 + r() * .4, x = mix(top[0], e[0], t), y = mix(top[1], e[1], t) - .2, z = mix(top[2], e[2], t); M.line([[x, y, z], [x + (r() - .5) * .3, y * .5, z + (r() - .5) * .3], [x + (r() - .5) * .4, -.8, z + (r() - .5) * .4]], 10); }      // aerial roots
+    });
     // Emergent trees, standing high over the canopy: a tall pale trunk on buttress roots, the limbs spreading wide at the top under a flat umbrella of leaves.
     for (let k = 0; k < 3; k++) make('kapok' + k, M => {
         const r = stream(5200 + k), H = [44, 52, 38][k], n = 10, fl = Array.from({ length: n }, () => .85 + r() * .3);

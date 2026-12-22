@@ -135,8 +135,8 @@ function gather(pi, pj) { // everything within sight, but nothing standing on th
         if (window.CAVE_MODELS && W.caved(q.x, q.z) >= .02 && (!CAVE_MODELS.has(q.m) || !caveTint(W, q))) { q.dry = false; continue; }      // nothing from outside comes in under the roof
         if (q.y === undefined && /^stalactite/.test(q.m)) { q.y = W.ceiling(q.x, q.z) + .4; q.dry = q.y < 9000; }
         if (q.y === undefined && FOOTED.test(q.m)) { q.y = footY(W, q.m, q.x, q.z, q.s, q.yaw); q.dry = footDry(W, q.m, q.x, q.z, q.s, q.yaw); }
-        if (q.y === undefined) { const g = Math.min(...[[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].map(([a, b]) => W.height(q.x + a, q.z + b))); q.dry = g > W.water(q.x, q.z) - (/gnarl|stack/.test(q.m) ? 20 : /serac|crystal/.test(q.m) ? 2 : -.2); if (q.sea) { q.dry = true; q.y = /^(karst|cave|seaArch|iceberg|iceArch|floe)/.test(q.m) ? W.water(q.x, q.z) + (/^floe/.test(q.m) ? .05 : 0) : g - MODELS[q.m].low * q.s - .3; } else if (/gnarl|stack/.test(q.m)) q.y = Math.max(g, W.water(q.x, q.z) - 1) - .4; else q.y = g - MODELS[q.m].low * q.s - .1; }
-        if (q.dry && W.depth(q.x, q.z) > .05 && (q.deep ? q.y + MODELS[q.m].high * q.s > SEA - 2 : q.y < SEA + .3)) q.dry = false;
+        if (q.y === undefined) { const g = Math.min(...[[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].map(([a, b]) => W.height(q.x + a, q.z + b))); q.dry = g > W.water(q.x, q.z) - (/gnarl|stack/.test(q.m) ? 20 : /serac|crystal/.test(q.m) ? 2 : /^mangrove/.test(q.m) ? 3.5 : -.2); if (q.sea) { q.dry = true; q.y = /^(karst|cave|seaArch|iceberg|iceArch|floe)/.test(q.m) ? W.water(q.x, q.z) + (/^floe/.test(q.m) ? .05 : 0) : g - MODELS[q.m].low * q.s - .3; } else if (/gnarl|stack/.test(q.m)) q.y = Math.max(g, W.water(q.x, q.z) - 1) - .4; else if (/^mangrove/.test(q.m)) q.y = Math.max(g, W.water(q.x, q.z) - 1) - MODELS[q.m].low * q.s - .08; else q.y = g - MODELS[q.m].low * q.s - .1; }
+        if (q.dry && W.depth(q.x, q.z) > .05 && !/^mangrove/.test(q.m) && (q.deep ? q.y + MODELS[q.m].high * q.s > SEA - 2 : q.y < SEA + .3)) q.dry = false;
         if (q.dry) list.push(q);
     }
     return list;
