@@ -257,7 +257,7 @@ const draw = (() => {
     }
     // All the models, packed end to end in two textures.
     let points = 0, links = 0; const packed = {};
-    for (const [k, M] of Object.entries(MODELS)) { packed[k] = { points, edges: links, faces: links + M.e.length / 3, edgeCount: M.e.length / 3, faceCount: M.t.length / 3, n: M.n, frames: M.p.length, tail: !!M.tail, size: M.size, tint: M.tint, bold: M.tint || M.bold }; points += M.n * M.p.length; links += M.e.length / 3 + M.t.length / 3; }
+    for (const [k, M] of Object.entries(MODELS)) { packed[k] = { points, edges: links, faces: links + M.e.length / 3, edgeCount: M.e.length / 3, faceCount: M.t.length / 3, n: M.n, frames: M.p.length, tail: !!M.tail, size: M.size, tint: M.tint, bold: +(M.bold === true ? 3 : M.bold === false ? 1 : M.bold ?? (M.tint ? 3 : 1)) }; points += M.n * M.p.length; links += M.e.length / 3 + M.t.length / 3; }
     const rows = n => Math.ceil(n / 2048), P = new Float32Array(rows(points) * 2048 * 4), E = new Uint16Array(rows(links) * 2048 * 4);
     for (const [k, M] of Object.entries(MODELS)) {
         const at = packed[k]; let i = at.points * 4; for (const f of M.p) for (let j = 0; j < f.length; j += 3) { P[i] = f[j]; P[i + 1] = f[j + 1]; P[i + 2] = f[j + 2]; i += 4; }
@@ -285,7 +285,7 @@ const draw = (() => {
         fill(items) { const by = new Map(); for (const q of items) { let l = by.get(q.m); if (!l) by.set(q.m, l = []); l.push(q); }
             for (const [k, s] of this.sets) if (!by.has(k)) s.count = 0; for (const [k, l] of by) { let s = this.sets.get(k); if (!s) this.sets.set(k, s = new Placed(k)); s.fill(l); } }
         paint(at, faces) { for (const s of this.sets.values()) { if (!s.count) continue; const m = s.model, n = faces ? m.faceCount * 3 : m.edgeCount * 6; if (!n) continue;
-            gl.uniform1i(at.uPointsAt, m.points); gl.uniform1i(at.uLinksAt, faces ? m.faces : m.edges); gl.uniform1i(at.uCount, m.n); gl.uniform1i(at.uFrames, m.tail ? 1 - m.frames : m.frames); if (at.uBusy) gl.uniform2f(at.uBusy, m.bold ? m.size * 3 : m.size, m.edgeCount);
+            gl.uniform1i(at.uPointsAt, m.points); gl.uniform1i(at.uLinksAt, faces ? m.faces : m.edges); gl.uniform1i(at.uCount, m.n); gl.uniform1i(at.uFrames, m.tail ? 1 - m.frames : m.frames); if (at.uBusy) gl.uniform2f(at.uBusy, m.size * m.bold, m.edgeCount);
             gl.bindVertexArray(s.array); gl.drawArraysInstanced(gl.TRIANGLES, 0, n, s.count); } }
     }
     class Loose { // a list of separate lines, made afresh each frame
