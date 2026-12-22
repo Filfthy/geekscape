@@ -122,5 +122,6 @@
         const lean = .035 * wave(u, 1, -.1), O = (x, y, z) => B(x + y * lean, 1.36 + y, .1 + z), sq = (r, y) => [[-r, -r], [r, -r], [r, r], [-r, r]].map(([x, z]) => O(x, y, z)); for (const s of [-1, 1]) { const E = [[.2, .02, -.62], [.72, -.3, -.62], [.96, -.86, -.62], [.96, -.86, .62], [.72, -.3, .62], [.2, .02, .62]].map(([x, y, z]) => O(s * x, y, z)); M.line(E, 2, true); M.line([[.95, -.86], [.98, -1.06], [.95, -.86]].flatMap(([x, y], i) => Array.from({ length: i ? 0 : 9 }, (_, j) => O(s * x, j % 2 ? -1.04 : -.86, -.62 + j * .155))), 4); }
         M.loft([sq(.62, .05), sq(.62, .34)], 8); M.loft([sq(.42, .34), sq(.42, .62)], 8); M.loft([sq(.36, .62), sq(.24, 4.7)], 4); M.loft([sq(.24, 4.7), sq(.012, 5.25)], 4, { hoops: [0] }); for (let i = 0; i < 6; i++) { const y = 1 + i * .58, r = mix(.36, .24, (y - .62) / 4.08) + .01; M.line([[-.4, 0], [.4, 0], [.4, .2], [-.4, .2]].map(([x, h]) => O(x * r, y + h, -r)), 8, i % 2 === 0); M.line([[-.4, 0], [0, .2], [.4, 0]].map(([z, h]) => O(r, y + h, z * r)), 8); M.line([[-.4, 0], [0, .2], [.4, 0]].map(([z, h]) => O(-r, y + h, z * r)), 8); }
     });
+    MODELS.stiltElephant.stride = 4.6 / .64;      // how far it goes in one round of its steps: each foot stays down for .64 of it, and is passed over by 4.6
     BUILD.critters.push('meerkat', 'lionRoar', 'lionessRest');
 })();
