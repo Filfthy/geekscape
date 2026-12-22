@@ -446,4 +446,27 @@
         const Bd = [.64, .12, -.76], Cp = at(-.07, 0), off = .22 + .44 * (b + 1) / 2, F = add(Cp, Bd, off), Tp = add(Cp, Bd, off - .8); M.line([F, Tp], 4); M.line([add(F, [0, .04, 0]), add(Tp, [0, .04, 0])], 4);      // the bow, going to and fro
         M.line([Rs, [(Rs[0] + F[0]) / 2 + .1, (Rs[1] + F[1]) / 2 - .16, (Rs[2] + F[2]) / 2 + .06], F], 0); M.line([Ls, [-.36, .38, -.2], at(.34, 0)], 0); });
 
+    // ---------- Thor ----------
+    // Thor in his chariot, riding the sky: two white goats galloping on the air in front, curled horns and beards; a gold chariot with wheels spinning; and Thor standing in it, red-bearded, his red cloak streaming, the reins in one fist and his hammer raised in the other.
+    pose('thorChariot', 16, (M, u) => { const add = (a, c, k = 1) => [a[0] + c[0] * k, a[1] + c[1] * k, a[2] + c[2] * k], g = Math.sin(u * TAU), bob = .06 * Math.sin(u * TAU * 2);
+        const fl = [[-.7, 0, .7], [.7, 0, .7], [.75, 0, -.55], [-.75, 0, -.55]]; M.faces(fl, [0, 1, 2, 0, 2, 3]); M.line(fl, 0, true);      // the chariot's floor
+        const rim = Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (i / 8); return [-Math.cos(a) * .78, .85 - Math.sin(a) * .05, -.55 - Math.sin(a) * .35]; }); M.line(rim, 0); M.line([rim[0], [-.75, .7, .7]], 0); M.line([rim[8], [.75, .7, .7]], 0);
+        const front = [...rim.map(q => [q[0], 0, q[2]]).reverse(), ...rim]; M.faces(front, rim.flatMap((_, i) => i < 8 ? [i, i + 1, 17 - i, i, 17 - i, 16 - i] : []).map(i => i)); for (const q of rim) M.line([q, [q[0], 0, q[2]]], 0);      // its curved front
+        for (const sx of [-1, 1]) { const c = [sx * .85, .3, .25], sp = u * TAU / 3; M.line(Array.from({ length: 12 }, (_, i) => add(c, [0, Math.cos(i / 12 * TAU) * .62, Math.sin(i / 12 * TAU) * .62])), 0, true);
+            for (let i = 0; i < 3; i++) { const a = sp + i / 3 * Math.PI; M.line([add(c, [0, Math.cos(a) * .62, Math.sin(a) * .62]), add(c, [0, -Math.cos(a) * .62, -Math.sin(a) * .62])], 0); } }      // the wheels, spinning
+        M.line([[-.25, 0, -.62], [-.32, .7, -1.9], [-.3, .9, -2.4]], 0); M.line([[.25, 0, -.62], [.32, .7, -1.9], [.3, .9, -2.4]], 0);      // the shafts
+        const hip = [0, .95, .05], sh = [0, 1.75, .05]; M.line([[-.12, 0, .1], hip, [.12, 0, .05]], 5); M.line([hip, sh], 5); M.box(-.13, 1.72, -.13, .5, .32, .4, 5); M.line([[-.22, 1.7, .05], [.22, 1.7, .05]], 5);      // Thor: legs, body, broad shoulders
+        M.box(0, 1.92, 0, .26, .3, .26, 5); M.line([[-.15, 2.22, -.15], [0, 2.38, 0], [.15, 2.22, .15]], 1); M.line([[.15, 2.22, -.15], [0, 2.38, 0], [-.15, 2.22, .15]], 1);      // head and iron helmet
+        M.line([[-.13, 1.98, -.14], [-.08, 1.72, -.2], [0, 1.6, -.18], [.08, 1.72, -.2], [.13, 1.98, -.14]], 2); M.line([[0, 1.95, -.15], [0, 1.65, -.19]], 2);      // the red beard
+        const cl = [[-.22, 1.72, .15], [-.35 - .05 * g, 1.1, .7 + .1 * g], [-.2, .6, 1.25 + .15 * g], [.2, .65, 1.3 - .15 * g], [.35 + .05 * g, 1.1, .75 - .1 * g], [.22, 1.72, .15]]; M.line(cl, 2); for (let i = 1; i < 5; i++) M.line([[(i - 2.5) * .08, 1.7, .16], cl[i]], 2);      // the cloak streaming
+        const hand = [-.3, 1.55, -.55], hp = [.46, 2.32 + .08 * g, -.06 - .12 * g]; M.line([[-.22, 1.7, .05], [-.35, 1.4, -.25], hand], 5); M.line([[.22, 1.7, .05], [.44, 2, .02], hp], 5);      // reins hand; hammer hand raised
+        M.line([add(hp, [0, -.06, 0]), add(hp, [.02, .24, .03])], 1); M.box(hp[0] + .02, hp[1] + .22, hp[2] - .1, .36, .2, .22, 1);      // the hammer
+        for (const sx of [-.42, .42]) { const z0 = -2.9, leg = (k, front) => { const ph = u * TAU + (front ? 0 : Math.PI) + (sx > 0 ? .5 : 0), sw = Math.sin(ph) * .4; return front ? [[sx, .92, z0 - .55], [sx + .02, .55, z0 - .75 - sw * .6], [sx, .3 + Math.max(0, Math.cos(ph)) * .2, z0 - .7 - sw]] : [[sx, .95, z0 + .55], [sx, .6, z0 + .75 - sw * .4], [sx, .25, z0 + .45 - sw]]; };
+            const b = [[sx, .95 + bob, z0 + .65, .2], [sx, 1.02 + bob, z0, .27], [sx, 1.0 + bob, z0 - .6, .24], [sx, 1.35 + bob, z0 - .9, .13], [sx, 1.5 + bob, z0 - 1.15, .12], [sx, 1.4 + bob, z0 - 1.45, .07]]; tube(M, b, 1, 6, { hoops: [1, 2] });      // a goat
+            for (const f of [1, 0]) { const L = leg(0, f); M.line(L.map(q => [q[0], q[1] + bob, q[2]]), 1); M.line([[sx - .03, L[0][1] + bob, L[0][2]], [sx - .06, L[1][1] + bob, L[1][2] + .05], [sx - .03, L[2][1] + bob, L[2][2] + .06]], 1); }      // galloping legs
+            for (const hx of [-.07, .07]) M.line([[sx + hx, 1.6 + bob, z0 - 1.1], [sx + hx * 3, 1.85 + bob, z0 - .9], [sx + hx * 4, 1.8 + bob, z0 - .55], [sx + hx * 3, 1.6 + bob, z0 - .5]], 4);      // curled horns
+            M.line([[sx, 1.33 + bob, z0 - 1.45], [sx, 1.12 + bob, z0 - 1.4]], 1); M.line([[sx, 1.1 + bob, z0 + .65], [sx, 1.3 + bob, z0 + .85]], 1);      // beard and tail
+            M.line([hand, [sx, 1.45 + bob, z0 - 1.05]], 4); }      // the reins
+    });
+
 })();
