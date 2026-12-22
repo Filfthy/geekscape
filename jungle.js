@@ -232,6 +232,14 @@
         for (const e of [-1, 1]) { tube(M, [[e * .38, .45, .56, .13], [e * .62, 1.1, .32, .1], [e * .3, 1.72, .06, .08]], 0, 4, { hoops: false }); M.line([[e * .3, 1.72, .06], [e * .1, 1.78, -.24], [-e * .05, 1.72, -.26]], 0);
             tube(M, [[e * .25, -.55, .6, .14], [e * .58, -.92, .32, .11], [e * .27, -1.32, .06, .08]], 0, 4, { hoops: false }); M.line([[e * .27, -1.32, .06], [e * .1, -1.36, -.24], [-e * .05, -1.32, -.26]], 0);
             for (let j = 0; j < 3; j++) M.line([[e * (.46 + j * .05), .62 + j * .16, .48 - j * .06], [e * (.55 + j * .05), .3 + j * .16, .52 - j * .06]], 0); } });
+    // A great hornbill flying: broad fingered wings with a band across them, a long tail, and the huge curved yellow bill with its casque on top.
+    pose('hornbillFly', 8, (M, u) => { const f = Math.sin(u * TAU), up = f * .9;
+        tube(M, [[0, 0, -.5, .2], [0, .02, -.05, .3], [0, 0, .45, .2], [0, 0, .7, .1]], 0, 6, { hoops: false }); tube(M, [[0, .05, -.5, .13], [0, .12, -.85, .15], [0, .14, -1.0, .13]], 0, 6, { hoops: false });
+        tube(M, [[0, .1, -1.05, .11], [0, .07, -1.5, .07], [0, -.04, -1.92, .02]], 4, 5, { hoops: false }); tube(M, [[0, .27, -1.0, .05], [0, .34, -1.22, .08], [0, .27, -1.45, .04]], 4, 5, { hoops: false });
+        const tl = [[-.16, 0, .6], [.16, 0, .6], [.22, -.02, 1.55], [-.22, -.02, 1.55]]; M.faces(tl, [0, 1, 2, 0, 2, 3]); M.line(tl, 0, true); M.line([[-.2, -.01, 1.2], [.2, -.01, 1.2]], 7);
+        for (const s of [-1, 1]) { const r0 = [s * .18, .05, -.3], w = [s * 1.1, up * .5 + .05, -.38], tp = [s * 2.4, up, -.1], tb = [s * 2.25, up * .95, .35], tr = [s * 1.0, up * .45, .42], r1 = [s * .18, .03, .3];
+            M.faces([r0, w, tp, tb, tr, r1], [0, 1, 5, 1, 4, 5, 1, 2, 4, 2, 3, 4]); M.line([r0, w, tp, tb, tr, r1], 0); M.line([[s * .55, up * .26 + .05, .3], [s * 1.75, up * .74, .32]], 7);
+            for (let j = 0; j < 3; j++) M.line([[s * 2.2, up * .93, -.05 + j * .14], [s * (2.75 - j * .08), up * 1.12, -.02 + j * .17]], 0); } });
     // A monkey swimming: only its head above the water, the long drooping nose of the swamp monkeys, ears, and the eyes.
     make('monkeyHead', M => { const rings = [-.3, -.18, 0, .18, .3, .38].map((y, j) => M.ring(0, y + .1, 0, [.12, .3, .36, .32, .22, .06][j], 8)); M.loft(rings, 0, { caps: [true, true], hoops: [2] });
         tube(M, [[0, .12, -.32, .1], [0, .05, -.48, .11], [0, -.08, -.52, .08]], 0, 6, { hoops: false });      // the nose
