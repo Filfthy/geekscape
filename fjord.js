@@ -283,4 +283,15 @@
         for (const x of [-1.95, -.35]) for (let z = -8; z < 7.5; z += 2.9) { const c = C[n++ % C.length]; if (x < -1 && z > -1 && z < 1) continue; M.box(x, 1.6, z, 1.2, .55, 2.3, c); M.box(x, 2.15, z + .15, 1.05, .42, 1.2, c); }      // two lanes of cars, a gap by the bridge pillar
         M.box(1.1, 1.6, -5, 1.4, 1.9, 5.5, 8); M.box(1.1, 1.6, -8.4, 1.3, 1.3, 1.4, 8); });      // a lorry in the inner lane
 
+    // A hydro power station on its quay at the foot of a cliff, facing the water (-z): a tall concrete hall on a plinth that goes down into the fjord, tall lit windows, a door, two great pipe mouths in its back wall, a transformer yard to one side, the tailrace arch under the front.
+    make('powerStation', M => { M.box(0, -5, .6, 16, 5, 10.2, 0); M.box(0, 0, 0, 14, 9.5, 8, 0); M.line([[-7, 10.1, -4], [7, 10.1, -4], [7, 10.1, 4], [-7, 10.1, 4]], 0, true); for (const [a, b] of [[[-7, 9.5, -4], [-7, 10.1, -4]], [[7, 9.5, -4], [7, 10.1, -4]], [[7, 9.5, 4], [7, 10.1, 4]], [[-7, 9.5, 4], [-7, 10.1, 4]]]) M.line([a, b], 0);      // plinth, hall and parapet
+        for (let j = 0; j < 5; j++) { const x = -4.8 + j * 2.4; M.line([[x - .55, 2.2, -4.01], [x + .55, 2.2, -4.01], [x + .55, 8.2, -4.01], [x - .55, 8.2, -4.01]], 5, true); M.line([[x - .55, 5.2, -4.01], [x + .55, 5.2, -4.01]], 5); }      // tall windows
+        M.line([[5.6, 0, -4.01], [5.6, 2.4, -4.01], [6.6, 2.4, -4.01], [6.6, 0, -4.01]], 4);      // a door
+        M.line(Array.from({ length: 9 }, (_, k) => { const a = k / 8 * Math.PI; return [Math.cos(a) * 2.2, -1.2 + Math.sin(a) * 1.4, -4.61]; }), 0);      // the tailrace arch
+        for (const x of [-3, 3]) M.line(Array.from({ length: 10 }, (_, k) => { const a = k / 10 * TAU; return [x + Math.cos(a) * 1.15, 3.2 + Math.sin(a) * 1.15, 4.01]; }), 0, true);      // the pipe mouths
+        for (const z of [-2, 1]) { M.box(9.5, 0, z, 2, 2.2, 1.8, 0); for (const x of [8.9, 9.5, 10.1]) M.line([[x, 2.2, z], [x, 3.1, z]], 4), M.line([[x - .15, 2.8, z], [x + .15, 2.8, z]], 4); }      // the transformers, insulators on top
+        M.line([[8, 0, -3.5], [11, 0, -3.5], [11, 0, 2.5], [8, 0, 2.5]], 4); });      // the yard's fence line
+    // The valve house at the top of the pipes: a small concrete hut with a door and a little window.
+    make('valveHouse', M => { M.box(0, 0, 0, 6, 3.6, 4.6, 0); M.line([[-3.2, 3.6, -2.5], [3.2, 3.6, -2.5], [3.2, 3.6, 2.5], [-3.2, 3.6, 2.5]], 0, true); M.line([[-.6, 0, -2.31], [-.6, 2.2, -2.31], [.6, 2.2, -2.31], [.6, 0, -2.31]], 4); M.line([[1.6, 1.6, -2.31], [2.4, 1.6, -2.31], [2.4, 2.4, -2.31], [1.6, 2.4, -2.31]], 5, true); });
+
 })();
