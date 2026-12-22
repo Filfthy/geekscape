@@ -18,7 +18,7 @@
     COUNTRY.junglehills = { water: SEA, wet: 'u', clump: .3, density: 17, reach: .66, air: 'rain', showers: true, birds: 'none', height: (x, z, s) => sunk(high(x, z, s), x, z, s),
         scenery: [...canopy(.9), ...kapoks(.12), ['treeFern0', 1.6, 1, .4, 'g'], ['treeFern1', 1.4, 1, .4, 'g'], ['banana0', .4, 1.1, .4, 'g'], ['elephantEar', .6, 1.2, .5, 'g'], ['fern', 1.2, 1.3, .6, 'a'], ...rocks(1.4, 1, 'L')],
         balloons: true, balloonUp: 36, animals: ['elephant', 'jaguar', 'jaguar', 'tapir'], landmarks: ['jungleFalls', 'templeRuins', 'jungleFalls', 'headsCourt', 'treetops'], giant: ['bigApe', 'bigApe', 'anaconda'] };
-    for (const k of ['rainforest', 'junglehills']) COUNTRY[k].name = k;
+    for (const k of ['rainforest', 'junglehills']) { COUNTRY[k].name = k; COUNTRY[k].view = 520; }
     PLANETS.push({ name: 'Jungle', ink: 'J', country: ['rainforest', 'junglehills'], edge: 0 });
 
     // The way through: an avenue under giant trees; a causeway lined with stelae and stone heads; a green tunnel of tree ferns and bananas.

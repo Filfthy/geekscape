@@ -15,7 +15,7 @@
         scenery: [...pines(.6), ...rocks(2.5, 1.2)], animals: [], landmarks: ['fjordVillage', 'staveCove', 'fjordVillage', 'vikingCove'], giant: ['dragon', 'fjordWhale'] };
     COUNTRY.sound = { water: SEA, wet: 'u', clump: .4, density: 10, fjord: [52, 80], height: mount(92, 70), air: 'rain', showers: true, mist: true, aurora: true,
         scenery: [...pines(1.4), ...rocks(1.2, 1.1)], animals: [], landmarks: ['fjordVillage', 'fjordVillage', 'staveCove', 'vikingCove'], giant: ['fjordWhale', 'fjordWhale', 'dragon'] };
-    for (const k of ['fjord', 'sound']) COUNTRY[k].name = k;
+    for (const k of ['fjord', 'sound']) { COUNTRY[k].name = k; COUNTRY[k].view = 520; }
     PLANETS.push({ name: 'Fjords', ink: 'N', country: ['fjord', 'sound'], edge: 0 });
 
     // ---------- The channel ----------
