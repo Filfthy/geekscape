@@ -269,4 +269,18 @@
             for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const a = (i / 3 + u) * TAU; M.line(Array.from({ length: 13 }, (_, j) => { const t = j / 12 * TAU; return [s * 4.3 + Math.cos(t) * (4 + (i + u) * 2.5), .75, Math.sin(t) * (4 + (i + u) * 2.5)]; }), 1); }      // rings spreading on the water round his legs (he stands a little sunk: the water is here)
         });
     }
+    // A double-ended car ferry: an open car deck between low bulwarks, cars and a lorry in two lanes, a tall side tower with rows of lit windows, the bridge spanning the deck on a pillar, a yellow funnel, ramps raised at both ends.
+    make('carFerry', M => { const sec = w => [[-w, 1.6], [-w * .96, .2], [-w * .72, -.8], [0, -1.05], [w * .72, -.8], [w * .96, .2], [w, 1.6]];
+        M.loft([[-11, 1.7], [-9.5, 2.7], [-6, 3.2], [0, 3.3], [6, 3.2], [9.5, 2.7], [11, 1.7]].map(([z, w]) => sec(w).map(([x, y]) => [x, y, z])), 0, { caps: true, hoops: [0, 3, 6] });
+        M.line([[-1.7, .9, -11], [-2.7, .9, -9.5], [-3.2, .9, -6], [-3.3, .9, 0], [-3.2, .9, 6], [-2.7, .9, 9.5], [-1.7, .9, 11]], 2); M.line([[1.7, .9, -11], [2.7, .9, -9.5], [3.2, .9, -6], [3.3, .9, 0], [3.2, .9, 6], [2.7, .9, 9.5], [1.7, .9, 11]], 2);      // a red stripe round the hull
+        M.box(-3, 1.6, 0, .3, 1, 18, 0);      // the port bulwark
+        M.box(2.6, 1.6, 0, 1.2, 5, 13, 0); for (const X of [1.98, 3.22]) { for (const y of [2.9, 3.7, 4.4, 5.2]) M.line([[X, y, -6], [X, y, 6]], 5); for (let z = -5.5; z <= 5.6; z += 1.1) M.line([[X, 2.9, z], [X, 3.7, z]], 5), M.line([[X, 4.4, z], [X, 5.2, z]], 5); }      // the side tower and its windows
+        M.box(-2.85, 1.6, 0, .5, 5, .6, 0); M.box(0, 6.6, 0, 6.8, 1.5, 2.6, 0); for (const z of [-1.31, 1.31]) M.line([[-3.2, 7.4, z], [3.2, 7.4, z]], 5); for (const x of [-3.41, 3.41]) M.line([[x, 7.4, -1.1], [x, 7.4, 1.1]], 5);      // the bridge across the deck on its pillar, windows all round
+        M.line([[0, 8.1, 0], [0, 10.2, 0]], 0); M.line([[-.8, 9.6, 0], [.8, 9.6, 0]], 0);      // the mast
+        M.box(2.6, 6.6, 4.2, 1, 2, 1.6, 4); M.line([[2.09, 8, 3.4], [3.11, 8, 3.4], [3.11, 8, 5], [2.09, 8, 5]], 0, true);      // the funnel, a dark band at its top
+        for (const e of [-1, 1]) M.faces([[-1.6, 1.7, e * 11], [1.6, 1.7, e * 11], [1.6, 2.7, e * 11.9], [-1.6, 2.7, e * 11.9]], [0, 1, 2, 0, 2, 3]), M.line([[-1.6, 1.7, e * 11], [-1.6, 2.7, e * 11.9], [1.6, 2.7, e * 11.9], [1.6, 1.7, e * 11]], 0);      // the ramps, raised
+        const C = [2, 4, 7, 1, 8, 5, 2, 7, 4, 1]; let n = 0;
+        for (const x of [-1.95, -.35]) for (let z = -8; z < 7.5; z += 2.9) { const c = C[n++ % C.length]; if (x < -1 && z > -1 && z < 1) continue; M.box(x, 1.6, z, 1.2, .55, 2.3, c); M.box(x, 2.15, z + .15, 1.05, .42, 1.2, c); }      // two lanes of cars, a gap by the bridge pillar
+        M.box(1.1, 1.6, -5, 1.4, 1.9, 5.5, 8); M.box(1.1, 1.6, -8.4, 1.3, 1.3, 1.4, 8); });      // a lorry in the inner lane
+
 })();

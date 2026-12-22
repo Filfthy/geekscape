@@ -107,8 +107,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip wing';
-    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip boats wing';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry wing';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip ferry ferry boats wing';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -345,6 +345,16 @@
     QUIET.coastShip = { off: [8, 14], r: 8, tall: 14, sight: 1100, wet: true, blind: true, again: 140,
         make(p) { p.toward = rand() < .65; p.along = p.s + (p.toward ? 260 : -40); p.v = p.toward ? 9 : flight.speed * .6; p.side = Math.sign(p.off) * 16; p.items = [{ m: 'coastShip', x: p.x, y: SEA - .2, z: p.z, s: 1, yaw: 0, ink: [.3, .38, .55], step: 0 }]; },
         tick(p, k, dt) { p.along += (p.toward ? -1 : 1) * p.v * dt; p.to = p.along + 50; const [x, z, h] = onWay(p.along), [ax, az] = ahead(h), q = p.items[0]; Object.assign(q, { x: x - az * p.side, z: z + ax * p.side, yaw: h + (p.toward ? Math.PI : 0), y: SEA - .2 + Math.sin(flight.time * .7) * .15 }); } };
+    // A car ferry crossing the fjord ahead of us: waiting by one shore, it sets off as we come up the fjord, crosses the way well ahead of us, and is clear of it by the time we pass, a wake spreading behind.
+    QUIET.ferry = { off: [0, 0], r: 0, tall: 12, sight: 1100, wet: true, blind: true, again: 500,
+        make(p) { const W = flight.world, [cx, cz, h] = onWay(p.s), [ax, az] = ahead(h), sd = rand() < .5 ? -1 : 1, dx = -az * sd, dz = ax * sd, A = across(W, cx, cz, -dx, -dz).foot, B = across(W, cx, cz, dx, dz).foot;
+            if (A === null || B === null || A < 36 || B < 52) return false; const S = 1.3;
+            for (let l = -A + 18; l <= B - 18; l += 6) if (W.height(cx + dx * l, cz + dz * l) > SEA - 3) return false;      // open water all the way across
+            Object.assign(p, { x: cx, z: cz, cx, cz, dx, dz, S, lat: -A + 18, end: B - 18, go: false, items: [{ m: 'carFerry', x: cx + dx * (-A + 18), z: cz + dz * (-A + 18), y: SEA - .3, s: S, yaw: Math.atan2(dx, -dz), ink: [.9, .95, 1], step: 0 }] }); },
+        tick(p, k, dt) { const q = p.items[0], v = 6, gap = p.s - way.at, sp = flight.speed || 50; if (!p.go && 30 - gap / sp * v >= p.lat) p.go = true;      // leave so as to be 30 past the way when we get there
+            if (p.go && p.lat < p.end) { p.lat = Math.min(p.end, p.lat + v * dt); const B = [q.x + p.dx * 14.6 * p.S, SEA + .05, q.z + p.dz * 14.6 * p.S], E = [q.x - p.dx * 14.6 * p.S, SEA + .05, q.z - p.dz * 14.6 * p.S];
+                for (const s2 of [-1, 1]) { loose.line(B, [B[0] - p.dx * 4 - p.dz * s2 * 2.4, SEA + .05, B[2] - p.dz * 4 + p.dx * s2 * 2.4], INK.w, k * .5, 1); loose.line([E[0] - p.dz * s2 * 4, SEA + .05, E[2] + p.dx * s2 * 4], [E[0] - p.dx * 22 - p.dz * s2 * 9, SEA + .05, E[2] - p.dz * 22 + p.dx * s2 * 9], INK.w, k * .35, 1); } }      // bow wave and the wake spreading behind
+            q.x = p.cx + p.dx * p.lat; q.z = p.cz + p.dz * p.lat; q.y = SEA - .3 + Math.sin(flight.time * .8) * .1; } };
     // Longships under oar, one to three in a line, coming down the fjord towards us or rowing on ahead; a wake spreading behind each.
     QUIET.longships = { off: [9, 16], r: 6, tall: 12, sight: 1000, wet: true, blind: true, again: 150,
         make(p) { const n = 1 + Math.floor(rand() * 3), inks = [[.62, .4, .22], [.75, .5, .25], [.55, .35, .2]]; p.toward = rand() < .6; p.v = p.toward ? 6 : flight.speed * .4; p.side = Math.sign(p.off) * (14 + rand() * 6);
