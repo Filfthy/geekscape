@@ -74,7 +74,6 @@
     pose('skyInvader', 8, (M, u) => { const rows = FRAMES[u < .5 ? 0 : 1]; rows.forEach((row, r) => [...row].forEach((c, k) => { { const lit = c === 'X', x = lit ? k - 5 : 0, y = lit ? (rows.length - 1 - r) * 1 : 3, h = lit ? .45 : 0; M.line([[x - h, y - h, 0], [x + h, y - h, 0], [x + h, y + h, 0], [x - h, y + h, 0]], 0, true); for (const j of [-.22, 0, .22]) M.line([[x - h, y + j, 0], [x + h, y + j, 0]], 0); } })); });      // flat lit pixels, as on a screen, each filled with scan lines, so the empty ones (the eyes) show as holes from any side
 
     // ---------- The giant ape: the troop's own build, made huge ----------
-    MODELS.bigApe = MODELS.gorilla; MODELS.bigApeBeat = MODELS.gorillaBeat;
     // ---------- The frost giant: a Jötunn of ice, wading the fjord; a long icy beard, a crown of ice spikes, white furs over his shoulders and round his waist, an uprooted pine for a club over one shoulder ----------
     function frostGiant(M, u) {
         const bob = .18 * wave(u, 2), sw = wave(u), ring = (rad, y, z = 0, n = 12, sq = 1) => Array.from({ length: n }, (_, i) => { const q = i / n * TAU; return [Math.cos(q) * rad, y, z + Math.sin(q) * rad * sq]; });

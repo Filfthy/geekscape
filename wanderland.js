@@ -12,6 +12,8 @@
         g.rings = (g.rings || []).filter(r => { r.t += dt; const e = 1 - r.t / r.lasts, R = r.from + r.t * r.v; let last = null; for (let i = 0; i <= 30; i++) { const a = i / 30 * TAU, x = r.x + C(a) * R, z = r.z + S(a) * R, q = [x, flight.world.surface(x, z) + .5, z]; if (last) loose.line(last, q, r.ink, k * e); last = q; } return e > .05; }); };
     // A foot coming down: dust, a ring running out, and if it is near we feel it.
     const stamp = (g, it, x, z, gap, ink, big) => { const p = onModel(it, x, 0, z); throwUp(g, p[0], p[2], 26, big, big * 2, big * 2.2, ink); g.rings.push({ x: p[0], z: p[2], t: 0, from: big * .6, v: 30, lasts: 1.1, ink }); if (Math.abs(gap) < 230 && flight.time - (flight.jolt ?? -9) > .5) flight.jolt = flight.time; };
+    // We look up a little as we come close under one of them.
+    const lookUp = (gap, k) => { flight.gaze = Math.max(flight.gaze || 0, k * smooth(430, 250, gap) * smooth(20, 110, gap)); };
     const passed = (g, u, t) => { const was = g.wasStep ?? u; return u >= was ? was < t && u >= t : was < t || u >= t; };
 
     // ---------- The great lizard ----------
@@ -21,7 +23,7 @@
     GIANTS.megaLizard.parts = (it, { yaw = 0, tip = 0, jaw = .1, glow = 0 } = {}) => { const deed = it.m.endsWith('Deed'), n = LZ.neck(it.step, deed), [x, y, z] = onModel(it, n[0], n[1] + .25, n[2] - .3);
         return [{ m: 'megaLizardHead', x, y, z, s: it.s, yaw: it.yaw + yaw, tip, step: clamp(jaw, 0, .999), ink: it.ink, bright: it.bright }, { m: deed ? 'megaLizardDeedPlates' : 'megaLizardPlates', x: it.x, y: it.y, z: it.z, s: it.s, yaw: it.yaw, step: it.step, ink: glow > .5 ? [.4, .95, 1] : BLUE, bright: it.bright * (1 + glow * .4) }]; };
     GIANTS.megaLizard.act = (g, it, gap, dt, all) => {
-        const f = flight, W = f.world, k = Math.min(1, it.bright), deed = it.m.endsWith('Deed'), t = deed ? it.step : 0, u = it.step, G = GIANTS.megaLizard, n = LZ.neck(u, deed), H = onModel(it, n[0], n[1], n[2]); if (k < .03) return; g.rings ||= [];
+        const f = flight, W = f.world, k = Math.min(1, it.bright), deed = it.m.endsWith('Deed'), t = deed ? it.step : 0, u = it.step, G = GIANTS.megaLizard, n = LZ.neck(u, deed), H = onModel(it, n[0], n[1], n[2]); if (k < .03) return; g.rings ||= []; lookUp(gap, .11);
         if (!deed) { for (const [at, s] of [[0, -1], [.5, 1]]) if (passed(g, u, at)) stamp(g, it, s * 1.95, -1.2, gap, INK[W.planet.land] || WHITE, 7); g.wasStep = u; } else g.wasStep = 0;
         // Where the breath strikes: across our way, a good way ahead of us, from his side to the other.
         const back = hump(t, .02, .22, .33, .39), fire = hump(t, .42, .45, .83, .87), sd = Math.sign(g.off) || 1, along = clamp((t - .43) / .42, 0, 1); let aim = null;
@@ -41,6 +43,36 @@
         }
         for (const b of g.burns || []) { b.t += dt; const e = smooth(0, .3, b.t) * smooth(9, 6, b.t); if (e > .02) GRAVES.flame([b.x, W.surface(b.x, b.z), b.z], 4.2, k * e, b.q, b.q > 4 ? BLUE : [.45, .95, 1], 5); }
         if (g.did && g.t - g.did < 5) smoke(...onModel(parts[0], 0, 0, -2.6), 9, k * .7, { rate: 1.4 });
+        fall(g, dt, k);
+    };
+
+    // ---------- The great ape ----------
+    const AP = BUILD.ape;
+    Object.assign(GIANTS.bigApe, { size: 14, slant: .42, off: [112, 145], ink: [1, .42, .06], deed: { m: 'bigApeDeed', lasts: 9, at: () => 255 + flight.speed * 6.7 } });
+    GIANTS.bigApe.parts = (it, { yaw = 0, tip = 0, jaw = .02 } = {}) => { const deed = it.m.endsWith('Deed'), [x, y, z] = onModel(it, ...AP.neck(deed ? 0 : it.step, deed ? it.step : undefined)); return [{ m: 'bigApeHead', x, y, z, s: it.s, yaw: it.yaw + yaw, tip, step: clamp(jaw, 0, .999), ink: it.ink, bright: it.bright }]; };
+    const GOLD = [1, .85, .12], PAINT = [[1, .16, .12], [.15, .9, 1], [1, 1, 1]];
+    // A plane going down, trailing smoke and fire, and the burst where it lands.
+    const downed = (g, b, dt, k, all) => { const W = flight.world; if (b.hit === undefined) { b.t += dt; b.vy -= 30 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.trail.push([b.x, b.y, b.z]); if (b.trail.length > 40) b.trail.shift(); all.push({ ...b.it, x: b.x, y: b.y, z: b.z, yaw: b.yaw + b.t * 4.4, tip: -.5 + S(b.t * 5) * .7, bright: k });
+            for (let i = b.trail.length - 1; i > 1; i -= 2) { const w = (b.trail.length - i) / 40, p = b.trail[i], q = b.trail[i - 2], j = n => S(i * 7.3 + n) * (1 + w * 5); for (const n of [0, 2.1, 4.2]) loose.line([p[0] + j(n), p[1] + j(n + 1), p[2] + j(n + 2)], [q[0] + j(n), q[1] + j(n + 1) + 1.4, q[2] + j(n + 2)], w < .2 ? GOLD : w < .45 ? [1, .35, .05] : [.55, .55, .6], k * (1 - w)); }
+            if (b.y < W.surface(b.x, b.z) + 1) { b.hit = 0; throwUp(g, b.x, b.z, 70, 4, 26, 46, GOLD); throwUp(g, b.x, b.z, 40, 5, 18, 34, [1, .3, .05]); g.rings.push({ x: b.x, z: b.z, t: 0, from: 4, v: 42, lasts: 1.2, ink: GOLD }); if (Math.hypot(b.x - flight.x, b.z - flight.z) < 260) flight.jolt = flight.time; } }
+        else { b.hit += dt; const y = W.surface(b.x, b.z); GRAVES.flame([b.x, y, b.z], 6, k * smooth(9, 6, b.hit), b.x, [1, .45, .05], 6); smoke(b.x, y + 5, b.z, 20, k * .8 * smooth(9, 6, b.hit), { rate: .9, lean: .5 }); } };
+    GIANTS.bigApe.act = (g, it, gap, dt, all) => {
+        const f = flight, W = f.world, k = Math.min(1, it.bright), deed = it.m.endsWith('Deed'), t = deed ? it.step : 0, u = deed ? 0 : it.step, G = GIANTS.bigApe, Q = AP.stance(u, deed ? t : undefined), H = onModel(it, ...AP.neck(u, deed ? t : undefined)); if (k < .03) return; g.rings ||= []; const LANDINK = INK[W.planet.land] || WHITE; lookUp(gap, .13);
+        if (!deed) { for (const [at, p] of [[0, [-1.55, -2.5]], [.5, [1.55, -2.5]], [.28, [-1.12, .8]], [.78, [1.12, .8]]]) if (passed(g, u, at)) stamp(g, it, ...p, gap, LANDINK, 6); g.wasStep = u; } else g.wasStep = 0;
+        // His face: watching us; roaring with his head back; and snarling as he drums.
+        const [ty, tp] = toward(H, [f.x, f.y, f.z], it.yaw), watch = smooth(640, 440, gap) * smooth(-50, 0, gap), growl = !deed && gap < 620 ? hump(g.t % 9, 2, 2.4, 3.4, 4) : 0;
+        const yaw = ease(g, 'hy', clamp(ty, -1.1, 1.1) * watch * (1 - Q.roar * .5) + S(g.t * 23) * .05 * Q.roar, dt * 3), tip = ease(g, 'hp', Q.roar * .42 + growl * .16 + clamp(tp, -.3, .1) * watch * (1 - Q.roar), dt * 5), jaw = ease(g, 'hj', Math.max(Q.roar, Q.drum * .38, growl * .6), dt * 9); all.push(...G.parts(it, { yaw, tip, jaw }));
+        // Every blow on his chest is a drum: rings of it go out over the land, and the birds go up.
+        if (deed) { const was = g.wasT ?? 0; if (was < .13 && t >= .13) scare({ x: g.x, y: W.surface(g.x, g.z) + 14, z: g.z }); if (was < .95 && t >= .95) for (const s of [-1, 1]) { stamp(g, it, s * 1.55, -2.4, gap, LANDINK, 11); f.jolt = f.time; }
+            if (Q.drum > .5) { const n = Math.floor(Q.beat - .5); if (g.drum !== undefined && n > g.drum) { const c = Q.at(.62, 0, -1.6); (g.booms ||= []).push({ t: 0, p: onModel(it, c[0] + (n % 2 ? -.55 : .55), c[1], c[2]) }); if (gap < 360 && gap > -40) f.jolt = f.time - .35; } g.drum = n; } } g.wasT = t;
+        g.booms = (g.booms || []).filter(b => { b.t += dt; const e = 1 - b.t / .8, R = it.s * (.5 + b.t * 7), c = C(it.yaw), s = S(it.yaw); let last = null; for (let i = 0; i <= 28; i++) { const a = i / 28 * TAU, x = C(a) * R, q = [b.p[0] + x * c + s * b.t * 60, b.p[1] + S(a) * R, b.p[2] + x * s - c * b.t * 60]; if (last && q[1] > W.surface(q[0], q[2])) loose.line(last, q, GOLD, k * e * .9, 1.2); last = q; } return e > .04; });
+        // Three biplanes come to see him off, wheeling round his head and shooting; and one comes too close.
+        const fl = g.planes ||= PAINT.map((ink, i) => ({ a: i * 2.1 + rand(), r: 58 + i * 9, up: 4 + i * 9, v: .8 - i * .08, way: i === 1 ? -1 : 1, ink })), here = smooth(760, 640, gap), sd = Math.sign(g.off) || 1; g.lift = (g.lift ?? H[1]) + (H[1] - (g.lift ?? H[1])) * Math.min(1, dt * .8);
+        fl.forEach((p, i) => { if (p.down) { downed(g, p.down, dt, k, all); return; } p.a += p.v * p.way * dt; const R = p.r + 12 * S(p.a * 2 + i), own = [g.x + C(p.a) * R, 0, g.z + S(p.a) * R]; own[1] = Math.max(g.lift + p.up + 7 * S(p.a * 1.7 + i * 2), W.top(own[0], own[2]) + 16); let q = own; const doomed = i === 0 && deed && t > .62 ? smooth(.62, .75, t) : 0, arm = [sd * -4.05, 7.9, .3];
+            if (doomed) { const h = onModel(it, ...arm); q = own.map((v, j) => mix(v, h[j], doomed)); } const was = p.q || q, vx = (q[0] - was[0]) / dt, vz = (q[2] - was[2]) / dt; if (Math.hypot(vx, vz) > 3) p.yaw = (p.yaw ?? Math.atan2(vx, -vz)) + wrap(Math.atan2(vx, -vz) - (p.yaw ?? 0)) * Math.min(1, dt * 6); p.q = q; const one = { m: 'biplane', x: q[0], y: q[1], z: q[2], s: 2.5, yaw: p.yaw || 0, tip: clamp((q[1] - was[1]) / dt * .02, -.35, .35), step: (g.t * 5 + i * .3) % 1, ink: p.ink, bright: k * here }; all.push(one);
+            if (doomed && t >= .75) { const T = 2.5, [px, pz, h] = onWay(way.at + clamp(gap - 40, 70, 210)), [ax, az] = ahead(h), x = px + az * sd * 44, z = pz - ax * sd * 44, y = W.surface(x, z); p.down = { x: q[0], y: q[1], z: q[2], vx: (x - q[0]) / T, vz: (z - q[2]) / T, vy: (y - q[1] + 15 * T * T) / T, t: 0, yaw: one.yaw, trail: [], it: one }; throwUp(g, q[0], q[2], 0, 1, 1, 1, GOLD); return; }
+            // Tracer, in short bursts at his chest.
+            if (here > .5 && S(g.t * 1.1 + i * 2.2) > .35) { const c = onModel(it, S(g.t * 9 + i) * .8, deed ? 5.6 : 4, -1); for (let j = 0; j < 3; j++) { const w = (g.t * 3.4 + j / 3 + i * .4) % 1, e = Math.min(1, w + .07); loose.line(q.map((v, n) => mix(v, c[n], w)), q.map((v, n) => mix(v, c[n], e)), GOLD, k * here, 1.3); } } });
         fall(g, dt, k);
     };
 })();
