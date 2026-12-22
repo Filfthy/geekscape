@@ -23,7 +23,7 @@ const draw = (() => {
         // Deep under the sea, things further off turn to the colour of the water and are lost in it.
         // And once we are under at all, nothing much further than a few hundred metres shows, however far the Distance slider reaches.
         uniform float uMurk, uUnder;
-        vec3 murky(vec3 c, float d) { float m = uMurk * smoothstep(20.0, 210.0, d); return mix(c, vec3(0.03, 0.2, 0.24) * (c.r + c.g + c.b), m * 0.75) * (1.0 - max(uMurk * 0.95 * smoothstep(50.0, 290.0, d), uUnder * smoothstep(260.0, 460.0, d))); }
+        vec3 murky(vec3 c, float d) { float m = uMurk * smoothstep(60.0, 330.0, d); return mix(c, vec3(0.03, 0.2, 0.24) * (c.r + c.g + c.b), m * 0.6) * (1.0 - max(uMurk * 0.95 * smoothstep(110.0, 420.0, d), uUnder * smoothstep(320.0, 520.0, d))); }
         // The last stretch before the mountains settles flat, so the ground ends on the horizon.
         uniform vec2 uSettle; uniform float uKeep;     // where it settles, which grows with the Distance slider; and 1 for things that never settle
         float settle(vec2 p) { return 1.0 - smoothstep(uSettle.x, uSettle.y, distance(p, uEye.xz)); }
