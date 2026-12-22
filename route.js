@@ -49,7 +49,7 @@ function layWay() {
             const L = f.world.landmark(ci + i, cj + j); if (!L) continue;
             const dx = L.x - x, dz = L.z - z, d = Math.hypot(dx, dz), e = L.big ? d * .5 : d; if (e < pick && dx * ax + dz * az > d * .1) { pick = e; best = d; mark = L; }
         }
-        const T = stage.titan; if (T && !mark) { const dx = T.x - x, dz = T.z - z, d = Math.hypot(dx, dz); if (d < 4200 && dx * ax + dz * az > d * .1) { best = d; mark = T; } }      // a great statue draws us from much further off
+        const close = mark, closeBy = best, T = stage.titan; if (T && (!mark || best > Math.max(380, mark.pass * 3))) { const dx = T.x - x, dz = T.z - z, d = Math.hypot(dx, dz); if (d < 4200 && dx * ax + dz * az > d * .1) { best = d; mark = T; } }      // a great statue draws us from much further off, past anything smaller that we are not already going by
         if (mark && !mark.met && best < 900) { mark.met = true; if (/Skull$/.test(mark.kind)) mark.yaw = mark.items[0].yaw = Math.atan2(x - mark.x, -(z - mark.z)) + (rand() < .5 ? -1 : 1) * (mark.kind === 'greatSkull' ? .75 + rand() * .35 : rand() * .45); }      // a skull looks our way, long before it can be seen
         if (mark) {
             const dx = mark.x - x, dz = mark.z - z, right = dx * -az + dz * ax, side = right < 0 ? -1 : 1, aim = Math.atan2(dx, -dz) - side * Math.asin(Math.min(.95, mark.pass / Math.max(best, 1)));
@@ -61,7 +61,7 @@ function layWay() {
         // Too close to one and still heading in: turn away from it, harder the nearer it is.
         if (mark && best < mark.pass * 1.35) { const dx = mark.x - x, dz = mark.z - z, right = dx * -az + dz * ax, miss = Math.abs(right), inward = (dx * ax + dz * az) / best; if (inward > 0 && miss < mark.pass) way.bend += -Math.sign(right || 1) * .0075 * inward * smooth(mark.pass * 1.35, mark.pass * .95, best); }
         way.heading += way.bend * STEP; const [bx, bz] = ahead(way.heading);
-        const spot = [x + bx * STEP, z + bz * STEP, way.heading, 0]; passage(n, spot, best < 420); way.points.push(spot);
+        const spot = [x + bx * STEP, z + bz * STEP, way.heading, 0]; passage(n, spot, best < 420 || close && closeBy < 420); way.points.push(spot);
     }
     while ((way.first + 1) * STEP < way.at - BEHIND) { way.points.shift(); way.first++; }
     while (way.items.length && way.items[0].n < way.first) way.items.shift(); while (way.places.length && way.places[0].to < way.first) way.places.shift();
