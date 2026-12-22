@@ -407,4 +407,13 @@
             const zb = z - .3 - Math.cos(ph), B = [sd * 1.05, .05 - .5 * sn, zb], G = [sd * .2, 1.75 + .12 * sn, z * .75 + zb * .25 - .15], H = G.map((v, k) => v + (B[k] - G[k]) * .4), dl = Math.hypot(B[0] - G[0], B[1] - G[1], B[2] - G[2]), D = [0, 1, 2].map(k => (G[k] - B[k]) / dl);
             M.line([G, B], 1); M.line([[-sd * .34, 1.28, z + lean], G], tops[i]); M.line([[sd * .34, 1.28, z + lean], H], tops[i]);      // the paddle, a hand on its grip and a hand low down
             const up = .7, w = .15; M.line([[B[0], B[1], B[2] - w], [B[0] + D[0] * up, B[1] + D[1] * up, B[2] + D[2] * up - w * .7], [B[0] + D[0] * up, B[1] + D[1] * up, B[2] + D[2] * up + w * .7], [B[0], B[1], B[2] + w]], 1, true); } });      // its blade
+
+    // A rafflesia: a vast red flower lying on the forest floor, five thick petals spotted white, a cup in the middle with spikes standing in its disc.
+    make('rafflesia', M => { const r = stream(5480), P = (rr, a) => [Math.cos(a) * rr, .12 + .3 * Math.pow(rr / 3.8, 2), Math.sin(a) * rr];
+        for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + .3, lobe = [[1.3, -.5], [2.6, -.56], [3.4, -.42], [3.8, -.18], [3.9, 0], [3.8, .18], [3.4, .42], [2.6, .56], [1.3, .5]].map(([rr, d]) => P(rr, a + d)), c = P(1.2, a);
+            M.faces([c, ...lobe], lobe.map((_, j) => j < lobe.length - 1 ? [0, j + 1, j + 2] : []).flat()); M.line(lobe, 0);
+            for (const [rr, d] of [[2.2, -.22], [2.4, .25], [3.1, -.08], [3.2, .26], [1.9, .05]]) { const q = P(rr, a + d), sz = .16 + r() * .08; M.line(Array.from({ length: 5 }, (_, j) => { const b = j / 5 * TAU; return [q[0] + Math.cos(b) * sz, q[1] + .03, q[2] + Math.sin(b) * sz]; }), 1, true); } }      // the white spots
+        const ring = (y, rr) => Array.from({ length: 10 }, (_, j) => { const a = j / 10 * TAU; return [Math.cos(a) * rr, y, Math.sin(a) * rr]; });
+        M.loft([ring(0, 1.5), ring(.5, 1.65), ring(.72, 1.25)], 0, { hoops: [1, 2] }); M.faces(ring(.45, 1.35), [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7, 0, 7, 8, 0, 8, 9]);      // the cup, and its disc
+        for (let j = 0; j < 9; j++) { const a = j / 9 * TAU, rr = j % 3 ? .75 : .35; M.line([[Math.cos(a) * rr, .45, Math.sin(a) * rr], [Math.cos(a) * rr, .8, Math.sin(a) * rr]], 4); } });      // spikes in the disc
 })();
