@@ -1,0 +1,53 @@
+'use strict';
+// Great things that stand right across our way, for us to fly straight through: the temple and the Colossus of Elysium, the dead giants of Boneyard.
+// GRAND.land says which land has them, and in what order they come; GRAND.add gives one of them. It comes after every land's own file, as it lays the ground under them last of all.
+const GRAND = (() => {
+    // A straight run-up of LEAD steps, then the thing itself, all measured along one line: d units on from O, o units to the right of it.
+    const LEAD = 34, kinds = {}, lands = [], { extra, forget } = HEAVEN; let all = [];
+    const place = (O, d, o, y = 0) => [O.x + Math.sin(O.h) * d + Math.cos(O.h) * o, y, O.z - Math.cos(O.h) * d + Math.sin(O.h) * o], local = (O, x, z) => { const a = x - O.x, b = z - O.z; return [a * Math.sin(O.h) - b * Math.cos(O.h), a * Math.cos(O.h) + b * Math.sin(O.h)]; };
+    const on = g => g.W === flight.world && g.points === way.points;
+    // land: { share(W, x, z), order: names with null for one of the land's ordinary avenues, plot(circles)?: keeps its hills off them }
+    const land = L => { lands.push(Object.assign(L, { turn: 0, wait: 0, shown: undefined })); return L; };
+    // K: { land, len, site: [long, wide], tail: steps after, river, hall, base(W, O) => floor height, mid: d of its middle, reach: how far round it the land is touched,
+    //      lie(g, d, o, h) => h, clear(d, o, b), over: [d0, d1, half width, height], berth: [half width, d0, d1], span: [d0, d1], plots(g), lay(g, put), tick(g, dt, light, gap) => gaze }
+    const add = (name, K) => { K.name = name; kinds[name] = K; PASSAGES[name] = { m: [K.filler || 'cypress0'], size: [1, 0], rows: [60], gap: 1e9, ink: 'T', whole: true, river: K.river, hall: K.hall, grand: name, long: LEAD + Math.ceil(K.len / STEP) + (K.tail || 16) }; };
+
+    // ---------- The land under them ----------
+    const shape = World.prototype.shape; World.prototype.shape = function (x, z) { let h = shape.call(this, x, z); for (const g of all) if (g.K.lie && g.W === this && Math.abs(x - g.mid[0]) < g.K.reach && Math.abs(z - g.mid[2]) < g.K.reach) h = g.K.lie(g, ...local(g.O, x, z), h); return h; };
+    const clear = stage.clear; stage.clear = q => clear(q) || all.some(g => g.K.clear(...local(g.O, q.x, q.z), q.big || 0));
+    const over = builtOver; builtOver = (x, z) => { let y = over(x, z); for (const g of all) { const [d, o] = local(g.O, x, z), [d0, d1, w, h] = g.K.over; if (d > d0 && d < d1 && Math.abs(o) < w) y = Math.max(y, g.Y + h); } return y; };
+    const relay = (W, g) => { const m = g.mid, R = g.K.reach; forget(W, m[0], m[2], R); (W.dirty ||= []).push([m[0] - R, m[2] - R, m[0] + R, m[2] + R]); for (const L of lands) if (L.plot) L.plot(all.filter(g => g.K.land === L).flatMap(g => g.K.plots ? g.K.plots(g) : [])); };
+
+    // ---------- Setting them on our way ----------
+    const suits = (n, spot, name) => { const K = kinds[name], [x, z, h] = spot, f = flight, W = f.world, O = { x, z, h }, [long, wide] = K.site; for (let d = 0; d <= long + 140; d += 90) { const [px, , pz] = place(O, d, 0); if (K.land.share(W, px, pz) < .97) return false; } const near = (L, r) => { const [d, o] = local(O, L.x, L.z), a = Math.max(0, -d, d - long), b = Math.max(0, Math.abs(o) - wide); return Math.hypot(a, b) < r; }; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const L = W.landmark(Math.floor(x / LAND_CELL) + i, Math.floor(z / LAND_CELL) + j); if (L && near(L, L.flat + 40)) return false; } const T = stage.titan; if (T && near(T, (T.flat || 300) + 120)) return false; const G = f.giant; return !(G && !G.dragon && !GIANTS[G.kind].high && G.s > n * STEP - 160 && G.s < n * STEP + long + 160); };
+    const lay = (I, n, spot) => {
+        const W = flight.world, K = kinds[I.P.grand], O = { x: spot[0], z: spot[1], h: spot[2], s: n * STEP }, g = { I, O, W, K, kind: K.name, points: way.points, t: 0, items: [], fires: [], spray: [], n };
+        const put = (m, d, o, y, yaw = 0, s = 1, ink = INK.w) => { const [x, , z] = place(O, d, o), q = { m, x, y: g.Y + y, z, s, yaw: O.h + yaw, ink, step: 0, far: true }; g.items.push(q); return q; };
+        I.O = O; g.Y = K.base(W, O); g.mid = place(O, K.mid, 0); all = all.filter(on); all.push(g); K.lay(g, put); relay(W, g);
+    };
+    const passage0 = passage; passage = function (n, spot, busy) {
+        const W = flight.world, L = lands.find(L => L.share(W, spot[0], spot[1]) > .97); let K = null, list = null, want = null;
+        if (L && !way.in && n >= way.next && !busy) { const [a, b, t] = W.country(spot[0], spot[1]); want = L.order[L.turn % L.order.length];
+            if (want && !suits(n, spot, want)) { const other = [...new Set(L.order)].find(k => k && k !== want && k !== L.shown && suits(n, spot, k)); L.wait++; if (other) want = other; else if (L.wait < 24) { way.next = n + 20; return; } else { want = null; L.turn--; } }      // no room for it here: another, or a little further on
+            if (want) { K = t < .5 ? a : b; list = K.through; K.through = [want]; } }
+        const had = way.in; passage0(n, spot, busy); if (K) K.through = list; const I = way.in; if (!had && I && L) { if (!I.P.grand || L.shown === undefined || I.P.grand === L.order[L.turn % L.order.length]) L.turn++; L.wait = 0; if (I.P.grand) L.shown = I.P.grand; } if (had && !I && had.P.grand) way.next = n + 230 + Math.floor(rand() * 170);
+        if (!I || !I.P.grand) return; const j = n - I.from; if (j < LEAD) { way.bend *= .7; return; } if (j === LEAD) lay(I, n, spot); if (j > I.P.long - 8) return;
+        const O = I.O, [x, , z] = place(O, (j - LEAD) * STEP, 0); spot[0] = x; spot[1] = z; spot[2] = way.heading = O.h; way.bend = 0;      // dead straight up to it and through
+    };
+    const LONG = 750, giant0 = callGiant; callGiant = want => want !== 'dragon' && all.some(g => on(g) && g.O.s + LONG > way.at - 60 && g.O.s < way.at + 1750) ? false : giant0(want);      // no giant walks through any of them
+
+    // ---------- Each frame ----------
+    FRAME.push((dt, light) => {
+        const f = flight; let gaze = 0; if (all.length) { const keep = all.filter(g => on(g) && (way.places.includes(g.I) || g.O.s < way.at) && g.O.s + LONG > way.at - 1400); if (keep.length !== all.length) { const lost = all.filter(g => !keep.includes(g)); all = keep; for (const g of lost) if (on(g) && g.O.s > way.at) relay(f.world, g); if (!keep.length) for (const L of lands) if (L.plot) L.plot([]); } }
+        for (const g of all) { const gap = d => g.O.s + d - way.at; g.t += dt; const k = light * smooth(0, 2.5, g.t); if (gap(g.K.len) < -150 || (f.below || 0) > .2) continue; gaze = Math.max(gaze, g.K.tick(g, dt, k, gap) || 0); for (const q of g.items) { q.bright = k * (q.gone ?? 1); if (q.bright > .02) extra.push(q); } for (const q of g.fires) { q.step = (q.step + dt * q.rate) % 1; q.bright = k; extra.push(q); } }
+        f.gaze = gaze;
+    });
+    // How far to the side anything flying along with us has to be, that far along our way; and whether one of them stands between two places on it.
+    HEAVEN.berth = s => { let w = 0; for (const g of all) if (on(g)) { const d = s - g.O.s, [half, d0, d1] = g.K.berth; w = Math.max(w, half * smooth(d0 - 165, d0, d) * smooth(d1 + 150, d1, d)); } return w; };
+    HEAVEN.inWay = (a, b) => all.some(g => on(g) && g.O.s + g.K.span[0] < b && g.O.s + g.K.span[1] > a);
+    // Its head turns to follow us, and nods down to look: within reach, by no more than wide to either side and down.
+    const face = (g, dt, reach, down, wide = .85) => { const f = flight, h = g.head, [x, y, z] = onModel(g.her, ...MODELS[h.m].at), base = g.her.yaw, dx = f.x - x, dz = f.z - z, far = Math.hypot(dx, dz), a = clamp(wrap(Math.atan2(dx, -dz) - base), -wide, wide) * smooth(reach, reach * .7, far), b = -clamp(Math.atan2(y + 3 - f.y, far), 0, down) * smooth(reach, reach * .7, far), e = Math.min(1, dt * 2.2); g.turn = (g.turn || 0) + (a - (g.turn || 0)) * e; g.nod = (g.nod || 0) + (b - (g.nod || 0)) * e; Object.assign(h, { x, y, z, yaw: base + g.turn, tip: g.nod }); return far; };
+    // A star of light, for eyes that flare.
+    const star = (p, r, n, ink, k, a0) => { const [rx, rz] = beside(); for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, l = r * (i % 2 ? .55 : 1), c = Math.cos(a), s = Math.sin(a); loose.line([p[0] + rx * c * r * .22, p[1] + s * r * .22, p[2] + rz * c * r * .22], [p[0] + rx * c * l, p[1] + s * l, p[2] + rz * c * l], ink, k); } };
+    return { get all() { return all; }, kinds, lands, land, add, place, local, on, face, star, LEAD, skip: (name) => { for (const L of lands) { const i = L.order.indexOf(name); if (i >= 0) L.turn = i; } } };
+})();
