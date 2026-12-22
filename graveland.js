@@ -3,9 +3,9 @@
 // standing out of it: chests as big as houses, groves of tusks, backbones, skulls that light up as we come by. A few great things, well apart, in place of a litter of small ones.
 (() => {
     const BONES = COUNTRY.bones, BAD = COUNTRY.badlands, BONE = BUILD.BONE, WOOD = [.6, .16, 1], FIRE = [0, .95, 1], { fromWay, steepAt, redo } = TRANSY;
-    INK.A = BONE; const small = [['loneSkull0', .5, 2.2, .8, 'A'], ['loneSkull1', .5, 2.1, .7, 'A'], ['longBone1', .5, 2.2, .8, 'A'], ['longBone0', .5, 2.4, .9, 'A'], ['ribs1', .4, 2, .6, 'A', 6]];
+    const small = [['loneSkull0', .5, 2.2, .8, 'A'], ['loneSkull1', .5, 2.1, .7, 'A'], ['longBone1', .5, 2.2, .8, 'A'], ['longBone0', .5, 2.4, .9, 'A'], ['ribs1', .4, 2, .6, 'A', 6]];
     Object.assign(BONES, { bony: true, density: 1.5, clump: .5, hills: .5, scenery: [...small, ...rocks(1.2, 1.6)], height: (x, z, s) => dunes(x / 1.7, z / 1.7, s) * .9 + country(x, z, s) * .6, total: 0 });
-    Object.assign(BAD, { bony: true, density: 2.2, clump: .46, hills: 1, scenery: [...[0, 1, 2, 3].map(i => ['hoodoo' + i, .7, 1.5, 1, 'p', 3]), ['fossilCliff0', .2, 1.2, .5, 'p', 13], ['fossilCliff1', .2, 1.2, .5, 'p', 17], ...small, ...rocks(1.6, 1.6)], height: (x, z, s) => country(x, z, s) * .8 + canyons(x, z, s) * .5, total: 0 });
+    Object.assign(BAD, { bony: true, density: 2.2, clump: .46, hills: 1, scenery: [...[0, 1, 2, 3].map(i => ['hoodoo' + i, .4, 1.5, 1.1, 'p', 4]), ['hoodoo4', .3, 1.5, .8, 'p', 7], ['hoodoo5', .3, 1.5, .8, 'p', 8], ['hoodoo6', .22, 1.6, .9, 'p', 9], ['hoodoo7', .3, 1.8, 1.2, 'p', 8], ['fossilCliff0', .2, 1.3, .5, 'p', 17], ['fossilCliff1', .2, 1.3, .5, 'p', 17], ['fossil0', .16, 1.3, .7, 'p', 5], ['fossil1', .12, 1.3, .4, 'p', 7], ['fossil3', .1, 1.3, .4, 'p', 7], ['fossil4', .1, 1.3, .4, 'p', 7], ...small, ...rocks(1.6, 1.6)], height: (x, z, s) => country(x, z, s) * .8 + canyons(x, z, s) * .5, total: 0 });
     const share = (W, x, z) => { const [a, b, t] = W.country(x, z); return (a.bony ? 1 - t : 0) + (b.bony ? t : 0); };
 
     // ---------- The hills ----------
