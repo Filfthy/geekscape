@@ -107,8 +107,8 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall wing';
-    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall boats wing';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim wing';
+    LANDS.sound = 'veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar bergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim boats wing';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
     GIANTS.fjordWhale = Object.assign({}, GIANTS.whale, { off: [10, 20] });
@@ -233,6 +233,16 @@
             for (let n = p.rings.length - 1; n >= 0; n--) { const G = p.rings[n]; G[2] += dt; const t = G[2]; if (t > 3) { p.rings.splice(n, 1); continue; }
                 for (const [r0, v] of [[1.2, 3.4], [1, 2]]) { const r = (r0 + t * v) * G[3]; let pr = null; for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU, P = [G[0] + Math.cos(a) * r, SEA + .15, G[1] + Math.sin(a) * r]; if (pr) loose.line(pr, P, [.75, .95, 1], k * (1 - t / 3) * .9, 1.4); pr = P; } }
                 if (t < 1.6) for (const [a, vh, vy] of G[4]) { const h = vh * t, y = SEA + vy * t - 9 * t * t; if (y < SEA) continue; const x = G[0] + Math.cos(a) * (h + G[3]), z = G[1] + Math.sin(a) * (h + G[3]); loose.line([x, y, z], [x, y + .5, z], [.85, 1, 1], k, 1.6); } } } };      // rings spreading, spray thrown up
+    // A moose swimming across the fjord ahead: only its head, the hump of its back and its great antlers above the water, a V of wake spreading behind.
+    QUIET.mooseSwim = { off: [0, 0], r: 0, tall: 2, sight: 600, wet: true, blind: true, again: 220,
+        make(p) { const W = flight.world, [cx, cz, h] = onWay(p.s), [ax, az] = ahead(h), out = side(), dx = -az * out, dz = ax * out; if (nearIce(W, p)) return false;
+            const { foot } = across(W, cx, cz, dx, dz); if (foot === null || foot < 20) return false; const d = 12 + rand() * Math.min(14, foot - 18), x = cx + dx * d, z = cz + dz * d; if (W.water(x, z) - W.height(x, z) < 4) return false;
+            p.v = [-dx + ax * (rand() - .5) * .5, -dz + az * (rand() - .5) * .5]; const vl = Math.hypot(...p.v); p.v = p.v.map(c => c / vl);
+            p.items = [{ m: 'moose', x, z, y: SEA - 3.7 * 1.3, s: 1.3, tip: .32, yaw: Math.atan2(p.v[0], -p.v[1]), ink: [.62, .42, .25], step: rand() }]; },
+        tick(p, k, dt) { const q = p.items[0], f = flight, sp = 1.4; q.step = (q.step + dt * .45) % 1; if (p.s - way.at < 300) { q.x += p.v[0] * sp * dt; q.z += p.v[1] * sp * dt; } q.y = SEA - 3.7 * 1.3 + Math.sin(f.time * 2.8) * .08;
+            const hx = q.x + p.v[0] * 2.6 * 1.3, hz = q.z + p.v[1] * 2.6 * 1.3, bx = -p.v[0], bz = -p.v[1], y = SEA + .15;      // from the chest, where it breaks the water
+            for (const sd of [-1, 1]) { const c = Math.cos(.42 * sd), sn = Math.sin(.42 * sd), ex = bx * c - bz * sn, ez = bx * sn + bz * c; let pr = [hx, y, hz]; for (let i = 1; i <= 8; i++) { const r = i * 2.2, P = [hx + ex * r, y, hz + ez * r]; loose.line(pr, P, [.75, .95, 1], k * .8 * (1 - i / 9), 1.4); pr = P; } }
+            let pr = null; for (let i = 0; i <= 14; i++) { const a = i / 14 * TAU, P = [hx + Math.cos(a) * 1.3, y, hz + Math.sin(a) * 1.3]; if (pr) loose.line(pr, P, [.75, .95, 1], k * .6, 1.2); pr = P; } } };      // the ring of water round it
     QUIET.cableCar = { off: [0, 0], r: 3, tall: 2, sight: 1100, wet: true, blind: true, again: 260,
         make(p) { const W = flight.world, [cx, cz, h] = onWay(p.s), [ax, az] = ahead(h), ends = []; p.items = []; if (nearIce(W, p)) return false;
             for (const out of [-1, 1]) { const dx = -az * out, dz = ax * out, { top, prof } = across(W, cx, cz, dx, dz); if (top === null) return false; let T = null; for (let i = prof.length - 1; i >= 0 && !T; i--) { const q = prof[i]; if (q[1] > SEA + 55 && q[1] - W.height(q[0] - dx * 8, q[2] - dz * 8) > 22) T = q; } if (!T) return false;
