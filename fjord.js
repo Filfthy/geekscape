@@ -294,4 +294,16 @@
     // The valve house at the top of the pipes: a small concrete hut with a door and a little window.
     make('valveHouse', M => { M.box(0, 0, 0, 6, 3.6, 4.6, 0); M.line([[-3.2, 3.6, -2.5], [3.2, 3.6, -2.5], [3.2, 3.6, 2.5], [-3.2, 3.6, 2.5]], 0, true); M.line([[-.6, 0, -2.31], [-.6, 2.2, -2.31], [.6, 2.2, -2.31], [.6, 0, -2.31]], 4); M.line([[1.6, 1.6, -2.31], [2.4, 1.6, -2.31], [2.4, 2.4, -2.31], [1.6, 2.4, -2.31]], 5, true); });
 
+    // A submarine, bow to -z, its hull's centre line at y 0: a long round hull tapering to the tail, the conning tower with diving planes and periscope masts, a cross of tail fins round the propeller, a white number on the tower.
+    pose('submarine', 8, (M, u) => { const ring = (z, r) => Array.from({ length: 10 }, (_, k) => { const a = k / 10 * TAU; return [Math.cos(a) * r, Math.sin(a) * r * .95, z]; });
+        M.loft([[-17, .35], [-16.2, 1.2], [-14.6, 1.7], [-11, 1.9], [0, 1.9], [8, 1.85], [12.5, 1.4], [15.5, .8], [17, .35]].map(([z, r]) => ring(z, r)), 0, { caps: true, hoops: [1, 3, 5, 7], posts: 3 });
+        M.line([[0, 1.9, -15.5], [0, 1.9, 12]], 0);      // the deck line
+        const T = [[-1.1, 1.7, -8.6], [1.1, 1.7, -8.6], [1.1, 1.7, -3], [-1.1, 1.7, -3]].map(([x, y, z]) => [x, y, z]), top = T.map(([x, y, z]) => [x * .85, 6.3, z + (z < -6 ? .9 : -.4)]);
+        M.faces([...T, ...top], [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7, 4, 5, 6, 4, 6, 7]); for (let k = 0; k < 4; k++) M.line([T[k], top[k]], 0); M.line(top, 0, true); M.line(T, 0, true);      // the conning tower
+        for (const q of [-1, 1]) { M.faces([[q * .9, 4.6, -7.2], [q * 3.2, 4.6, -6.9], [q * 3.2, 4.6, -6.1], [q * .9, 4.6, -5.4]], [0, 1, 2, 0, 2, 3]); M.line([[q * .9, 4.6, -7.2], [q * 3.2, 4.6, -6.9], [q * 3.2, 4.6, -6.1], [q * .9, 4.6, -5.4]], 0); }      // diving planes on the tower
+        for (const [x, z, h] of [[0, -6.4, 9.6], [.35, -5.4, 8.8], [-.35, -4.6, 8.2]]) M.line([[x, 6.3, z], [x, h, z]], 0); M.line([[-.25, 9.6, -6.4], [.25, 9.6, -6.4], [.25, 9.3, -6.75]], 0);      // the periscopes and masts
+        for (const [x, y] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const r = .9, P = [[x * .8, y * .8, 12.8], [x * 3.4, y * 3.4, 14.2], [x * 3.4, y * 3.4, 15.4], [x * .5, y * .5, 15.8]]; M.faces(P, [0, 1, 2, 0, 2, 3]); M.line(P, 0); }      // the tail fins
+        const sp = u * TAU / 7; for (let b = 0; b < 7; b++) { const a = b / 7 * TAU + sp; M.line([[0, 0, 17.1], [Math.cos(a) * 1.4, Math.sin(a) * 1.4, 17.4]], 0); }      // the propeller
+        for (const q of [-1, 1]) { const x = q * 1.0 + (q < 0 ? -.01 : .01); M.line([[x, 3.6, -6.6], [x, 4.4, -6.6 + q * .3], [x, 3.6, -6.6 + q * .6]], 1); M.line([[x, 3.6, -5.4], [x, 4.4, -5.4], [x, 4.4, -5.0], [x, 3.6, -5.0], [x, 3.6, -5.4]], 1); } });      // a white number on the tower
+
 })();
