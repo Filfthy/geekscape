@@ -107,7 +107,7 @@
     // Pines standing along the slopes above the cliffs on either side.
     PASSAGES.pineRidge = { m: ['pineTall', 'pineBroad', 'pineYoung', 'pineTall'], size: [2.2, 1], rows: [92, 112, 136], gap: 10, ink: 'g', uneven: true };
     THROUGH.fjord = ['pineRidge']; THROUGH.sound = ['pineRidge']; COUNTRY.fjord.through = THROUGH.fjord; COUNTRY.sound.through = THROUGH.sound;
-    LANDS.fjord = 'veilFalls veilFalls veilFalls veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro avalanche submarine wing dory shoreReindeer cruiseShip sauna';
+    LANDS.fjord = 'veilFalls veilFalls veilFalls veilFalls veilFalls veilFalls coastShip longships longships kayaks fjordBridge cliffTop cliffTop eagles eagles goats goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fishFarm skerryLight calving maelstrom baseJump baseJump rockfall rockfall mooseSwim mooseSwim bubbleNet seaplane krakenShip tallShip funeralShip ferry hydro avalanche submarine wing dory shoreReindeer cruiseShip sauna iceClimb';
     LANDS.sound = 'veilFalls veilFalls veilFalls veilFalls coastShip coastShip longships kayaks kayaks fjordBridge cliffTop eagles goats cliffFarm cableCar fjordBergs orcas puffins puffins fjordSeals fjordSeals fishFarm fishFarm skerryLight skerryLight calving trawlers trawlers maelstrom baseJump rockfall mooseSwim bubbleNet bubbleNet seaplane seaplane krakenShip tallShip tallShip funeralShip ferry ferry hydro submarine boats wing dory shoreReindeer cruiseShip cruiseShip sauna';
     TITANS.fjord = ['stoneTroll', 3, 82, 74, true]; TITANS.sound = ['stoneTroll', 3, 82, 74, true];
     // A whale breaching in the fjord: the open sea's whale (its model named in fjord.js, before the drawing packs them), kept close to the way, where the water is.
@@ -512,4 +512,21 @@ QUIET.sauna = { off: [0, 0], r: 0, tall: 4, sight: 500, wet: true, blind: true, 
         p.rings = p.rings.filter(r => r[2] < 1.6);
         for (const d of p.drops) { d.vy -= 12 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; loose.line([d.x, d.y, d.z], [d.x - d.vx * .04, d.y - d.vy * .04, d.z - d.vz * .04], INK.w, k * .8, 1.2); }
         p.drops = p.drops.filter(d => d.y > SEA); } };
+// A frozen waterfall: a curtain of blue-white ice hanging down the cliff, bulging in bands, icicles fringing its lip; two climbers roped together working up it, axes swinging, chips of ice falling.
+QUIET.iceClimb = { off: [18, 30], r: 3, tall: 2, sight: 700, wet: true, blind: true, again: 180,
+    make(p) { const W = flight.world, [ax, az] = ahead(p.h), out = Math.sign(p.off) || 1, dx = -az * out, dz = ax * out; if (nearIce(W, p)) return false;
+        const { foot, top, prof } = across(W, p.x, p.z, dx, dz); if (foot === null || top === null || prof.length < 8) return false;
+        const H = prof[prof.length - 1][1] - prof[0][1]; if (H < 35) return false;
+        const at = (u, side, off = 1) => { const f = u * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(f)), t = f - i, a = prof[i], b = prof[i + 1]; return [mix(a[0], b[0], t) - dx * off + ax * side, mix(a[1], b[1], t), mix(a[2], b[2], t) - dz * off + az * side]; };
+        const wide = 9 + rand() * 5, yaw = Math.atan2(dx, -dz), jackets = [[1, .2, .12], [1, .85, .1], [.2, .5, 1], [1, .45, .1]], j = Math.floor(rand() * 4);
+        const lead = { m: 'iceClimber', x: 0, y: 0, z: 0, s: 2, yaw, ink: jackets[j], step: 0, u: .3 + rand() * .2, rate: 1 }, second = { m: 'iceClimber', x: 0, y: 0, z: 0, s: 2, yaw, ink: jackets[(j + 1 + Math.floor(rand() * 3)) % 4], step: .5, u: 0, rate: .8 };
+        const per = 1 / Math.hypot(prof[prof.length - 1][0] - prof[0][0], H, prof[prof.length - 1][2] - prof[0][2]); second.u = lead.u - 6 * per; p.items = [lead, second]; Object.assign(p, { at, wide, lead, second, chips: [], seed: rand() * 99, dx, dz, per }); },      // the second six along below the leader
+    tick(p, k, dt) { const ice = [.55, .92, 1], at = p.at, w = p.wide, n = 10, sd = p.seed;
+        for (let j = 0; j < n; j++) { const side = (j / (n - 1) - .5) * w; let last = null; for (let i = 0; i <= 16; i++) { const u = i / 16, q = at(u, side * (.75 + .35 * u) + Math.sin(u * 9 + j * 2 + sd) * .8, 1 + 1.4 * Math.sin(u * 11 + j * .7 + sd) ** 2); if (last) loose.line(last, q, ice, k * .85, 1.5); last = q; } }      // the ice curtain
+        for (let i = 1; i < 9; i++) { const u = i / 9 + Math.sin(i * 3.1 + sd) * .03; let last = null; for (let j = 0; j <= 6; j++) { const q = at(u, (j / 6 - .5) * w * (.75 + .35 * u), 1.6 + 1.2 * Math.sin(j / 6 * Math.PI)); if (last) loose.line(last, q, ice, k * .55, 1.2); last = q; } }      // bulging bands
+        const lip = at(1, 0, .8); for (let j = 0; j < 9; j++) { const q = at(1, (j / 8 - .5) * w * 1.1, 1.2); loose.line(q, [q[0], q[1] - 1.5 - (j * 7 % 5) * .5, q[2]], ice, k, 1.3); }      // icicles at the lip
+        for (const q of [p.lead, p.second]) { q.step = (q.step + dt * .55 * q.rate) % 1; q.u = Math.min(.9, q.u + dt * .18 * p.per * q.rate); const P = at(q.u, q === p.lead ? .6 : -.6, 1.4); q.x = P[0]; q.y = P[1]; q.z = P[2];
+            if (rand() < dt * 1.5) for (let c = 0; c < 3; c++) p.chips.push({ x: q.x + (rand() - .5), y: q.y + 3, z: q.z + (rand() - .5), vy: 0, age: 0 }); }      // chips of ice from the axes
+        const A = [p.lead.x, p.lead.y + 1.4, p.lead.z], B = [p.second.x, p.second.y + 1.4, p.second.z], mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 - 1.2, (A[2] + B[2]) / 2]; loose.line(A, mid, [1, .85, .2], k, 1.2); loose.line(mid, B, [1, .85, .2], k, 1.2);      // the rope
+        for (const c of p.chips) { c.age += dt; c.vy -= 14 * dt; c.y += c.vy * dt; loose.line([c.x, c.y, c.z], [c.x, c.y + .35, c.z], ice, k * Math.max(0, 1 - c.age / 1.6), 1.2); } p.chips = p.chips.filter(c => c.age < 1.6); } };
 })();

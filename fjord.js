@@ -366,4 +366,11 @@
     pose('batherSwim', 8, (M, u) => { const a = Math.sin(u * TAU) * .35; M.box(0, .05, 0, .24, .26, .24, 0);
         for (const s of [-1, 1]) M.line([[s * .15, .05, .1], [s * (.35 + a * .3), .05, -.2 - a], [s * .1, .05, -.45 - a * .5]], 0); });
 
+    // An ice climber, facing the wall: helmet, bright jacket, an ice axe in each hand swinging in turn, crampons kicking in.
+    pose('iceClimber', 16, (M, u) => { const a = .5 + .5 * Math.sin(u * TAU), b = 1 - a, hip = [0, .9, .05], sh = [0, 1.42, -.02];
+        M.box(0, 1.5, -.02, .26, .26, .26, 0); M.box(0, 1.73, -.02, .3, .07, .3, 1); M.line([hip, sh], 0); M.line([[-.22, 1.38, -.02], [.22, 1.38, -.02]], 0);      // helmet, body, shoulders
+        for (const [s, r] of [[-1, a], [1, b]]) { const hand = [s * .3, 1.55 + r * .55, -.22 - r * .08]; M.line([[s * .22, 1.38, -.02], [s * .3, 1.3 + r * .2, -.15], hand], 0);      // arms
+            M.line([[hand[0], hand[1] - .12, hand[2] + .04], [hand[0], hand[1] + .3, hand[2] - .02], [hand[0], hand[1] + .3, hand[2] - .2]], 1); }      // the axes
+        for (const [s, r] of [[-1, b], [1, a]]) { const knee = [s * .16, .55 + r * .15, -.18], foot = [s * .2, .12 + r * .25, -.3]; M.line([[s * .1, .9, .05], knee, foot], 0); M.line([foot, [foot[0], foot[1] - .04, foot[2] - .12]], 1); } });      // legs and crampons
+
 })();
