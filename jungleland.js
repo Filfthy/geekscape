@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -97,6 +97,23 @@
                 if (b.at === null) { [b.x, b.y, b.z] = F; b.at = b.to; b.t = 0; }
                 if (b.at !== b.to) { const A = p.flowers[b.at], u = smooth(0, .4, b.t), arc = Math.sin(u * Math.PI) * .8; b.x = mix(A[0], F[0], u); b.y = mix(A[1], F[1], u) + arc; b.z = mix(A[2], F[2], u); b.yaw = Math.atan2(F[0] - A[0], -(F[2] - A[2])); b.tip = .15; if (b.t > .4) { b.at = b.to; b.t = 0; b.wait = .9 + rand() * 1.8; } }
                 else { b.x = F[0] + Math.sin(b.t * 2.3) * .05; b.y = F[1] + Math.sin(b.t * 3.1) * .08; b.z = F[2]; b.yaw = Math.atan2(-F[3], F[4]); b.tip = .55; if (b.t > b.wait) { b.to = Math.floor(rand() * p.flowers.length); b.t = 0; } } } } };
+    // A zipline: two big trees beside the way, a high deck round one and a lower deck round the other, a cable slung between, riders whizzing down it one after another.
+    const RIDERS = [[1, .15, .1], [1, .85, .1], [.2, .45, 1], [1, .3, .9]];
+    QUIET.zipline = { off: [22, 32], r: 26, tall: 20, sight: 420, slope: .6, again: 150,
+        make(p) { const W = flight.world, [ax, az] = ahead(p.h), dir = rand() < .5 ? 1 : -1; p.items = []; const D = [];
+            for (const [u, hk] of [[-24, .66], [24, .42]]) { const x = p.x + ax * u * dir, z = p.z + az * u * dir, g = W.surface(x, z) - .4; if (g < W.water(x, z) + .3 || fromWay(x, z) < 18) return false;
+                const k = [3, 1][D.length], s = 1.15, yaw = rand() * TAU, [lx, lz, H] = LEAN[k], ox = lx * .68 * s, oz = lz * .68 * s, tx = x + ox * Math.cos(yaw) - oz * Math.sin(yaw), tz = z + ox * Math.sin(yaw) + oz * Math.cos(yaw), ty = g + H * hk * s;
+                p.items.push({ m: 'canopyTree' + k, x, z, y: g, s, yaw, ink: INK[rand() < .5 ? 'e' : 'J'], step: 0 }, { m: 'canopyDeck', x: tx, z: tz, y: ty, s: 1, yaw: 0, ink: [.75, .48, .22] }); D.push([tx, ty, tz]); }
+            const [P, Q] = D, L = Math.hypot(Q[0] - P[0], Q[2] - P[2]), ux = (Q[0] - P[0]) / L, uz = (Q[2] - P[2]) / L; if (P[1] - Q[1] < 3) return false;
+            p.A = [P[0] + ux * 2.2, P[1] + 3.2, P[2] + uz * 2.2]; p.B = [Q[0] - ux * 2.2, Q[1] + 3.2, Q[2] - uz * 2.2]; p.L = L; p.posts = [[P[0] + ux * 2.2, P[1], P[2] + uz * 2.2], [Q[0] - ux * 2.2, Q[1], Q[2] - uz * 2.2]];
+            p.R = [0, 1].map(i => { const q = { m: 'zipRider', x: p.A[0], y: p.A[1], z: p.A[2], s: 1.15, yaw: Math.atan2(ux, -uz), ink: RIDERS[Math.floor(rand() * 4)], fade: 0 }; p.items.push(q); return { q, t: -i * 2.6, st: 'wait' }; }); },
+        tick(p, k, dt) { const { A, B } = p, sag = p.L * .035, at = t => [mix(A[0], B[0], t), mix(A[1], B[1], t) - sag * 4 * t * (1 - t), mix(A[2], B[2], t)], rope = [.85, .85, .9];
+            for (const P of p.posts) loose.line(P, [P[0], P[1] + 3.4, P[2]], [.75, .48, .22], k, 1.6);      // a post on each deck to hang the cable from
+            let pr = at(0); for (let i = 1; i <= 16; i++) { const P = at(i / 16); loose.line(pr, P, rope, k * .9, 1.3); pr = P; }
+            for (const R of p.R) { const q = R.q; R.t += dt; if (R.st === 'wait') { q.fade = 0; if (R.t > 0) { R.st = 'ride'; R.t = 0; R.u = 0; R.v = 2; q.ink = RIDERS[Math.floor(rand() * 4)]; } continue; }
+                if (R.st === 'ride') { R.v = Math.min(14, R.v + dt * 5); R.u += R.v * dt / p.L; const P = at(Math.min(1, R.u)); Object.assign(q, { x: P[0], y: P[1] - .05, z: P[2], fade: Math.min(1, R.t * 3), tip: -Math.atan2(A[1] - B[1], p.L) * .6 + Math.sin(R.t * 5) * .04 });
+                    if (R.u >= 1) { R.st = 'off'; R.t = 0; } continue; }
+                if (R.st === 'off') { q.fade = Math.max(0, 1 - R.t); if (R.t > 1) { R.st = 'wait'; R.t = -1.5 - rand() * 2; Object.assign(q, { x: A[0], y: A[1], z: A[2] }); } } } } };      // reach the lower deck, unclip, and the next one goes
     // A giant kapok standing out over the canopy, a harpy eagle circling over its crown; as we come near it folds and dives down across the way in front of us, then climbs back up.
     QUIET.kapok = { off: [26, 42], r: 10, tall: 52, sight: 900, slope: .5, again: 480,
         make(p) { const W = flight.world, h = W.height(p.x, p.z); if (h < W.water(p.x, p.z) + 1 || fromWay(p.x, p.z) < 24) return false;

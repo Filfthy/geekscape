@@ -378,4 +378,9 @@
             for (const t of [.55, 1]) { const q = t < 1 ? mid : e; BUILD.leaves(M, r, q[0], q[1] + 1.2, q[2], t < 1 ? 3.4 : 4.4, 0, 7, .42); } }      // flat clumps along each limb
         const nx = top[0] + 1.6, nz = top[2] - .4, ny = top[1] + 1.4; for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, b = a + 1.9; M.line([[nx + Math.cos(a) * 1.6, ny + (k % 2) * .25, nz + Math.sin(a) * 1.6], [nx + Math.cos(b) * 1.5, ny + .3, nz + Math.sin(b) * 1.5]], 10); }
         BUILD.kapokNest = [nx, ny + .35, nz]; });
+
+    // A zipline rider hanging from the trolley on the cable: arms up to the bar, legs dangling a little ahead, a white helmet.
+    make('zipRider', M => { M.line(Array.from({ length: 9 }, (_, i) => { const a = i / 8 * TAU; return [0, .05 + Math.sin(a) * .22, Math.cos(a) * .22]; }), 1); M.line([[0, -.15, 0], [0, -.95, 0]], 1);
+        M.line([[0, -1.2, 0], [0, -2.15, .1]], 0); for (const s of [-1, 1]) { M.line([[s * .28, -1.3, 0], [s * .18, -.7, -.05], [s * .06, -.25, 0]], 0); M.line([[s * .14, -2.15, .1], [s * .17, -2.55, -.4], [s * .17, -3.1, -.25]], 0); }
+        M.line([[-.28, -1.3, 0], [.28, -1.3, 0]], 0); M.line(Array.from({ length: 9 }, (_, i) => { const a = i / 8 * TAU; return [Math.cos(a) * .2, -.98 + Math.sin(a) * .2, 0]; }), 1); });
 })();
