@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate canoes canoes bigFlowers bigFlowers monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate canoes canoes bigFlowers bigFlowers monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate canoes canoes bigFlowers bigFlowers hippos hippos monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate canoes canoes bigFlowers bigFlowers hippos hippos monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -215,6 +215,16 @@
             p.fl = p.items.flatMap(q => Array.from({ length: 5 }, () => [q, rand() * TAU, 1.2 + rand() * 2.2, 1.5 + rand() * 2, (rand() < .5 ? -1 : 1) * (1.5 + rand() * 2)])); },
         tick(p, k, dt) { const T = flight.time; for (const F of p.fl) { const [q, a0, R, H, w] = F, a = a0 + T * w, x = q.x + Math.cos(a) * R * q.s, z = q.z + Math.sin(a) * R * q.s, y = q.y + H * q.s * .8 + Math.sin(T * 3 + a0) * .4;
             loose.line([x, y, z], [x + Math.cos(a + 1.6) * .18 * Math.sign(w), y, z + Math.sin(a + 1.6) * .18 * Math.sign(w)], [.85, 1, .4], k * .8, 1.6); } } };      // flies, drawn to them
+    // A pod of hippos lying in the river, backs and heads out of the water, and now and then one rears up and yawns, jaws gaping, tusks showing.
+    QUIET.hippos = { off: [14, 28], r: 9, tall: 3, sight: 380, wet: true, again: 160,
+        make(p) { const W = flight.world, w = W.water(p.x, p.z), deep = (x, z) => W.height(x, z) < w - 1.6 && fromWay(x, z) > 9; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; if (!deep(p.x + Math.cos(a) * 6, p.z + Math.sin(a) * 6)) return false; }
+            const [cx, cz] = onWay(p.s - 30), n = 3 + Math.floor(rand() * 3); p.w = w; p.items = [];
+            for (let i = 0; i < n * 4 && p.items.length < n; i++) { const a = rand() * TAU, r = rand() * 6, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (!deep(x, z) || p.items.some(q => Math.hypot(q.x - x, q.z - z) < 4.5)) continue;
+                p.items.push({ m: 'hippo', x, z, y: w, y0: w - .1 * rand(), s: 1.1 + rand() * .3, yaw: Math.atan2(cx - x, -(cz - z)) + (rand() - .5) * 1.4, ink: [.75, .5, 1], step: 0 }); }
+            if (p.items.length < 2) return false; p.yn = -1; p.wait = 1.5 + rand() * 2; },
+        tick(p, k, dt) { const T = flight.time; p.wait -= dt; if (p.yn < 0 && p.wait < 0) { p.yn = Math.floor(rand() * p.items.length); p.items[p.yn].step = 0; }
+            p.items.forEach((q, i) => { let lift = 0, tip = 0; if (i === p.yn) { q.step += dt / 2.8; if (q.step >= 1) { q.step = 0; p.yn = -1; p.wait = 3 + rand() * 4; } const e = Math.sin(Math.PI * q.step); lift = 1.1 * e; tip = .28 * e; }
+                q.y = q.y0 + lift + Math.sin(T * .9 + i * 2) * .06; q.tip = tip; }); } };
     // A river steamer churning up the river towards us, its stern wheel turning, smoke rising from its funnel, a wake spreading behind; it steers round the bends to keep in the water and clear of the way.
     QUIET.steamer = { off: [14, 30], r: 10, tall: 10, sight: 420, wet: true, again: 150,
         make(p) { const W = flight.world, w = W.water(p.x, p.z), S = .85, wet = (x, z) => W.height(x, z) < w - 1.2 && fromWay(x, z) > 8;

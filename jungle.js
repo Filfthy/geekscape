@@ -416,4 +416,18 @@
         const ring = (y, rr) => Array.from({ length: 10 }, (_, j) => { const a = j / 10 * TAU; return [Math.cos(a) * rr, y, Math.sin(a) * rr]; });
         M.loft([ring(0, 1.5), ring(.5, 1.65), ring(.72, 1.25)], 0, { hoops: [1, 2] }); M.faces(ring(.45, 1.35), [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7, 0, 7, 8, 0, 8, 9]);      // the cup, and its disc
         for (let j = 0; j < 9; j++) { const a = j / 9 * TAU, rr = j % 3 ? .75 : .35; M.line([[Math.cos(a) * rr, .45, Math.sin(a) * rr], [Math.cos(a) * rr, .8, Math.sin(a) * rr]], 4); } });      // spikes in the disc
+
+    // A hippo lying in the river, its back and the top of its head out of the water (y 0 is the water line); through the cycle it rears its head and yawns, the jaws gaping, tusks showing.
+    pose('hippo', 16, (M, u) => { const al = .95 * Math.pow(Math.sin(Math.PI * u), 2), hy = -.2, hz = .9, up = ([x, y, z], a) => { const c = Math.cos(a), sn = Math.sin(a), dy = y - hy, dz = z - hz; return [x, hy + dy * c - dz * sn, hz + dy * sn + dz * c]; };
+        const ell = (cz, cy, rx, ry, rz) => [-.9, -.55, -.15, .25, .62, .9].map(t => Array.from({ length: 10 }, (_, j) => { const a = j / 10 * TAU, k = Math.sqrt(1 - t * t); return [Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k, cz + t * rz]; }));
+        M.loft(ell(4.4, -.7, 1.9, 1.6, 3.1), 0, { caps: true, hoops: [2, 3] });      // the back
+        const sec = (z, w, top, lo) => [[-w, lo, z], [-w, (lo + top) / 2, z], [-w * .7, top, z], [w * .7, top, z], [w, (lo + top) / 2, z], [w, lo, z]];
+        const U = [sec(1.3, 1, .8, hy), sec(.3, .9, .82, hy), sec(-.8, .75, .58, hy), sec(-1.6, .92, .58, hy), sec(-2.3, .82, .42, hy), sec(-2.55, .45, .25, hy)].map(r => r.map(q => up(q, al)));
+        M.loft(U, 0, { caps: true, hoops: [1, 3] });      // the head and upper jaw
+        const L = [sec(1, .9, hy, -1), sec(-.5, .7, hy, -.95), sec(-1.6, .85, hy, -.85), sec(-2.4, .7, hy, -.6)].map(r => r.map(q => up(q, -al * .5))); M.loft(L, 0, { caps: true }); M.line([[-.4, hy - .05, .4], [-.5, hy - .05, -1.2], [0, hy - .05, -1.8], [.5, hy - .05, -1.2], [.4, hy - .05, .4]].map(q => up(q, -al * .5)), 2);      // the lower jaw, and the tongue in it
+        M.line([U[1][0], U[2][0], U[3][0], U[4][0], U[5][0], U[5][5], U[4][5], U[3][5], U[2][5], U[1][5]], 2); M.line([L[0][2], L[1][2], L[2][2], L[3][2], L[3][3], L[2][3], L[1][3], L[0][3]], 2);      // the inside of the mouth
+        for (const sd of [-1, 1]) { const t0 = up([sd * .62, hy + .02, -2.05], -al * .5); M.line([t0, up([sd * .58, hy + .55, -2.15], -al * .5)], 1); for (const x of [.22, .42]) M.line([up([sd * x, hy, -2.25], -al * .5), up([sd * x, hy + .22, -2.27], -al * .5)], 1); const t1 = up([sd * .55, hy - .02, -2.1], al); M.line([t1, up([sd * .52, hy - .32, -2.15], al)], 1);      // tusks, below and above
+            const e = up([sd * .55, .95, .45], al); M.line(Array.from({ length: 6 }, (_, j) => { const a = j / 6 * TAU; return [e[0] + Math.cos(a) * .2, e[1] + Math.sin(a) * .16, e[2]]; }), 1, true);      // an eye up on its turret
+            const ea = up([sd * .62, 1.05, 1.15], al); M.line([[ea[0] - sd * .05, ea[1] - .1, ea[2]], [ea[0] + sd * .18, ea[1] + .3, ea[2] + .1], [ea[0] + sd * .3, ea[1] - .05, ea[2] + .05]], 0);      // an ear
+            const n = up([sd * .32, .6, -2.05], al); M.line(Array.from({ length: 5 }, (_, j) => { const a = j / 5 * TAU; return [n[0] + Math.cos(a) * .1, n[1] + .02, n[2] + Math.sin(a) * .14]; }), 0, true); } });      // a nostril
 })();
