@@ -172,6 +172,7 @@ const draw = (() => {
         layout(location = 0) in vec4 aPlace;     // where, and how big
         layout(location = 1) in vec4 aPose;      // turned, step of the walk, tipped, brightness
         layout(location = 2) in vec3 aInk;
+        float roomy(uint w) { float room = float(w) / 65535.0 * uBusy.x * aPlace.w * uScreen.y * 1.25 / distance(uEye, aPlace.xyz) / uWidth; return smoothstep(2.6, 3.8, room); }
         ivec2 cell(int i) { return ivec2(i & 2047, i >> 11); }
         uvec4 link(int i) { return texelFetch(uLinks, cell(uLinksAt + i), 0); }
         vec3 point(int i) {
@@ -186,7 +187,8 @@ const draw = (() => {
     const modelFaces = program(COMMON + PLACE + `
         void main() {
             if (distance(uEye, aPlace.xyz) > mix(uFade.x, uFade.y, 0.75)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }    // too faint to hide anything
-            gl_Position = seen(point(int(link(gl_VertexID / 3)[gl_VertexID % 3])));
+            uvec4 t = link(gl_VertexID / 3); if (t.w > 0u && roomy(t.w) < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+            gl_Position = seen(point(int(t[gl_VertexID % 3])));
         }`, BLACK);
     const INKS = ['w', 'r', 'g', 'y', 'c', 'm', 'u', 'o', 't', 'b', 'v', 'A'].map(k => `vec3(${INK[k].map(x => x.toFixed(3))})`).join(', ');
     const modelLines = program(COMMON + PLACE + LINE + `
@@ -194,7 +196,8 @@ const draw = (() => {
         void main() {
             uvec4 e = link(gl_VertexID / 6); int corner = CORNER[gl_VertexID % 6];
             float d = distance(uEye, aPlace.xyz), k = (1.0 - smoothstep(mix(uFade.x, uFade.y, 0.6), uFade.y, d)) * mix(1.0, 0.55, smoothstep(150.0, 900.0, d)) * aPose.w * uLit;
-            k *= clamp(aPlace.w * uBusy.x * uScreen.y * 1.25 / d / uBusy.y, uFade.z, 1.0);    // dimmer as its lines crowd together
+            if (e.w > 0u) k *= roomy(e.w);      // this one's lines know how much room they have: too little, and it is left out
+            else k *= clamp(aPlace.w * uBusy.x * uScreen.y * 1.25 / d / uBusy.y, uFade.z, 1.0);    // dimmer as its lines crowd together
             if (k < 0.012) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
             vColour = murky((e.z > 0u ? INKS[int(e.z) - 1] : aInk) * k, d);
             gl_Position = stroke(seen(point(int(e.x))), seen(point(int(e.y))), corner, uWidth * mix(1.05, 0.7, smoothstep(40.0, 420.0, d)));
@@ -257,12 +260,12 @@ const draw = (() => {
     }
     // All the models, packed end to end in two textures.
     let points = 0, links = 0; const packed = {};
-    for (const [k, M] of Object.entries(MODELS)) { packed[k] = { points, edges: links, faces: links + M.e.length / 3, edgeCount: M.e.length / 3, faceCount: M.t.length / 3, n: M.n, frames: M.p.length, tail: !!M.tail, size: M.size, tint: M.tint, bold: +(M.bold === true ? 3 : M.bold === false ? 1 : M.bold ?? (M.tint ? 3 : 1)) }; points += M.n * M.p.length; links += M.e.length / 3 + M.t.length / 3; }
+    for (const [k, M] of Object.entries(MODELS)) { packed[k] = { points, edges: links, faces: links + M.e.length / 3, edgeCount: M.e.length / 3, faceCount: M.t.length / 3, n: M.n, frames: M.p.length, tail: !!M.tail, size: M.size, tint: M.tint, lift: M.tint && !(M.gap && M.size < 24) ? 1.25 : 1, bold: M.gap ? 1 : +(M.bold === true ? 3 : M.bold === false ? 1 : M.bold ?? (M.tint ? 3 : 1)) }; points += M.n * M.p.length; links += M.e.length / 3 + M.t.length / 3; }
     const rows = n => Math.ceil(n / 2048), P = new Float32Array(rows(points) * 2048 * 4), E = new Uint16Array(rows(links) * 2048 * 4);
     for (const [k, M] of Object.entries(MODELS)) {
         const at = packed[k]; let i = at.points * 4; for (const f of M.p) for (let j = 0; j < f.length; j += 3) { P[i] = f[j]; P[i + 1] = f[j + 1]; P[i + 2] = f[j + 2]; i += 4; }
-        i = at.edges * 4; for (let j = 0; j < M.e.length; j += 3, i += 4) { E[i] = M.e[j]; E[i + 1] = M.e[j + 1]; E[i + 2] = M.e[j + 2]; }
-        for (let j = 0; j < M.t.length; j += 3, i += 4) { E[i] = M.t[j]; E[i + 1] = M.t[j + 1]; E[i + 2] = M.t[j + 2]; }
+        i = at.edges * 4; for (let j = 0; j < M.e.length; j += 3, i += 4) { E[i] = M.e[j]; E[i + 1] = M.e[j + 1]; E[i + 2] = M.e[j + 2]; E[i + 3] = M.gap ? Math.max(1, Math.round(Math.min(1, M.gap[j / 3]) * 65535)) : 0; }
+        for (let j = 0; j < M.t.length; j += 3, i += 4) { E[i] = M.t[j]; E[i + 1] = M.t[j + 1]; E[i + 2] = M.t[j + 2]; E[i + 3] = M.solid ? Math.round(Math.min(1, M.solid[j / 3]) * 65535) : 0; }
     }
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     const pointTexture = texture(gl.RGBA32F, 2048, rows(points)); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 2048, rows(points), gl.RGBA, gl.FLOAT, P);
@@ -276,7 +279,7 @@ const draw = (() => {
             [[4, 0], [4, 16], [3, 32]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 44, o); gl.vertexAttribDivisor(i, 1); }); gl.bindVertexArray(null); }
         fill(items) {
             this.count = items.length; if (!items.length) return; const d = new Float32Array(items.length * 11); let i = 0; const tint = this.model.tint;      // a model with a tint is that colour wherever it stands, whatever it is asked for in
-            for (const q of items) { d[i] = q.x - base[0]; d[i + 1] = q.y; d[i + 2] = q.z - base[1]; d[i + 3] = q.s; d[i + 4] = q.yaw; d[i + 5] = q.step || 0; d[i + 6] = q.tip || 0; d[i + 7] = (q.bright ?? 1) * (tint ? 1.25 : 1); const ink = tint || q.ink; d[i + 8] = ink[0]; d[i + 9] = ink[1]; d[i + 10] = ink[2]; i += 11; }
+            for (const q of items) { d[i] = q.x - base[0]; d[i + 1] = q.y; d[i + 2] = q.z - base[1]; d[i + 3] = q.s; d[i + 4] = q.yaw; d[i + 5] = q.step || 0; d[i + 6] = q.tip || 0; d[i + 7] = (q.bright ?? 1) * this.model.lift; const ink = tint || q.ink; d[i + 8] = ink[0]; d[i + 9] = ink[1]; d[i + 10] = ink[2]; i += 11; }
             gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
         }
     }
