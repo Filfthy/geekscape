@@ -534,9 +534,12 @@
     QUIET.tepui = { off: [290, 340], r: 150, tall: 150, sight: 2000, again: 900,
         make(p) { const W = flight.world, dx = p.x - onWay(p.s)[0], dz = p.z - onWay(p.s)[1], d = Math.hypot(dx, dz) || 1, yaw = Math.atan2(-dx / d, dz / d);
             let lo = 0; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, x = p.x + Math.cos(a) * 150, z = p.z + Math.sin(a) * 150; if (fromWay(x, z) < 60 || W.height(x, z) < W.water(x, z) - .5) return false; lo += (W.height(x, z) + W.height(p.x + Math.cos(a) * 80, p.z + Math.sin(a) * 80)) / 48; }
-            const mesa = { m: 'tepui', x: p.x, y: lo, z: p.z, s: 3, yaw, far: true, ink: [1, .48, .32], step: 0 }; p.items = [mesa];
+            const mesa = { m: 'tepui', x: p.x, y: lo, z: p.z, s: 3, yaw, far: true, ink: [1, .48, .32], step: 0 };
+            p.pteros = Array.from({ length: 3 }, (_, i) => ({ m: 'pterosaur', x: p.x, y: lo + 160, z: p.z, s: 4.6, yaw: 0, ink: [1, .45, .2], step: 0, far: true, a: rand() * TAU, R: 60 + i * 30 + rand() * 12, w: (rand() < .5 ? -1 : 1) * (.08 + rand() * .04), h: 168 + i * 16 + rand() * 10, fl: 2 + rand() * 6, flaps: 0 })); p.items = [mesa, ...p.pteros];      // pterosaurs gliding round the top
             const lip = onModel(mesa, 0, 44, -39), foot = W.height(lip[0], lip[2]); Object.assign(p, { mesa, lip, foot, far: true, r0: 150, x0: p.x, z0: p.z, fx: -dx / d, fz: -dz / d, clouds: Array.from({ length: 3 }, (_, i) => ({ a: rand() * TAU, y: 18 + i * 15 + rand() * 6, v: (rand() < .5 ? -1 : 1) * (.02 + rand() * .02) })) }); },
         tick(p, k, dt) { const T = flight.time, L = p.lip, ink = [.3, .92, 1], H = L[1] - p.foot, ax = -p.fz, az = p.fx;
+            for (const q of p.pteros) { q.a += q.w * dt; const sg = Math.sign(q.w); q.x = p.x + Math.cos(q.a) * q.R; q.z = p.z + Math.sin(q.a) * q.R; q.y = p.mesa.y + q.h + Math.sin(T * .3 + q.R) * 8; q.yaw = Math.atan2(-Math.sin(q.a) * sg, -Math.cos(q.a) * sg);
+                if ((q.fl -= dt) < 0) { q.fl = 6 + rand() * 7; q.flaps = 2; } if (q.flaps > 0) { q.step += dt * .5; if (q.step >= 1) { q.step -= 1; q.flaps--; } } else q.step = 0; }      // mostly gliding, now and then two slow beats
             for (let j = 0; j < 9; j++) { const side = (j / 8 - .5) * 11; let last = null;
                 for (let i = 0; i <= 16; i++) { const u = i / 16, w = side * (1 + u * 2.4) + Math.sin(T * 1.3 + u * 5 + j) * u * 1.8, q = [L[0] + ax * w + p.fx * (u * u * 6), L[1] - u * H, L[2] + az * w + p.fz * (u * u * 6)];
                     if (last) { const run = ((u * 4 - T * .9 + j * .31) % 1 + 1) % 1; if (run < .55 || run > .6 && run < .92) loose.line(last, q, ink, k * (1 - u * .35), 3); } last = q; } }      // the falls, a long way down

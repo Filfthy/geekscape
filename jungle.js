@@ -603,4 +603,14 @@
         M.loft([Array.from({ length: 8 }, (_, j) => [Math.cos(j / 8 * TAU) * .62, 1.9, z + Math.sin(j / 8 * TAU) * .62]), Array.from({ length: 8 }, () => [0, 2.3, z])], 4, { caps: [true, false], hoops: true });      // the straw hat
         const hand = [.32 + .15 * sw, 1.05, z + .35], tip = [.55 + .9 * sw, -.5, z + 1.9]; M.line([[.3, 1.25, z], hand], 5); M.line([[-.3, 1.25, z], [.1 + .15 * sw, 1, z + .4]], 5); M.line([[hand[0] - .3, hand[1] + .35, hand[2] - .4], tip], 10); });      // sculling the oar
 
+    // A pterosaur, soaring: a long beak and a swept-back crest, leathery wings from its long fourth finger back to its ankles, beating slowly now and then.
+    pose('pterosaur', 16, (M, u) => { const f = Math.sin(u * TAU), ring = (z, rx, ry, y = 0) => Array.from({ length: 6 }, (_, i) => [Math.cos(i / 6 * TAU) * rx, y + Math.sin(i / 6 * TAU) * ry, z]);
+        M.loft([ring(-2.2, .2, .22, .15), ring(-1.2, .42, .4), ring(0, .58, .5), ring(1.3, .4, .36, -.05), ring(2.6, .08, .08, -.1)], 0, { caps: true, hoops: [2] });      // the body
+        M.loft([ring(-2.2, .26, .3, .2), ring(-2.9, .3, .36, .3), ring(-6.4, .02, .03, .05)].map((r, i) => i === 2 ? r : r), 0, { caps: true, hoops: [1] });      // the head and the long beak
+        M.faces([[0, .5, -2.8], [0, 1.5, -1.2], [0, .45, -2]], [0, 1, 2]); M.line([[0, .5, -2.8], [0, 1.5, -1.2], [0, .45, -2]], 4, true);      // the crest
+        M.line([[-.22, .42, -3.05], [-.3, .45, -2.8]], 4); M.line([[.22, .42, -3.05], [.3, .45, -2.8]], 4);      // its eyes
+        for (const sd of [-1, 1]) { const S = [sd * .45, .1, -1], E = [sd * 2.6, .35 + f * .45, -.7], W = [sd * 3.9, .45 + f * .8, -1.2], T = [sd * 7.6, .15 + f * 1.5, .7], A = [sd * 1, -.25, 2.3], H = [sd * .4, -.1, 1.2], mid = [sd * 4.2, f * .7 - .05, 1.6];
+            M.faces([S, E, W, T, mid, A, H], [0, 1, 6, 1, 5, 6, 1, 2, 5, 2, 4, 5, 2, 3, 4]); M.line([S, E, W, T], 0); M.line([T, mid, A, H], 2);      // the wing, its bones along the front and the soft edge behind
+            M.line([W, [W[0] + sd * .2, W[1] + .1, W[2] - .5]], 0); M.line([H, A, [A[0] + sd * .15, A[1] - .1, A[2] + .7]], 0); } });      // a thumb claw, the legs trailing
+
 })();
