@@ -469,4 +469,25 @@
             M.line([hand, [sx, 1.45 + bob, z0 - 1.05]], 4); }      // the reins
     });
 
+    // A skater: leaning into the stride, one leg gliding and the other pushing out behind, arms swinging, a red scarf streaming and a bobble hat.
+    pose('skater', 16, (M, u) => { const a = Math.sin(u * TAU), L = Math.max(0, a), Rr = Math.max(0, -a), hip = [0, .92, 0], sh = [0, 1.42, -.28];
+        const sec = (c, w, d) => [[c[0] - w, c[1], c[2] - d], [c[0] + w, c[1], c[2] - d], [c[0] + w, c[1], c[2] + d], [c[0] - w, c[1], c[2] + d]];
+        M.loft([sec(hip, .16, .12), sec([0, 1.15, -.13], .19, .13), sec(sh, .22, .12)], 0, { caps: true });      // the body
+        const hex = (y, rad, z = -.34) => Array.from({ length: 6 }, (_, i) => [Math.cos(i / 6 * TAU) * rad, y, z + Math.sin(i / 6 * TAU) * rad]); M.loft([hex(1.4, .07, -.3), hex(1.55, .12), hex(1.68, .11)], 0, { caps: true });      // the head
+        M.loft([hex(1.66, .125), hex(1.76, .09, -.33), hex(1.8, .03, -.32)], 2, { caps: true }); M.line([[-.04, 1.83, -.32], [.04, 1.83, -.32]], 1);      // a bobble hat
+        M.line([[-.14, 1.47, -.28], [.14, 1.47, -.28]], 2); M.line([[.08, 1.47, -.2], [.18, 1.42, .15 + .05 * a], [.22, 1.38, .45 + .08 * a]], 2);      // the scarf, its end streaming back
+        M.line([[-.25, 1.38, -.28], [-.38, 1.12, -.2 - .3 * a], [-.34, .9, -.15 - .45 * a]], 0); M.line([[.25, 1.38, -.28], [.38, 1.12, -.2 + .3 * a], [.34, .9, -.15 + .45 * a]], 0);      // arms swinging
+        for (const [sd, e] of [[-1, L], [1, Rr]]) { const ft = [sd * (.12 + .5 * e), .04 + .1 * e, .05 + .35 * e], kn = [sd * (.1 + .25 * e), .5, -.12 + .1 * e];
+            M.line([[sd * .1, hip[1], hip[2]], kn, ft], 0); M.line([[ft[0], 0, ft[2] - .28], [ft[0], 0, ft[2] + .26]], 1); } });      // legs, and the blades
+    // A frozen inlet: a sheet of ice with a ragged edge, cracks across it and the curling tracks of skates.
+    make('skateIce', M => { const r = stream(9300), n = 22, pts = Array.from({ length: n }, (_, i) => { const a = i / n * TAU, rad = 14 * (.82 + r() * .3); return [Math.cos(a) * rad, 0, Math.sin(a) * rad]; });
+        M.faces([[0, 0, 0], ...pts], pts.flatMap((_, i) => [0, i + 1, (i + 1) % n + 1])); M.line(pts, 1, true);
+        for (let k = 0; k < 5; k++) { const cx = (r() - .5) * 8, cz = (r() - .5) * 8, rx = 3 + r() * 5, rz = 2 + r() * 4, a0 = r() * TAU, len = 2 + r() * 3; M.line(Array.from({ length: 12 }, (_, i) => { const a = a0 + i / 11 * len; return [cx + Math.cos(a) * rx, .02, cz + Math.sin(a) * rz]; }), 5); }      // skate tracks
+        for (let k = 0; k < 4; k++) { let x = (r() - .5) * 10, z = (r() - .5) * 10; const P = [[x, .02, z]]; for (let i = 0; i < 4; i++) { x += (r() - .5) * 5; z += (r() - .5) * 5; P.push([x, .02, z]); } M.line(P, 1); } });      // cracks
+    // An ice-fishing hut: a little red hut with a snowy roof, and a fisherman on a bucket beside his hole in the ice, rod out.
+    make('iceHut', M => { M.box(0, 0, 0, 1.8, 1.5, 1.6, 2); gable(M, 1.8, 1.6, 1.5, .7, .15, 1); M.line([[-.35, 0, -.81], [-.35, 1.1, -.81], [.35, 1.1, -.81], [.35, 0, -.81]], 4);
+        M.box(1.6, 0, -1, .4, .45, .4, 5); M.loft([[[1.42, .45, -1.15], [1.78, .45, -1.15], [1.78, .45, -.85], [1.42, .45, -.85]], [[1.45, 1.05, -1.2], [1.75, 1.05, -1.2], [1.75, 1.05, -.9], [1.45, 1.05, -.9]]], 0, { caps: true });      // the fisherman sitting on a bucket
+        M.box(1.6, 1.05, -1.08, .26, .28, .26, 0); M.line([[1.45, .85, -1.3], [1.6, .7, -1.7], [1.9, .9, -2.5]], 0); M.line([[1.9, .9, -2.5], [1.95, 0, -2.6]], 1);      // his head, his rod and its line
+        M.line(Array.from({ length: 8 }, (_, i) => [1.95 + Math.cos(i / 8 * TAU) * .3, .02, -2.6 + Math.sin(i / 8 * TAU) * .3]), 5, true); });      // the hole
+
 })();
