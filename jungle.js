@@ -651,6 +651,16 @@
         for (let k = 0; k < 14; k++) { const th = .35 + (Math.PI - .7) * (k + .5) / 14 + rnd() * .1, cx = S / 2 * Math.cos(th), cy = U * Math.sin(th) - 4.5 - 3 * (1 - Math.sin(th)), z = rnd() * D * .8, l = 3 + Math.abs(rnd()) * 12;      // vines hanging from the underside
             M.line([[cx, cy, z], [cx + rnd() * .8, cy - l * .5, z + rnd() * .6], [cx + rnd(), cy - l, z + rnd()]], 3); } });
 
+    // A piranha mid-leap: a deep, flat-sided silver body with a red belly, an underbite of white teeth and a forked tail. u runs through the leap, nose up rising, nose down falling.
+    pose('piranha', 8, (M, u) => { const a = .75 - 1.5 * u, ca = Math.cos(a), sa = Math.sin(a), R = ([x, y, z]) => [x, y * ca - z * sa, y * sa + z * ca];
+        const rings = [[-.55, .05, .02], [-.42, .2, .02], [-.2, .3, .01], [.05, .3, 0], [.28, .2, .02], [.42, .07, .02]].map(([z, r, dy]) => Array.from({ length: 6 }, (_, i) => R([Math.cos(i / 6 * TAU) * r * .42, Math.sin(i / 6 * TAU) * r + dy, z])));
+        M.loft(rings, 0, { hoops: [2, 3] });
+        const tail = [[0, 0, .4], [0, .26, .66], [0, .05, .56], [0, -.26, .66]].map(R); M.faces(tail, [0, 1, 2, 0, 2, 3]); M.line(tail, 0, true);
+        const fin = [[0, .28, -.05], [0, .42, .12], [0, .22, .22]].map(R); M.faces(fin, [0, 1, 2]); M.line(fin, 0, true);
+        M.line([[-.07, -.16, -.38], [-.09, -.22, -.2], [-.09, -.24, .05], [-.07, -.18, .26]].map(R), 2); M.line([[.07, -.16, -.38], [.09, -.22, -.2], [.09, -.24, .05], [.07, -.18, .26]].map(R), 2);      // the red belly
+        M.line([[-.07, -.04, -.57], [-.05, .01, -.53], [-.03, -.04, -.55], [0, .01, -.52], [.03, -.04, -.55], [.05, .01, -.53], [.07, -.04, -.57]].map(R), 1);      // the teeth
+        for (const x of [-.11, .11]) M.line([[x, .1, -.38], [x, .14, -.34], [x, .1, -.3], [x, .06, -.34], [x, .1, -.38]].map(R), 4); });      // eyes
+
     // A paper sky lantern: a tall tapering paper shade open at the bottom, a small flame burning inside.
     make('skyLantern', M => { const sq = (y, w) => [[-w, y, -w], [w, y, -w], [w, y, w], [-w, y, w]], B = sq(0, .42), T = sq(1.15, .55);
         M.faces([...B, ...T], [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7, 4, 5, 6, 4, 6, 7]); M.line(B, 0, true); M.line(T, 0, true); for (let i = 0; i < 4; i++) M.line([B[i], T[i]], 0);
