@@ -367,4 +367,15 @@
     make('glowLog', M => { const r = stream(78); M.loft([-3.2, -1, 1, 3.2].map((x, i) => Array.from({ length: 8 }, (_, k) => { const a = k / 8 * TAU, R = [.55, .6, .58, .5][i]; return [x, .5 + Math.sin(a) * R, Math.cos(a) * R]; })), 10, { hoops: [0, 3] });
         for (let k = 0; k < 9; k++) { const x = -2.8 + k * .7 + (r() - .5) * .3, side = r() < .5 ? -1 : 1, y = .5 + (r() - .2) * .4, R = .25 + r() * .25, P = Array.from({ length: 7 }, (_, i) => { const a = i / 6 * Math.PI; return [x + Math.cos(a) * R, y, side * (.55 + Math.sin(a) * R * .9)]; }); M.faces(P, [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6]); M.line(P, 0); M.line([P[0], P[6]], 0); }      // shelf fungi along both sides
         for (let k = 0; k < 4; k++) { const x = -2 + k * 1.3 + r() * .4; M.line([[x, .95, (r() - .5) * .3], [x + .05, 1.35, 0]], 1); cap(M, x + .05, 1.35, 0, .16, 6); } });
+
+    // The kapok: a giant standing out over the canopy, a pale straight trunk on great buttress roots, a wide flat crown of long limbs, a nest of sticks in the fork.
+    make('kapok', M => { const r = stream(5300), H = 44, top = [.5, H * .82, .3];
+        tube(M, [[0, -.6, 0, 2], [0, 9, 0, 1.35], [.3, H * .5, .15, 1.1], [...top, .9]], 10, 8, { hoops: [0, 1] });
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + r() * .3, c = Math.cos(a), sn = Math.sin(a), L = 4.5 + r() * 2.5, P = [[c * 1.1, 8 + r() * 2, sn * 1.1], [c * (1.6 + L * .25), 3.2, sn * (1.6 + L * .25)], [c * (1.3 + L), -.2, sn * (1.3 + L)], [c * 1.3, -.2, sn * 1.3]];
+            M.faces(P, [0, 1, 3, 1, 2, 3]); M.line(P, 10, true); M.line([[c * 1.4, 4.5, sn * 1.4], [c * (1.3 + L * .55), 1.2, sn * (1.3 + L * .55)]], 10); }      // the buttresses, fins of root
+        const ends = []; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + r() * .4, d = 10 + r() * 4, rise = 3 + r() * 3, c = Math.cos(a), sn = Math.sin(a), mid = [top[0] + c * d * .45, top[1] + rise * .7, top[2] + sn * d * .45], e = [top[0] + c * d, top[1] + rise, top[2] + sn * d];
+            tube(M, [[...top, .7], [...mid, .45], [...e, .22]], 10, 5, { hoops: false }); ends.push(e);
+            for (const t of [.55, 1]) { const q = t < 1 ? mid : e; BUILD.leaves(M, r, q[0], q[1] + 1.2, q[2], t < 1 ? 3.4 : 4.4, 0, 7, .42); } }      // flat clumps along each limb
+        const nx = top[0] + 1.6, nz = top[2] - .4, ny = top[1] + 1.4; for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, b = a + 1.9; M.line([[nx + Math.cos(a) * 1.6, ny + (k % 2) * .25, nz + Math.sin(a) * 1.6], [nx + Math.cos(b) * 1.5, ny + .3, nz + Math.sin(b) * 1.5]], 10); }
+        BUILD.kapokNest = [nx, ny + .35, nz]; });
 })();

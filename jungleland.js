@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
-    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok monkeys monkeys crocs crocs botos botos capybaras capybaras lilies lilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies canoes jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas camp lone lone';
+    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras lilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -97,6 +97,18 @@
                 if (b.at === null) { [b.x, b.y, b.z] = F; b.at = b.to; b.t = 0; }
                 if (b.at !== b.to) { const A = p.flowers[b.at], u = smooth(0, .4, b.t), arc = Math.sin(u * Math.PI) * .8; b.x = mix(A[0], F[0], u); b.y = mix(A[1], F[1], u) + arc; b.z = mix(A[2], F[2], u); b.yaw = Math.atan2(F[0] - A[0], -(F[2] - A[2])); b.tip = .15; if (b.t > .4) { b.at = b.to; b.t = 0; b.wait = .9 + rand() * 1.8; } }
                 else { b.x = F[0] + Math.sin(b.t * 2.3) * .05; b.y = F[1] + Math.sin(b.t * 3.1) * .08; b.z = F[2]; b.yaw = Math.atan2(-F[3], F[4]); b.tip = .55; if (b.t > b.wait) { b.to = Math.floor(rand() * p.flowers.length); b.t = 0; } } } } };
+    // A giant kapok standing out over the canopy, a harpy eagle circling over its crown; as we come near it folds and dives down across the way in front of us, then climbs back up.
+    QUIET.kapok = { off: [26, 42], r: 10, tall: 52, sight: 900, slope: .5, again: 480,
+        make(p) { const W = flight.world, h = W.height(p.x, p.z); if (h < W.water(p.x, p.z) + 1 || fromWay(p.x, p.z) < 24) return false;
+            const S = 1.15, yaw = rand() * TAU, q = { m: 'kapok', x: p.x, z: p.z, y: h - .4, s: S, yaw, ink: [.25, 1, .35] }, top = onModel(q, .5, 44 * .82 + 6, .3);
+            p.c = top; p.items = [q, { m: 'seaEagle', x: top[0], y: top[1] + 6, z: top[2], s: 3, yaw: 0, ink: [.72, .75, .82], step: rand() }]; Object.assign(p, { a: rand() * TAU, w: rand() < .5 ? -.35 : .35, mode: 'circle', t: 0 }); },
+        tick(p, k, dt) { const e = p.items[1], f = flight, R = 13; e.step = (e.step + dt * (p.mode === 'dive' ? .9 : .35)) % 1;
+            if (p.mode === 'circle') { p.a += p.w * dt; const sg = Math.sign(p.w), fx = -Math.sin(p.a) * sg, fz = Math.cos(p.a) * sg; Object.assign(e, { x: p.c[0] + Math.cos(p.a) * R, z: p.c[2] + Math.sin(p.a) * R, y: p.c[1] + 6 + Math.sin(f.time * .4) * 1.5, yaw: Math.atan2(fx, -fz), tip: 0 });
+                const gap = p.s - way.at; if (!p.done && gap < 125 && gap > 75) { const [cx, cz, hd] = onWay(p.s), [ax, az] = ahead(hd), out = Math.sign((p.c[0] - cx) * -az + (p.c[2] - cz) * ax) || 1, C = [cx, f.y + 8, cz], P0 = [e.x, e.y, e.z], P2 = [cx + az * out * 45, p.c[1] + 2, cz - ax * out * 45];
+                    p.T = clamp(2 * (gap - 42) / Math.max(20, f.speed || 40), 2.4, 8); p.B = [P0, P0.map((v, i) => 2 * C[i] - (v + P2[i]) / 2), P2]; p.mode = 'dive'; p.u = 0; p.done = true; } }      // fold and dive, to cross the way ahead of us at about our height
+            else { p.u += dt; const u = Math.min(1, p.u / (p.mode === 'dive' ? p.T : 7)), [A, B, C] = p.B, at = t => A.map((v, i) => (1 - t) * (1 - t) * v + 2 * (1 - t) * t * B[i] + t * t * C[i]), P = at(u), N = at(Math.min(1, u + .02)), dx = N[0] - P[0], dy = N[1] - P[1], dz = N[2] - P[2];
+                if (Math.hypot(dx, dz) > 1e-4) Object.assign(e, { yaw: Math.atan2(dx, -dz), tip: clamp(Math.atan2(dy, Math.hypot(dx, dz)), -.7, .5) }); Object.assign(e, { x: P[0], y: P[1], z: P[2] });
+                if (u >= 1) { if (p.mode === 'dive') { const back = [p.c[0] + Math.cos(p.a) * R, p.c[1] + 6, p.c[2] + Math.sin(p.a) * R], mid = [(C[0] + back[0]) / 2, Math.max(C[1], back[1]) + 4, (C[2] + back[2]) / 2]; p.B = [C, mid, back]; p.mode = 'climb'; p.u = 0; } else p.mode = 'circle'; } } } };      // then climb back up to circle the crown
     // Glowing fungi on the forest floor beside the way: clusters of luminous mushrooms and a fallen log of shelf fungi, pulsing softly, spores drifting up from them.
     const GLOW = [[.2, 1, .85], [.45, 1, .3], [.55, .45, 1]];
     QUIET.glowFungi = { off: [6, 15], r: 4, tall: 1, sight: 220, blind: true, again: 20,
