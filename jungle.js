@@ -712,10 +712,9 @@
         M.line([[-.07, -.04, -.57], [-.05, .01, -.53], [-.03, -.04, -.55], [0, .01, -.52], [.03, -.04, -.55], [.05, .01, -.53], [.07, -.04, -.57]].map(R), 1);      // the teeth
         for (const x of [-.11, .11]) M.line([[x, .1, -.38], [x, .14, -.34], [x, .1, -.3], [x, .06, -.34], [x, .1, -.38]].map(R), 4); });      // eyes
 
-    // A paper sky lantern: a tall tapering paper shade open at the bottom, a small flame burning inside.
-    make('skyLantern', M => { const sq = (y, w) => [[-w, y, -w], [w, y, -w], [w, y, w], [-w, y, w]], B = sq(0, .42), T = sq(1.15, .55);
-        M.faces([...B, ...T], [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7, 4, 5, 6, 4, 6, 7]); M.line(B, 0, true); M.line(T, 0, true); for (let i = 0; i < 4; i++) M.line([B[i], T[i]], 0);
-        M.line([[-.42, 0, 0], [.42, 0, 0]], 0); M.line([[0, .05, 0], [0, .35, 0]], 4); M.line([[-.08, .12, 0], [0, .35, 0], [.08, .12, 0]], 4); });
+    // A paper lantern let go into the sky: round and ribbed, a gold cap at each end, a flame burning in the bottom of it and a red tassel hanging down.
+    make('skyLantern', M => { const ring = (y, w, n = 10) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [Math.cos(a) * w, y, Math.sin(a) * w]; }); M.loft([[.1, .3], [.24, .5], [.48, .62], [.76, .62], [1, .5], [1.14, .3]].map(([y, w]) => ring(y, w)), 0, { hoops: [1, 2, 3, 4], posts: 5 });
+        M.loft([ring(1.12, .32), ring(1.24, .28)], 4, { hoops: true, posts: false }); M.loft([ring(0, .28), ring(.12, .32)], 4, { hoops: true, posts: false }); M.line([[0, 0, 0], [0, -.3, 0]], 2); for (const [x, z] of [[-.1, 0], [.1, 0], [0, .1], [0, -.1]]) M.line([[0, -.3, 0], [x, -.8, z]], 2); });
 
     // A jungle railway: a red steel truss carrying the line high across the way, and timber trestle bents of every height striding away across the valley on either side, each with its own stretch of deck, ties and rails.
     make('trussSpan', M => { M.box(0, -1.5, 0, 44, .7, 5, 10); for (const z of [-.75, .75]) M.line([[-22, .05, z], [22, .05, z]], 1);      // the deck, ties and rails

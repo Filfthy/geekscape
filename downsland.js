@@ -1,5 +1,5 @@
 'use strict';
-// The Meadow laid out as three countries. The Downs: long green hills with white cliffs where they break off, a river, and a patchwork of hedged fields in the low ground, wheat and lavender and sunflowers and poppies.
+// The Meadow laid out as two countries, and the rice hills that go with the lakes in jadeland.js to make a land of their own. The Downs: long green hills with white cliffs where they break off, a river, and a patchwork of hedged fields in the low ground, wheat and lavender and sunflowers and poppies.
 // The great wood: tall elms and pines over a floor of bluebells, with rocks and clearings. And the rice hills: terrace on terrace of them, blue with water, under violet pinnacles, with red gates and cherry trees.
 // A white horse is cut in one of the hillsides, and gets up as we come by.
 (() => {
@@ -106,7 +106,7 @@
 
     // ---------- The white horse ----------
     // There are two round hills, one to either side of the way and both turned towards us, and the horse is cut in the right-hand one. It lifts its head, gets up off the turf, gallops round in front of us, clears the way in one leap, and lies down again on the other.
-    const { place, local } = GRAND, all3 = (W, x, z) => share('downs')(W, x, z) + share('weald')(W, x, z) + share('rice')(W, x, z), LAND = GRAND.land({ share: all3, order: ['chalkHorse', null, null] }), AT = 440, SIDE = 126, SLOPE = Math.tan(.5), SIZE = 6.6, Q = Math.SQRT1_2, ROUND = SIDE / Q;
+    const { place, local } = GRAND, both = (W, x, z) => share('downs')(W, x, z) + share('weald')(W, x, z), LAND = GRAND.land({ share: both, order: ['chalkHorse', null, null] }), AT = 440, SIDE = 126, SLOPE = Math.tan(.5), SIZE = 6.6, Q = Math.SQRT1_2, ROUND = SIDE / Q;
     // How high its hill stands here: a flat face sloping down to us, rounded off at both ends, over the top and down behind.
     const hill = (d, o) => { const a = Math.abs(o), t = (d - AT) * Q + (a - SIDE) * Q, c = (d - AT) * Q - (a - SIDE) * Q, up = t < 66 ? Math.max(0, t + 12) * SLOPE : 78 * SLOPE - Math.max(0, t - 82) * .5; return Math.max(0, up) * smooth(150, 76, Math.abs(c)) * smooth(14, 44, a); };
     const turf = (g, x, z) => { const [d, o] = local(g.O, x, z); return hill(d, o) > 1; };
