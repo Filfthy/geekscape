@@ -138,7 +138,7 @@ function camera(width, height) {
 }
 function show() {
     const f = flight, [w, h] = draw.size;
-    draw.frame({ view: camera(w, h), eye: [f.x, f.y, f.z], floor: f.floor, land: f.land.map(v => v * .6), ground: f.ground, stars: f.stars, time: f.time, light: f.opening ?? 1, near, roof: caveRoof.on ? caveRoof : null, sheet, below: f.below || 0, murk: f.murk || 0, slip: f.time - (f.slipT ?? -9) < .1 ? f.slip : null, tear: f.time - (f.tearT ?? -9) < .1 ? f.tear : null, sky, loose, weather: f.weather,
+    draw.frame({ view: camera(w, h), eye: [f.x, f.y, f.z], floor: f.floor, tall: f.tall = clamp((f.tall ?? 1) + (caveRoof.on ? -.02 : .01), 0, 1), land: f.land.map(v => v * .6), ground: f.ground, stars: f.stars, time: f.time, light: f.opening ?? 1, near, roof: caveRoof.on ? caveRoof : null, sheet, below: f.below || 0, murk: f.murk || 0, slip: f.time - (f.slipT ?? -9) < .1 ? f.slip : null, tear: f.time - (f.tearT ?? -9) < .1 ? f.tear : null, sky, loose, weather: f.weather,
         groups: f.phase === 'space' || f.phase === 'gate' ? [{ group: passers, fade: [500, 900, .5] }] : [{ group: titans, fade: [2100, 2600, .85], lit: f.ground, keep: true }, { group: passers, fade: [420 * Math.min(1, REACH.v), 560 * Math.min(1, REACH.v), .8], lit: f.ground }, { group: scenery, fade: [330 * REACH.v * (f.reach || 1), 480 * REACH.v * (f.reach || 1), .7], lit: f.ground }, { group: animals, fade: [300 * Math.min(1, REACH.v), 420 * Math.min(1, REACH.v), .8], lit: f.ground }, { group: landmarks, fade: [460 * REACH.v, 590 * REACH.v, .75], lit: f.ground }, { group: caveMarks, fade: [460 * REACH.v, 590 * REACH.v, .75], lit: f.ground }, { group: bigMarks, fade: [540 * REACH.v, 600 * REACH.v, .75], lit: f.ground, keep: true }].filter(() => f.ground > .05) });
 }
 

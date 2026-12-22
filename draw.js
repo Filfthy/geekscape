@@ -27,6 +27,9 @@ const draw = (() => {
         // The last stretch before the mountains settles flat, so the ground ends on the horizon.
         uniform vec2 uSettle; uniform float uKeep;     // where it settles, which grows with the Distance slider; and 1 for things that never settle
         float settle(vec2 p) { return 1.0 - smoothstep(uSettle.x, uSettle.y, distance(p, uEye.xz)); }
+        // But whatever stands tall keeps its height, and is there in full as its lines come up out of the dark: a mountain that swelled up out of the flat as we came would look alive. Not under a roof, which has to come down to meet the floor.
+        uniform float uTall;
+        float level(vec3 p) { return mix(uFloor, p.y, max(settle(p.xz), uTall * smoothstep(9.0, 32.0, p.y - uFloor) * (1.0 - smoothstep(uSettle.y, uSettle.y * 1.055, distance(p.xz, uEye.xz))))); }
     `;
     const LINE = `
         out float vSide; flat out float vHalf; out vec3 vColour;
@@ -82,7 +85,7 @@ const draw = (() => {
             vec3 p = vec3(float(g.x - uBase.x) * uCell, texelFetch(uHeights, wrap(g), 0).r, float(g.y - uBase.y) * uCell); vec2 o = vec2(g) * uCell;
             float wet = paintAt(g).a; if (wet > 0.9) p.y += sin(o.x * 0.11 + uTime * 0.9) * 0.1 + sin(o.y * 0.16 - uTime * 0.7 + o.x * 0.05) * 0.1;
             else if (wet > 0.5) p.y += sin(o.x * 0.052 + o.y * 0.021 + uTime * 0.8) * 0.62 + sin(o.y * 0.083 - o.x * 0.03 - uTime * 0.95) * 0.4;     // a swell, the same as swell() in stage.js
-            p.y = mix(uFloor, p.y, settle(p.xz)); if (abs(p.z - uSlip.y) < uSlip.w && abs(p.x - uSlip.x) < uSlip.z) { p.x += uSlipBy; p.y += abs(uSlipBy) * 0.7; } return p;
+            p.y = level(p); if (abs(p.z - uSlip.y) < uSlip.w && abs(p.x - uSlip.x) < uSlip.z) { p.x += uSlipBy; p.y += abs(uSlipBy) * 0.7; } return p;
         }
     `;
     const groundFaces = program(GROUND + `
@@ -181,7 +184,7 @@ const draw = (() => {
             if (uFrames != 1) p = mix(p, texelFetch(uPoints, cell(uPointsAt + b * uCount + i), 0).xyz, fract(f));
             float s = sin(aPose.z), c = cos(aPose.z); p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
             s = sin(aPose.x); c = cos(aPose.x); p = vec3(p.x * c - p.z * s, p.y, p.x * s + p.z * c);
-            return p * aPlace.w + vec3(aPlace.x, mix(uFloor, aPlace.y, max(uKeep, settle(aPlace.xz))), aPlace.z);
+            return p * aPlace.w + vec3(aPlace.x, mix(level(aPlace.xyz), aPlace.y, uKeep), aPlace.z);
         }
     `;
     const modelFaces = program(COMMON + PLACE + `
@@ -364,7 +367,7 @@ const draw = (() => {
     }
     function use(at) {
         gl.useProgram(at.p); if (at.uView) gl.uniformMatrix4fv(at.uView, false, scene.view); if (at.uEye) gl.uniform3f(at.uEye, scene.eye[0] - base[0], scene.eye[1], scene.eye[2] - base[1]);
-        if (at.uScreen) gl.uniform2f(at.uScreen, W, H); if (at.uWidth) gl.uniform1f(at.uWidth, scene.width); if (at.uGround) gl.uniform1f(at.uGround, scene.ground); if (at.uFloor) gl.uniform1f(at.uFloor, scene.floor); if (at.uSettle) { const k = scene.near.span / SPAN; gl.uniform2f(at.uSettle, 500 * k, 590 * k); } if (at.uTime) gl.uniform1f(at.uTime, scene.time % 3600); if (at.uMurk) gl.uniform1f(at.uMurk, scene.murk || 0); if (at.uUnder) gl.uniform1f(at.uUnder, scene.below || 0); if (at.uSlip) { const q = scene.slip || [1e6, 1e6, 0, 0, 0], t = scene.tear || [1e6, 1e6, 0, 0]; gl.uniform4f(at.uSlip, q[0] - base[0], q[1] - base[1], q[2], q[3]); gl.uniform1f(at.uSlipBy, q[4]); gl.uniform4f(at.uTear, t[0] - base[0], t[1] - base[1], t[2], t[3]); } return at;
+        if (at.uScreen) gl.uniform2f(at.uScreen, W, H); if (at.uWidth) gl.uniform1f(at.uWidth, scene.width); if (at.uGround) gl.uniform1f(at.uGround, scene.ground); if (at.uFloor) gl.uniform1f(at.uFloor, scene.floor); if (at.uTall) gl.uniform1f(at.uTall, scene.tall ?? 1); if (at.uSettle) { const k = scene.near.span / SPAN; gl.uniform2f(at.uSettle, 500 * k, 590 * k); } if (at.uTime) gl.uniform1f(at.uTime, scene.time % 3600); if (at.uMurk) gl.uniform1f(at.uMurk, scene.murk || 0); if (at.uUnder) gl.uniform1f(at.uUnder, scene.below || 0); if (at.uSlip) { const q = scene.slip || [1e6, 1e6, 0, 0, 0], t = scene.tear || [1e6, 1e6, 0, 0]; gl.uniform4f(at.uSlip, q[0] - base[0], q[1] - base[1], q[2], q[3]); gl.uniform1f(at.uSlipBy, q[4]); gl.uniform4f(at.uTear, t[0] - base[0], t[1] - base[1], t[2], t[3]); } return at;
     }
     function dot(list, far, set) { const at = use(dots); gl.uniform1f(at.uFar, far ? 1 : 0); gl.uniform3fv(at.uInk, set.ink); gl.uniform1f(at.uBright, set.bright); if (!far) { gl.uniform3fv(at.uBox, set.box); gl.uniform3fv(at.uDrift, set.drift); gl.uniform1f(at.uSize, set.size); gl.uniform1f(at.uLines, set.lines || 0); } gl.bindVertexArray(list.array); gl.drawArrays(gl.POINTS, 0, far ? list.n : set.n); }
 
