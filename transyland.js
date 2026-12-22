@@ -99,9 +99,9 @@
     // How far to one side a runner should swerve to miss the trunks coming up: x, z is where it would be without swerving, h the way it runs, o how far off the way that is.
     const TRUNKS = { at: -9, list: [] }, trunks = () => { const f = flight; if (Math.abs(f.time - TRUNKS.at) > .3) { TRUNKS.at = f.time; TRUNKS.list = [...(f.seen || []), ...way.items].filter(q => /pine|oak|dead|elm|gnarl|cactus|joshua|redRock/i.test(q.m) && (q.x - f.x) ** 2 + (q.z - f.z) ** 2 < 62500); } return TRUNKS.list; };
     const weave = (q, x, z, h, o, dt, need = 2.3) => { q.dodge = q.dodge || 0; q.look = (q.look ?? 0) - dt; if (q.look <= 0) { q.look = .09; const [ax, az] = ahead(h), near = []; for (const t of trunks()) { const dx = t.x - x, dz = t.z - z, u = dx * ax + dz * az, v = dz * ax - dx * az; if (u > -2.5 && u < 80 && Math.abs(v) < 15) near.push([u, v, need + t.s * .22]); }
-    stage.weave = weave;
             let best = 1e9; for (let c = -11; c <= 11; c += .75) { if (Math.abs(o + c) < 5 || (o + c) * o < 0) continue; let cost = Math.abs(c) * .03 + Math.abs(c - q.dodge) * .05 + Math.abs(c - (q.want || 0)) * .04; for (const [u, v, n] of near) { const e = Math.abs(v - c); if (e < n) cost += (.25 + 2.2 * Math.exp(-Math.max(0, u) / 20)) * (e < 1.9 ? 2.6 - e * .3 : 1.1 - e / n); if (u < 14 && (v - q.dodge) * (v - c) < 0 && Math.abs(v - q.dodge) > .4) cost += 1.2 - u / 14; } if (cost < best) { best = cost; q.want = c; } } }
         const d0 = q.dodge; q.dodge += clamp(((q.want || 0) - q.dodge) * Math.min(1, dt * 8), -24 * dt, 24 * dt); q.veer = (q.veer || 0) + ((q.dodge - d0) / Math.max(dt, .001) / 60 - (q.veer || 0)) * Math.min(1, dt * 8); return q.dodge; };
+    stage.weave = weave;
 
     // ---------- The laboratory ----------
     QUIET.lab = { off: [62, 92], r: 12, tall: 60, sight: 720, slope: 99, blind: true, again: 110,
