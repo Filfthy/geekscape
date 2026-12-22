@@ -8,7 +8,7 @@ const GRAND = (() => {
     const on = g => g.W === flight.world && g.points === way.points;
     // land: { share(W, x, z), order: names with null for one of the land's ordinary avenues, plot(circles)?: keeps its hills off them }
     const land = L => { lands.push(Object.assign(L, { turn: 0, wait: 0, shown: undefined })); return L; };
-    // K: { land, len, site: [long, wide], tail: steps after, river, hall, base(W, O) => floor height, mid: d of its middle, reach: how far round it the land is touched,
+    // K: { land, len, after: how far behind us it is still kept going, site: [long, wide], tail: steps after, river, hall, base(W, O) => floor height, mid: d of its middle, reach: how far round it the land is touched,
     //      lie(g, d, o, h) => h, clear(d, o, b), over: [d0, d1, half width, height], berth: [half width, d0, d1], span: [d0, d1], plots(g), lay(g, put), tick(g, dt, light, gap) => gaze }
     const add = (name, K) => { K.name = name; kinds[name] = K; PASSAGES[name] = { m: [K.filler || 'cypress0'], size: [1, 0], rows: [60], gap: 1e9, ink: 'T', whole: true, river: K.river, hall: K.hall, grand: name, long: LEAD + Math.ceil(K.len / STEP) + (K.tail || 16) }; };
 
@@ -39,7 +39,7 @@ const GRAND = (() => {
     // ---------- Each frame ----------
     FRAME.push((dt, light) => {
         const f = flight; let gaze = 0; if (all.length) { const keep = all.filter(g => on(g) && (way.places.includes(g.I) || g.O.s < way.at) && g.O.s + LONG > way.at - 1400); if (keep.length !== all.length) { const lost = all.filter(g => !keep.includes(g)); all = keep; for (const g of lost) if (on(g) && g.O.s > way.at) relay(f.world, g); if (!keep.length) for (const L of lands) if (L.plot) L.plot([]); } }
-        for (const g of all) { const gap = d => g.O.s + d - way.at; g.t += dt; const k = light * smooth(0, 2.5, g.t); if (gap(g.K.len) < -150 || (f.below || 0) > .2) continue; gaze = Math.max(gaze, g.K.tick(g, dt, k, gap) || 0); for (const q of g.items) { q.bright = k * (q.gone ?? 1); if (q.bright > .02) extra.push(q); } for (const q of g.fires) { q.step = (q.step + dt * q.rate) % 1; q.bright = k; extra.push(q); } }
+        for (const g of all) { const gap = d => g.O.s + d - way.at; g.t += dt; const k = light * smooth(0, 2.5, g.t); if (gap(g.K.len) < -(g.K.after || 150) || (f.below || 0) > .2) continue; gaze = Math.max(gaze, g.K.tick(g, dt, k, gap) || 0); for (const q of g.items) { q.bright = k * (q.gone ?? 1); if (q.bright > .02) extra.push(q); } for (const q of g.fires) { q.step = (q.step + dt * q.rate) % 1; q.bright = k; extra.push(q); } }
         f.gaze = gaze;
     });
     // How far to the side anything flying along with us has to be, that far along our way; and whether one of them stands between two places on it.
