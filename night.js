@@ -31,7 +31,7 @@ QUIET.graveyard = { off: [16, 34], r: 17, tall: 8, sight: 420, slope: .5, again:
     tick(p, k, dt) { const W = flight.world, [ax, az] = ahead(p.face), at = (u, v) => [p.x + az * u + ax * v, p.z - ax * u + az * v];
         for (const g of p.ghosts) { const c = (p.t + g.q) % 12, up = smooth(0, 2.5, c) * smooth(10, 7.5, c), a = g.a + p.t * .18; [g.x, g.z] = at(Math.cos(a) * p.W * .6, Math.sin(a * 1.4) * p.D * .6);      // each rises from the ground, wanders, and sinks back
             g.show = true; g.fade = up * .9; g.y = W.surface(g.x, g.z) - 2.6 * (1 - up) + .6 + Math.sin(p.t * 1.3 + g.q) * .4; g.yaw = a + Math.PI / 2; g.step = (p.t * .6 + g.q) % 1; }
-        const post = (u, v) => { const [x, z] = at(u, v); return [x, W.surface(x, z), z]; }, ink = [.55, .5, .62];      // the iron railing, with spiked posts
+        const post = (u, v) => { const [x, z] = at(u, v); return [x, W.surface(x, z), z]; }, ink = INK.Z || [.55, .5, .62];      // the iron railing, with spiked posts
         const rim = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [u * p.W, v * p.D]);
         for (let e = 0; e < 4; e++) { const [u0, v0] = rim[e], [u1, v1] = rim[(e + 1) % 4], n = Math.round(Math.hypot(u1 - u0, v1 - v0) / 2.2); let last = null;
             for (let i = 0; i <= n; i++) { if (e === 0 && Math.abs(i - n / 2) < 1.2) { last = null; continue; }      // a gap for the gate
