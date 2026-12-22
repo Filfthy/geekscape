@@ -464,4 +464,20 @@
         M.loft([sec(-4.6, .05, .1, .2), sec(-3.6, .5, .4), sec(0, .72, .55), sec(3.6, .5, .4), sec(4.6, .05, .1, .2)], 10, { caps: true, hoops: [2] });
         for (const [z, a] of [[-1.2, .5], [1.4, -.4]]) { const dx = Math.cos(a), dz = Math.sin(a); M.line([[-dx * 1.1, .5, z - dz * 1.1], [dx * 1.3, .5, z + dz * 1.3]], 1); M.faces([[dx * 1.3, .5, z + dz * 1.3], [dx * 1.3 - dz * .2, .5, z + dz * 1.3 + dx * .2], [dx * 2.1 - dz * .2, .5, z + dz * 2.1 + dx * .2], [dx * 2.1, .5, z + dz * 2.1]], [0, 1, 2, 0, 2, 3]); M.line([[dx * 1.3, .5, z + dz * 1.3], [dx * 2.2, .5, z + dz * 2.2]], 1); } });      // two paddles laid across it
 
+    // A peacock: a blue body and a crested head, the long train lifting into a great fan of green feathers tipped with eyes, swaying gently, then folding away.
+    pose('peacock', 32, (M, u) => {
+        const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, o = ss(0, .18, u) * (1 - ss(.72, .9, u)), sw = Math.sin(u * TAU * 3) * .07 * o, norm = v => { const l = Math.hypot(...v); return v.map(c => c / l); };
+        const body = [[-.32, .05], [-.2, .15], [0, .2], [.18, .18], [.34, .08]].map(([z, r]) => Array.from({ length: 6 }, (_, i) => [Math.cos(i / 6 * TAU) * r * .85, .55 + Math.sin(i / 6 * TAU) * r, z]));
+        M.loft(body, 7, { hoops: [2], posts: 2 });
+        tube(M, [[0, .62, -.22, .07], [0, .85, -.28, .055], [0, 1.03, -.32, .05]], 7, 5); M.box(0, .98, -.36, .1, .11, .15, 7); M.line([[0, 1.04, -.44], [0, 1.02, -.52]], 4);
+        for (const dx of [-.04, 0, .04]) { const t = [dx * 2, 1.26, -.33]; M.line([[dx, 1.09, -.35], t], 5); M.line([[t[0] - .025, t[1], t[2]], [t[0], t[1] + .04, t[2]], [t[0] + .025, t[1], t[2]], [t[0], t[1] - .03, t[2]]], 5, true); }      // the crest
+        for (const q of [-1, 1]) M.line([[q * .07, .42, 0], [q * .08, .2, .02], [q * .08, 0, -.04], [q * .08, 0, -.14]], 10);      // legs
+        const N = 19, B = [0, .5, .3], tips = [], mids = [];
+        for (let j = 0; j < N; j++) { const a = (j / (N - 1) - .5) * Math.PI * .95 + sw, Dc = norm([Math.sin(a) * .12, -.2, 1]), Do = norm([Math.sin(a), Math.cos(a), .2]), D = norm(Dc.map((c, i) => mix(c, Do[i], o))), L = mix(1.3, 1.55, o);
+            tips.push(B.map((c, i) => c + D[i] * L)); mids.push(B.map((c, i) => c + D[i] * L * .62)); }
+        for (let j = 0; j < N - 1; j++) M.faces([B, tips[j], tips[j + 1]], [0, 1, 2]);
+        for (let j = 0; j < N; j++) { const T = tips[j], D = norm(T.map((c, i) => c - B[i])), nb = tips[j < N - 1 ? j + 1 : j - 1], tn = norm(nb.map((c, i) => (c - T[i]) * (j < N - 1 ? 1 : -1)));
+            M.line([B, T], 3); M.line([T.map((c, i) => c + D[i] * .1), T.map((c, i) => c + tn[i] * .07), T.map((c, i) => c - D[i] * .06), T.map((c, i) => c - tn[i] * .07)], 5, true); }      // feathers, each tipped with an eye
+        M.line(tips, 3); M.line(mids, 9); });
+
 })();

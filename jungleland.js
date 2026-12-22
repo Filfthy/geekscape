@@ -29,8 +29,8 @@
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills;
-    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids rapids monkeys monkeys crocs crocs botos botos capybaras capybaras giantLilies giantLilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies dugouts jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas explorerCamp lone lone';
-    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids rapids monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras giantLilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
+    LANDS.rainforest = 'macaws macaws macaws toucans toucans planeWreck kapok kapok zipline zipline figGate figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids rapids peacock peacock monkeys monkeys crocs crocs botos botos capybaras capybaras giantLilies giantLilies steamer stiltVillage sloths sloths canopyWalk riverBridge fireflies fireflies dugouts jungleRuin jungleRuin stoneHead butterflies hummingbirds hummingbirds glowFungi glowFungi glowFungi gorillas explorerCamp lone lone';
+    LANDS.junglehills = 'macaws macaws toucans toucans planeWreck kapok zipline figGate dugouts dugouts bigFlowers bigFlowers hippos hippos orbWeb orbWeb flyingFoxes anaconda explorerCamp elephantBath rapids rapids peacock peacock monkeys monkeys jungleRuin stoneHead stoneHead crocs botos capybaras giantLilies steamer stiltVillage sloths sloths canopyWalk canopyWalk riverBridge fireflies butterflies hummingbirds glowFungi glowFungi gorillas lone lone';
     TITANS.rainforest = ['stepTemple', 5.2, 62, 92]; TITANS.junglehills = ['stepTemple', 5.2, 62, 92];
 
     // ---------- The landmarks ----------
@@ -255,6 +255,12 @@
                 if (rand() < dt * 9) p.foam.push([x + p.cx * (rand() - .5) * r * 2 + p.fx * r, z + p.cz * (rand() - .5) * r * 2 + p.fz * r, 0, 3 + rand() * 2]); }
             for (const f of p.foam) { f[2] += dt; f[0] += p.fx * f[3] * dt; f[1] += p.fz * f[3] * dt; const a = 1 - f[2] / 1.8; if (a > 0) loose.line([f[0], w, f[1]], [f[0] - p.fx * 1.1, w, f[1] - p.fz * 1.1], white, k * a * .8, 1.2); }      // foam streaming downstream
             p.foam = p.foam.filter(f => f[2] < 1.8); } };
+    // A peacock by the way, turning to face us as we come and spreading his fan in display, now and then.
+    QUIET.peacock = { off: [7, 12], r: 3, tall: 3, sight: 220, again: 100,
+        make(p) { const W = flight.world, g = W.height(p.x, p.z); if (g < W.water(p.x, p.z) + .3) return false;
+            for (let a = 0; a < 6; a++) if (Math.abs(W.height(p.x + Math.cos(a) * 2, p.z + Math.sin(a) * 2) - g) > .6) return false;
+            p.items = [{ m: 'peacock', x: p.x, z: p.z, y: g - .02, s: 1.4, yaw: rand() * TAU, ink: [.2, .5, 1], step: .9 + rand() * .1 }]; },
+        tick(p, k, dt) { const q = p.items[0], f = flight, want = Math.atan2(f.x - q.x, -(f.z - q.z)); let d = want - q.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); q.yaw += d * Math.min(1, dt * 1.5); q.step = (q.step + dt / 9) % 1; } };
     // An anaconda swimming the river beside the way, S-curving through the water, steering round the bends, a ripple spreading from its head.
     QUIET.anaconda = { off: [12, 24], r: 9, tall: 2, sight: 300, wet: true, again: 220,
         make(p) { const W = flight.world, w = W.water(p.x, p.z), S = 1.3, wet = (x, z) => W.height(x, z) < w - .8 && fromWay(x, z) > 8;
