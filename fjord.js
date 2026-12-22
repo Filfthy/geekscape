@@ -385,4 +385,21 @@
         for (let b = 0; b < 4; b++) { const a = (u / 4 + b / 4) * TAU, c = Math.cos(a), d = Math.sin(a); M.line([[c * .4, 4.25, -.6 + d * .4], [c * 7.6, 4.3, -.6 + d * 7.6]], 1); }      // main rotor
         for (let b = 0; b < 2; b++) { const a = (u / 2 + b / 2) * TAU; M.line([[.45, 4.1, 10.5], [.45, 4.1 + Math.cos(a) * 1.3, 10.5 + Math.sin(a) * 1.3]], 1); } });      // tail rotor
 
+    // A troll asleep in the cliff: a great stone face half sunk in the rock, heavy brows, big ears, a long nose, a crack of a mouth with tusks, moss for a beard and a little pine on its brow; its yellow eyes open as the pose runs.
+    pose('trollFace', 16, (M, u) => { const e = u * 16 / 15, ring = (y, rx, rz, cz, n = 8) => Array.from({ length: n }, (_, i) => { const a = (i + .5) / n * TAU; return [Math.cos(a) * rx, y, cz + Math.sin(a) * rz]; });
+        tube(M, [[-8.5, 5.2, .6, .8], [-4.2, 6, -1.3, 1.15], [0, 5.5, -1, .9], [4.2, 6, -1.3, 1.15], [8.5, 5.2, .6, .8]], 0, 6);      // the brow
+        M.loft([ring(5, .8, .7, -1.3), ring(2.4, 1.3, 1.1, -2.4), ring(-.3, 2.2, 1.5, -3.4), ring(-1.5, 2.5, 1.2, -2.8), ring(-1.9, 1.6, .6, -2)], 0, { caps: true });      // the nose
+        for (const sx of [-1, 1]) { const cx = sx * 4.2, cy = 3.5, h = 1.05 * e;
+            M.line([[cx - 1.7, cy, -.4], [cx - .8, cy + 1.1, -.7], [cx + .8, cy + 1.1, -.7], [cx + 1.7, cy, -.4], [cx + .8, cy - 1, -.6], [cx - .8, cy - 1, -.6]], 0, true);      // the socket
+            const eye = [[cx - 1.25, cy, -.9], [cx - .6, cy + h, -.95], [cx + .6, cy + h, -.95], [cx + 1.25, cy, -.9], [cx + .6, cy - h * .7, -.95], [cx - .6, cy - h * .7, -.95]]; M.faces(eye, [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]); M.line(eye, 4, true);
+            const ear = [[sx * 9, 4.2, .4], [sx * 12.2, 7, 1.4], [sx * 10.6, 1.4, .8], [sx * 9.2, 1.2, .4]]; M.faces(ear, [0, 1, 2, 0, 2, 3]); M.line(ear, 0, true); M.line([[sx * 9.6, 3.4, .2], [sx * 11.2, 5.6, .9]], 0);
+            M.line([[sx * 7.2, 1.8, -.3], [sx * 6.6, -.6, -.8], [sx * 5, -2.4, -1]], 0);      // cheekbone
+            M.line([[sx * 2.4, -5.6, -1.5], [sx * 2.7, -3.9, -1.7], [sx * 2.1, -4.1, -1.6]], 1);      // tusks
+            M.line([[sx * .7, -1.6, -3], [sx * 1.3, -1.3, -2.8]], 0); }      // nostrils
+        M.line([[-7.5, -4.4, -.6], [-5.4, -5.3, -1.1], [-3.2, -4.6, -1.3], [-1.1, -5.4, -1.5], [1.1, -4.8, -1.5], [3.2, -5.5, -1.3], [5.4, -4.7, -1.1], [7.5, -4.2, -.6]], 0);      // the mouth
+        const out = Array.from({ length: 18 }, (_, i) => { const a = i / 18 * TAU, r = 1 + .07 * Math.sin(i * 2.7) + .05 * Math.cos(i * 5.1); return [Math.cos(a) * 9.6 * r, .4 + Math.sin(a) * 9.4 * r, .8]; }); M.line(out, 0, true);      // where the head meets the rock
+        for (let i = 0; i < 9; i++) { const x = -5 + i * 1.25, y = -8.6 - (i % 2) * .4; M.line([[x, y, -.4], [x + .2, y - 2.2 - (i % 3), -.2]], 3); }      // a beard of moss
+        for (let i = 0; i < 7; i++) { const x = -6 + i * 2; M.line([[x, 6.9 + (i % 2) * .4, -1], [x + .3, 7.7 + (i % 3) * .3, -.8]], 3); }      // moss on the brow
+        M.line([[2.2, 7, -.8], [2.2, 10, -.8]], 10); for (let t = 0; t < 3; t++) { const y = 7.8 + t * .7, w = .9 - t * .25; M.line([[2.2 - w, y, -.8], [2.2, y + .7, -.8], [2.2 + w, y, -.8]], 3); } });      // a little pine
+
 })();
