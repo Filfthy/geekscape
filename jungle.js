@@ -643,6 +643,14 @@
                 tube(M, [[x, 1.55 + bob, z, .44], [x, (1.55 + fy) / 2 + .1, (z + fz) / 2 + kn, .38], [x, fy + .14, fz, .4], [x, fy, fz, .46]], 0, 5, { hoops: [2] }); } });      // the legs, one after another
         MODELS[name].stride = 1.2; }
 
+    // A free-standing natural arch of mossy rock, its legs going down into the ground at either side, vines hanging from its underside. One for each span.
+    for (const S of [40, 50, 60, 70, 80]) make('jungleArch' + S, M => { let seed = S * 4271; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - .5, U = S * .55, D = 12, n = 20, rings = [];
+        for (let i = 0; i <= n; i++) { const th = -.2 + (Math.PI + .4) * i / n + (i % n ? rnd() * .07 : 0), cx = S / 2 * Math.cos(th), cy = U * Math.sin(th), nl = Math.hypot(Math.cos(th) * U, Math.sin(th) * S / 2), nx = Math.cos(th) * U / nl, ny = Math.sin(th) * S / 2 / nl, r = 4.5 + 3 * (1 - Math.max(0, Math.sin(th))) + rnd() * 2.6, d = D / 2 * (1 + (1 - Math.max(0, Math.sin(th))) * .4);
+            rings.push(Array.from({ length: 8 }, (_, k) => { const ph = k / 8 * Math.PI * 2, a = Math.cos(ph) * r + rnd() * 2, b = Math.sin(ph) * d + rnd() * 2; return [cx + nx * a + rnd() * 1.6, cy + ny * a + rnd() * .8, b]; })); }
+        M.loft(rings, 0, { caps: true, hoops: Array.from({ length: n - 1 }, (_, i) => i + 1) });
+        for (let k = 0; k < 14; k++) { const th = .35 + (Math.PI - .7) * (k + .5) / 14 + rnd() * .1, cx = S / 2 * Math.cos(th), cy = U * Math.sin(th) - 4.5 - 3 * (1 - Math.sin(th)), z = rnd() * D * .8, l = 3 + Math.abs(rnd()) * 12;      // vines hanging from the underside
+            M.line([[cx, cy, z], [cx + rnd() * .8, cy - l * .5, z + rnd() * .6], [cx + rnd(), cy - l, z + rnd()]], 3); } });
+
     // A jungle railway: a red steel truss carrying the line high across the way, and timber trestle bents of every height striding away across the valley on either side, each with its own stretch of deck, ties and rails.
     make('trussSpan', M => { M.box(0, -1.5, 0, 44, .7, 5, 10); for (const z of [-.75, .75]) M.line([[-22, .05, z], [22, .05, z]], 1);      // the deck, ties and rails
         for (const z of [-2.5, 2.5]) { const top = x => [x, 5.6, z]; M.box(0, -1.6, z, 44, .9, .45, 2); M.line([[-22, -.7, z], top(-17.6), top(17.6), [22, -.7, z]], 2);      // chords and end posts
