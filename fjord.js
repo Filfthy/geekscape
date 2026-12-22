@@ -184,6 +184,19 @@
         const fin = [[0, .5, 3.4], [0, 2.4, 4.3], [0, 2.4, 4.7], [0, .6, 4.5]]; M.faces(fin, [0, 1, 2, 0, 2, 3]); M.line(fin, 0, true); const tp = [[-2.3, .55, 3.9], [2.3, .55, 3.9], [2.3, .55, 4.6], [-2.3, .55, 4.6]]; M.faces(tp, [0, 1, 2, 0, 2, 3]); M.line(tp, 0, true);
         for (const s of [0, .5]) { const a = (u + s) * TAU, c = Math.cos(a), d = Math.sin(a); M.line([[c * .12, .1 + d * .12, -4.6], [c * 1.2, .1 + d * 1.2, -4.62]], 1); }
         M.line(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU; return [Math.cos(a) * 1.2, .1 + Math.sin(a) * 1.2, -4.64]; }), 1, true); });
+    // A kraken's tentacle rising out of the water, curling over towards its front (-z), the curl slowly tightening and easing; suckers along the inside.
+    pose('krakenArm', 16, (M, u) => { const N = 16, Len = 19, c = .75 + .25 * Math.sin(u * TAU), pts = [], sk = []; let y = -3, z = 0;
+        for (let i = 0; i <= N; i++) { const t = i / N, th = .25 * t + c * 4.4 * Math.pow(t, 2.4), w = .07 + 1.45 * Math.pow(1 - t, .9), x = .9 * Math.sin(u * TAU + t * 3) * Math.pow(t, 1.5);
+            pts.push([x, y, z, w]); if (i > 1 && i < N - 1) sk.push([x, y, z, w, th]); y += Math.cos(th) * Len / N; z -= Math.sin(th) * Len / N; }
+        tube(M, pts, 0, 6, { hoops: [0] });
+        for (const [x, y, z, w, th] of sk) { const ny = -Math.sin(th), nz = -Math.cos(th), r = Math.max(.12, w * .32); M.line(Array.from({ length: 5 }, (_, j) => { const a = j / 5 * TAU; return [x + Math.cos(a) * r, y + ny * w * 1.02 + Math.sin(a) * r * Math.cos(th), z + nz * w * 1.02 - Math.sin(a) * r * Math.sin(th) * 0]; }), 1, true); } });      // suckers on the inner side
+    // The kraken's head breaking the surface: a great dome, and an eye either side of its front, yellow with a slit.
+    make('krakenHead', M => { const ring = (y, r) => Array.from({ length: 12 }, (_, i) => { const a = i / 12 * TAU; return [Math.cos(a) * r, y, Math.sin(a) * r * 1.15]; });
+        M.loft([ring(-4, 6.4), ring(-.5, 6.8), ring(3, 6.5), ring(6.2, 5.3), ring(8.8, 3.3), ring(10.2, .6)], 0, { caps: true, hoops: [1, 3], posts: 3 });
+        for (const sd of [-1, 1]) { const a = sd * .62, R = 6.75 * Math.hypot(Math.sin(a), Math.cos(a) * 1.15) / Math.hypot(Math.sin(a), Math.cos(a)), nx = Math.sin(a), nz = -Math.cos(a) * 1.15, nl = Math.hypot(nx, nz), cx = Math.sin(a) * 6.7, cz = -Math.cos(a) * 6.7 * 1.15, cy = 1.6, tx = Math.cos(a), tz = Math.sin(a) * 1.15, tl = Math.hypot(tx, tz);
+            const E = (f, g, out = .15) => [cx + tx / tl * f + nx / nl * out, cy + g, cz + tz / tl * f + nz / nl * out];
+            M.line(Array.from({ length: 10 }, (_, j) => { const b = j / 10 * TAU; return E(Math.cos(b) * 1.9, Math.sin(b) * 1.35); }), 4, true); M.line(Array.from({ length: 8 }, (_, j) => { const b = j / 8 * TAU; return E(Math.cos(b) * 1.05, Math.sin(b) * .7); }), 4, true);
+            M.line([E(-1, 0, .2), E(1, 0, .2)], 4); M.line([E(-2.4, 1.5), E(-.9, 2.25), E(.9, 2.25), E(2.4, 1.4)], 0); } });
     // ---------- High on the cliffs ----------
     // A tiny figure standing on the edge, arms up: someone has climbed all that way.
     const figure = (M, x, y, z, ink, up) => { M.line([[x, y, z], [x - .25, y + .9, z], [x, y + 1.7, z], [x + .25, y + .9, z], [x, y, z]], ink); M.line([[x - .55, y + (up ? 2.3 : 1), z], [x, y + 1.55, z], [x + .55, y + (up ? 2.3 : 1), z]], ink); M.line(Array.from({ length: 7 }, (_, k) => { const a = k / 6 * TAU; return [x + Math.cos(a) * .22, y + 2 + Math.sin(a) * .22, z]; }), ink); };
