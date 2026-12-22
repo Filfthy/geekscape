@@ -651,15 +651,6 @@
         for (let k = 0; k < 14; k++) { const th = .35 + (Math.PI - .7) * (k + .5) / 14 + rnd() * .1, cx = S / 2 * Math.cos(th), cy = U * Math.sin(th) - 4.5 - 3 * (1 - Math.sin(th)), z = rnd() * D * .8, l = 3 + Math.abs(rnd()) * 12;      // vines hanging from the underside
             M.line([[cx, cy, z], [cx + rnd() * .8, cy - l * .5, z + rnd() * .6], [cx + rnd(), cy - l, z + rnd()]], 3); } });
 
-    // A hot-air balloon: a tall teardrop envelope striped by its gores, two white bands round it, ropes down from the mouth to a wicker basket with the burner over it. Unit-ish: the envelope about 2 across, its mouth at y 0.
-    make('hotBalloon', M => { const Y = [2.2, 2.08, 1.8, 1.42, 1.0, .6, .26, 0], Rr = [.22, .6, .9, 1.02, 1, .82, .52, .3], N = 12;
-        const rings = Y.map((y, j) => Array.from({ length: N }, (_, i) => { const a = i / N * TAU; return [Math.cos(a) * Rr[j], y, Math.sin(a) * Rr[j]]; }));
-        M.loft(rings, 0, { caps: [true, false], hoops: [7] }); for (let i = 0; i < N; i++) M.line(rings.map(r => r[i]), 0);      // the envelope and its gores
-        for (const j of [3, 5]) M.line([...rings[j], rings[j][0]].map(([x, y, z]) => [x * 1.01, y, z * 1.01]), 1);      // white bands
-        const B = [[-.2, -.72, -.2], [.2, -.72, -.2], [.2, -.72, .2], [-.2, -.72, .2]], Bb = B.map(([x, y, z]) => [x, -1.0, z]); M.faces([...B, ...Bb], [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7, 4, 5, 6, 4, 6, 7]); M.line(B, 10, true); M.line(Bb, 10, true); for (let i = 0; i < 4; i++) M.line([B[i], Bb[i]], 10);      // the basket
-        for (let i = 0; i < 4; i++) { const a = (i + .5) / 4 * TAU; M.line([[Math.cos(a) * .3, 0, Math.sin(a) * .3], B[[2, 3, 0, 1][i]]], 1); }      // ropes
-        M.line([[-.1, -.5, 0], [.1, -.5, 0]], 1); M.line([[0, -.5, 0], [0, -.72, 0]], 1); });      // the burner
-
     // A howdah for a festival elephant, set on its back at y 0: a gold-railed seat under a peaked canopy on four posts, a cloth draped down both flanks fringed in gold, and the mahout sitting on the neck.
     make('howdah', M => {
         for (const sd of [-1, 1]) { const C = [[sd * .78, .02, -1], [sd * .78, .02, 1.15], [sd * 1.22, -1.3, 1.3], [sd * 1.22, -1.3, -1.15]]; M.faces(C, [0, 1, 2, 0, 2, 3]); M.line(C, 0, true);
