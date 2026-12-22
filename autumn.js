@@ -130,15 +130,6 @@
             for (const q of [-1, 1]) { M.line([[q * .14, .23, -.02], [q * .23, .38, .02], [q * .29, .23, .06]], 0); M.line(Array.from({ length: 5 }, (_, i) => [q * .15 + Math.sin(i / 5 * TAU) * .045, .08 + Math.cos(i / 5 * TAU) * .035, -.34]), 4, true);      // round ears; amber eyes
                 M.line([[q * .2, -.05, -.32], [q * .33, -.14, -.18], [q * .3, -.22, -.05]], 1); for (const y of [.12, .2]) M.line([[q * .12, y + .06, -.37], [q * .26, y, -.28]], 2); }      // white ruff; face stripes
             M.line([[-.07, -.09, -.56], [0, -.14, -.57], [.07, -.09, -.56]], 10); M.line([[0, -.14, -.57], [0, -.21, -.55]], 10); M.line([[-.05, .26, -.4], [0, .3, -.33], [.05, .26, -.4]], 10); }); });
-    // The Nøkk, the water horse: a white horse at full stretch, neck out, its mane and long tail streaming back like spray.
-    walks('nokkHorse', 16, .6, (M, u) => { const b = .06 * wave(u, 2), fl = t => Math.sin(u * TAU * 2 + t);
-        legs(M, u, { wide: .24, H: 1.3, front: -.78, back: .74, R: .6, lift: .42, foot: .1, r: .1 });
-        const rows = [[.98, .16, 1.22 + b, 1.5 + b], [.78, .29, 1.08 + b, 1.68 + b], [.1, .31, 1.03 + b, 1.72 + b], [-.55, .3, 1.07 + b, 1.78 + b], [-.86, .2, 1.25 + b, 1.74 + b]]; trunk(M, rows, 9);
-        const N = [[0, 1.6 + b, -.82, .19], [0, 1.98 + b, -1.18, .15], [0, 2.22 + b, -1.45, .13]]; tube(M, N, 0, 6, { hoops: [1] });      // the neck, stretched out
-        trunk(M, [[-1.38, .12, 2.05 + b, 2.38 + b], [-1.6, .11, 1.98 + b, 2.3 + b], [-1.88, .08, 1.9 + b, 2.12 + b], [-2.02, .06, 1.9 + b, 2.04 + b]], 7);      // the long head
-        for (const q of [-1, 1]) { M.line([[q * .07, 2.36 + b, -1.4], [q * .09, 2.58 + b, -1.33], [q * .05, 2.38 + b, -1.3]], 0); M.line(Array.from({ length: 5 }, (_, i) => [q * .12 + 0, 2.22 + b + Math.sin(i / 5 * TAU) * .04, -1.6 + Math.cos(i / 5 * TAU) * .05]), 5, true); }      // ears; eyes
-        for (let i = 0; i < 6; i++) { const t = i / 5, base = [0, 1.72 + .64 * t + b, -.7 - .68 * t]; M.line([base, [(i % 2 ? .1 : -.1), base[1] + .12 + .05 * fl(i), base[2] + .42 + .08 * fl(i + 1)], [(i % 2 ? .14 : -.14), base[1] + .02 + .08 * fl(i + 2), base[2] + .7]], 0); }      // the mane streaming
-        for (const sx of [-.06, 0, .06]) M.line([[sx, 1.58 + b, .96], [sx * 2, 1.62 + .06 * fl(sx * 9), 1.5], [sx * 3, 1.45 + .1 * fl(sx * 9 + 1), 2.05], [sx * 4, 1.2 + .12 * fl(sx * 9 + 2), 2.55]], 0); });      // the tail streaming
     // A long-necked dinosaur, a sauropod, wading slow: four pillar legs, a deep barrel of a body, the neck rising high and swaying as it walks, a little head, and a long tail held out behind.
     walks('longNeck', 16, .6, (M, u) => { const b = .05 * wave(u, 2), sw = .22 * wave(u), r = stream(6300);
         legs(M, u, { wide: .66, H: 2.3, front: -1.55, back: 1.45, R: .6, lift: .32, foot: .18, r: .46 });

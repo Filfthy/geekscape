@@ -437,18 +437,9 @@
     make('naveOut', M => { bay(M, { q: 2, open: 1, r: R }); front(M, -9, -1, true); });
 })();
 
-// The steed: a black horse at full gallop with a burning mane and tail and red eyes, for the headless horseman and the coach. The size of the ordinary horse, and the saddle in the same place.
+// What runs after the coach.
 (() => {
     const { pose } = BUILD, { limb } = BUILD.kit, TAU = Math.PI * 2;
-    pose('nightmare', 16, (M, u) => { const a = u * TAU, S = Math.sin, C = Math.cos, bob = .1 * S(a), nod = .16 * S(a + .9), along = (p, ang, l) => [p[0], p[1] - C(ang) * l, p[2] - S(ang) * l];
-        const Y = (y, z) => y + bob + .07 * S(a + 1.4) * -z; limb(M, [[0, Y(2.42, -1.55), -1.55, .3], [0, Y(2.32, -1.2), -1.2, .5], [0, Y(2.24, -.5), -.5, .56], [0, Y(2.28, .3), .3, .5], [0, Y(2.38, .95), .95, .55], [0, Y(2.36, 1.45), 1.45, .3]], 0, { n: 10, posts: 2 });
-        const n0 = [0, Y(2.5, -1.2), -1.15], n1 = [0, Y(3.12, -1.7) + nod * .5, -1.72], n2 = [0, Y(3.66, -2) + nod, -2.06]; limb(M, [[...n0, .44], [...n1, .3], [...n2, .21]], 0, { n: 8 });
-        const h = (y, z) => [0, n2[1] + y - nod * .35 * -(z), n2[2] + z]; limb(M, [[...h(.1, .1), .15], [...h(.04, -.2), .22], [...h(-.2, -.55), .15], [...h(-.36, -.82), .12]], 0, { n: 7 }); for (const s of [-1, 1]) { const e = h(.16, .02); M.line([[s * .05, e[1], e[2]], [s * .13, e[1] + .3, e[2] - .02], [s * .17, e[1] - .02, e[2] + .06]], 0); const q = h(.06, -.26); M.line([[s * .22, q[1] + .06, q[2] + .06], [s * .22, q[1] + .02, q[2] - .09], [s * .22, q[1] - .05, q[2]]], 2, true); }
-        const fire = (p, dy, len, w, ink) => { const b = [p[0], p[1], p[2]], f = v => .13 * S(a * 2 - v * 4 + p[2] * 3); M.line([[b[0], b[1], b[2] - w], [b[0] + f(1), b[1] + dy * .5, b[2] + len * .5], [b[0] + f(2), b[1] + dy, b[2] + len], [b[0] - f(1), b[1] + dy * .25, b[2] + len * .45], [b[0], b[1], b[2] + w]], ink); };
-        for (let i = 0; i < 6; i++) { const k = i / 5, p = [0, n0[1] + (n2[1] - n0[1]) * k + .3 * (1 - k * .35), n0[2] + (n2[2] - n0[2]) * k + .2]; fire(p, .3 + .14 * (i % 2), .75 + .2 * (i % 2), .12, i % 2 ? 4 : 8); } for (let i = 0; i < 3; i++) fire([(i - 1) * .1, Y(2.55, 1.5), 1.6], [.1, -.25, -.6][i], [1.7, 1.9, 1.4][i], .1, [8, 4, 2][i]);
-        for (const s of [-1, 1]) { { const ph = a + (s > 0 ? 0 : .75), A = .15 + .85 * S(ph), B = Math.max(0, C(ph)) * 1.5 + .06, sh = [s * .3, Y(2.2, -1.1), -1.1], kn = along(sh, A, 1), fe = along(kn, A - B, .82), ho = along(fe, A - B * 1.25 + .2, .3); limb(M, [[...sh, .3], [sh[0], (sh[1] + kn[1]) / 2, (sh[2] + kn[2]) / 2, .2], [...kn, .13], [...fe, .09], [...ho, .13]], 0, { n: 6 }); }
-            { const ph = a + Math.PI * .95 + (s > 0 ? 0 : .75), A = .3 + .7 * S(ph), B = .75 + Math.max(0, C(ph)) * .75, hp = [s * .3, Y(2.35, 1), 1], st = along(hp, A, .85), hk = along(st, A - B, .85), fe = along(hk, A - B * .45 + .1, .62), ho = along(fe, A - B * .45 - .1, .24); limb(M, [[...hp, .4], [hp[0], (hp[1] + st[1]) / 2, (hp[2] + st[2]) / 2, .31], [...st, .22], [...hk, .13], [...fe, .09], [...ho, .13]], 0, { n: 6 }); } } });
-    MODELS.nightmare.stride = 5.2;
     // The wolf that runs after the coach: lean, ruffed at the neck, jaws open, flat out.
     pose('direWolf', 16, (M, u) => { const a = u * TAU, S = Math.sin, C = Math.cos, bob = .12 * S(a), flex = .16 * S(a + 2.2), along = (p, ang, l) => [p[0], p[1] - C(ang) * l, p[2] - S(ang) * l], Y = (y, z) => y + bob + .09 * S(a + 1.4) * -z;
         limb(M, [[0, Y(1.72, -1.05), -1.1, .26], [0, Y(1.68, -.8), -.8, .42], [0, Y(1.66, -.2), -.2, .38], [0, Y(1.72 + flex, .45), .45, .28], [0, Y(1.7, .95), .95, .34], [0, Y(1.62, 1.3), 1.3, .16]], 0, { n: 9, posts: 2 });
