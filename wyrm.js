@@ -1,0 +1,42 @@
+'use strict';
+// The great dragon of Boneyard, dead and as long as a street: its skull with the jaws agape, neck, chest, wings, legs and tail, all of clean bone, and a heart that has not stopped.
+// Everything faces -z. The skull and jaw turn about the hinge between them, which is their origin; the ribs stand on y = 0.
+(() => {
+    const { make, pose } = BUILD, { limb } = BUILD.kit, { bone, flow } = BUILD.bones, TAU = Math.PI * 2, S = Math.sin, C = Math.cos, WHITE = 1, RED = 2, CYAN = 5, mix = (a, b, k) => a + (b - a) * k;
+    const tooth = (M, [x, y, z], [dx, dy, dz], r) => M.loft([[[x - r, y, z - r], [x + r, y, z - r], [x + r, y, z + r], [x - r, y, z + r]], [[x + dx - .05, y + dy, z + dz - .05], [x + dx + .05, y + dy, z + dz - .05], [x + dx + .05, y + dy, z + dz + .05], [x + dx - .05, y + dy, z + dz + .05]]], WHITE, { hoops: [0], posts: 2, caps: false });
+    // ---------- The skull ----------
+    const ROWS = [[-93, 5, 1, 7], [-85, 10, -1, 14], [-68, 12, -1, 14], [-50, 12.8, 0, 16], [-40, 14, 0, 19], [-21, 23.5, 0, 32], [-10, 25, 0, 35], [4, 23.5, 0, 35], [14, 16, 3, 29], [18, 8, 8, 22]];      // z, half width, palate, crown
+    const across = ([z, w, lo, hi]) => { const y = k => mix(lo, hi, k); return [[w, y(0)], [w * 1.03, y(.34)], [w * .8, y(.8)], [w * .3, y(1)], [-w * .3, y(1)], [-w * .8, y(.8)], [-w * 1.03, y(.34)], [-w, y(0)]].map(([x, h]) => [x, h, z]); };
+    const onSide = (s, z, v, out = .25) => { let i = 0; while (i < ROWS.length - 2 && ROWS[i + 1][0] < z) i++; const a = across(ROWS[i]), b = across(ROWS[i + 1]), k = (z - ROWS[i][0]) / (ROWS[i + 1][0] - ROWS[i][0]), at = q => a[q].map((n, j) => mix(n, b[q][j], k)), P = at(1), Q = at(2), p = P.map((n, j) => mix(n, Q[j], v)); return [s * (p[0] + out), p[1] + out * .4, p[2]]; };      // on the cheek, between its two long edges
+    make('wyrmSkull', M => {
+        M.loft(ROWS.map(across), 0, { hoops: [1, 3, 4, 6, 8], posts: 1 });
+        for (const s of [-1, 1]) {
+            M.line([[-38, .4], [-34, .8], [-28, .95], [-22.5, .92], [-22, .5], [-26, .12], [-33, .08]].map(([z, v]) => onSide(s, z, v)), CYAN, true);      // the eye
+            M.line([[-88, .3], [-84, .72], [-79, .66], [-80, .3], [-84, .14]].map(([z, v]) => onSide(s, z, v)), 0, true);      // the nostril
+            limb(M, [[s * 8, 20, -45, .8], [s * 14, 27, -34, 2], [s * 20.5, 32.5, -22, 2.6], [s * 26, 37, -7, 2], [s * 33, 42, 6, .05]], 0, { n: 5, posts: 1, hoops: [1, 2, 3] });      // the brow, ending in a spike
+            limb(M, flow([[s * 13, 31, 2, 5], [s * 22, 42, 18, 4.4], [s * 31, 47, 42, 3.2], [s * 34, 57, 68, 1.7], [s * 30, 72, 86, .05]], 10), 0, { n: 7, posts: 2, hoops: [1, 2, 3, 4, 6, 8] });      // a great horn swept back
+            limb(M, [[s * 21, 9, 2, 3], [s * 30, 7, 14, 2], [s * 41, 10, 30, .05]], 0, { n: 5, posts: 1, hoops: [1] });      // and a spike from the cheek
+            for (const [z, l, r] of [[-88, 9, 1.5], [-79, 17, 2.2], [-70, 9, 1.6], [-62, 12, 1.8], [-54, 8, 1.6], [-46, 11, 1.8], [-38, 7, 1.5], [-30, 8, 1.5], [-22, 5, 1.3]]) { let i = 0; while (ROWS[i + 1][0] < z) i++; const a = ROWS[i], b = ROWS[i + 1], k = (z - a[0]) / (b[0] - a[0]); tooth(M, [s * (mix(a[1], b[1], k) - r), mix(a[2], b[2], k), z], [s * .5, -l, 1.5], r); } } });
+    MODELS.wyrmSkull.eyes = [-1, 1].map(s => onSide(s, -29, .52, .8));
+    make('wyrmJaw', M => {
+        const side = s => [[s * 22, -1, 3, 3.6], [s * 21, -5, -14, 4.6], [s * 18.5, -9.5, -36, 4], [s * 15.5, -14, -58, 3.6], [s * 11, -19, -78, 3.4], [s * 4, -23.5, -91, 3], [0, -24.5, -93, 2.8]]; for (const s of [-1, 1]) limb(M, side(s), 0, { n: 6, posts: 1, hoops: [1, 2, 3, 4, 5] });
+        for (const s of [-1, 1]) for (const [k, l, r] of [[1.2, 5, 1.3], [1.7, 7, 1.5], [2.3, 9, 1.6], [2.9, 7, 1.5], [3.4, 11, 1.8], [4, 13, 2]]) { const P = side(s), i = Math.floor(k), a = P[i], b = P[i + 1], p = a.map((v, j) => mix(v, b[j], k - i)); tooth(M, [p[0], p[1] + p[3] * .8, p[2]], [s * .6, l, 1], r); } });
+    // ---------- The backbone and ribs ----------
+    // One bone of the back, eleven long, with its spine and wings.
+    make('wyrmBone', M => { limb(M, [[0, 0, -5.8, 3.4], [0, 0, -4, 4.4], [0, 0, 0, 3.3], [0, 0, 4, 4.4], [0, 0, 5.8, 3.4]], 0, { n: 7, posts: 2, hoops: [1, 3] }); M.loft([[[-1, 3, -3.4], [1, 3, -3.4], [1, 3, 3.6], [-1, 3, 3.6]], [[-.3, 13, 2.4], [.3, 13, 2.4], [.3, 13, 5.4], [-.3, 13, 5.4]]], 0, { hoops: [1], posts: 1 }); for (const s of [-1, 1]) limb(M, [[s * 3, 1, 0, 1.4], [s * 9.5, -1.5, 2.4, .4]], 0, { n: 4, posts: 1, hoops: [1] }); });
+    [25, 31, 35].forEach((W, k) => make('wyrmRib' + k, M => { const H = 54; limb(M, [[0, H, -7.4, 3.6], [0, H, -4.5, 4.8], [0, H, 0, 3.6], [0, H, 4.5, 4.8], [0, H, 7.4, 3.6]], 0, { n: 7, posts: 2, hoops: [1, 3] }); M.loft([[[-1.1, H + 3.4, -4], [1.1, H + 3.4, -4], [1.1, H + 3.4, 4.4], [-1.1, H + 3.4, 4.4]], [[-.3, H + 17, 4], [.3, H + 17, 4], [.3, H + 17, 8], [-.3, H + 17, 8]]], 0, { hoops: [1], posts: 1 });
+        for (const s of [-1, 1]) limb(M, flow([[s * 2.6, H - .5, 0, 1.7], [s * W * .5, H + 3.6, 1.2, 2.1], [s * W * .92, H * .84, 3, 2.1], [s * W * 1.05, H * .48, 4.4, 1.9], [s * W * .95, H * .14, 4, 1.6], [s * W * .8, -5, 2.6, 1.3]], 12), 0, { n: 4, posts: 1, hoops: [3, 6, 9] }); }));
+    // ---------- Wings and legs ----------
+    [-1, 1].forEach(s => make(s < 0 ? 'wyrmWingL' : 'wyrmWingR', M => {      // from the shoulder, fifty off the ground: up to the wrist, then four long fingers down into the sand
+        const P = (x, y, z) => [s * x, y, z], W = P(80, 50, -8); M.loft([[P(0, 4, -8), P(10, 9, -4), P(12, 3, 16), P(2, -3, 14)], [P(-3, 1, -7), P(7, 6, -3), P(9, 0, 15), P(-1, -6, 13)]], 0, { posts: 1 });      // the shoulder blade
+        bone(M, P(6, 2, 2), P(38, 27, 14), 2.8, { n: 7 }); bone(M, P(38, 27, 14), W, 2.3, { n: 7 }); bone(M, P(39, 24.6, 13), P(79, 47.4, -9), 1.3, { n: 5 });
+        for (const [a, b, c] of [[[116, 47, -34], [146, 4, -48], [156, -56, -50]], [[120, 48, 2], [148, 6, 14], [150, -56, 22]], [[108, 45, 34], [126, 6, 58], [120, -56, 70]], [[88, 40, 52], [94, 2, 84], [80, -56, 100]]]) { bone(M, W, P(...a), 1.5, { n: 5 }); limb(M, flow([[...P(...a), 1.7], [...P(...b), 1.2], [...P(...c), .5]], 6), 0, { n: 5, posts: 1, hoops: [0, 3] }); }
+        limb(M, [[...W, 2], [...P(86, 60, -16), 1.4], [...P(84, 68, -26), .05]], 0, { n: 5, posts: 1, hoops: [1] }); }));
+    const leg = (M, s, hip, knee, heel, r) => { const P = ([x, y, z]) => [s * x, y, z], K = P(knee), H = P(heel); bone(M, P(hip), K, r, { n: 7 }); bone(M, K, H, r * .8, { n: 7 }); bone(M, [K[0] - s * 1.4, K[1] - 2, K[2] + 2], [H[0] - s * 1.4, H[1] + 1, H[2] + 2], r * .4, { n: 5 }); for (const t of [-1, 0, 1]) limb(M, [[H[0], H[1] + 1, H[2], r * .9], [H[0] + t * 5, H[1] + 2.4, H[2] - 9, r * .75], [H[0] + t * 8, H[1] + 1, H[2] - 17, r * .5], [H[0] + t * 9, H[1] - 3.5, H[2] - 23, .05]], 0, { n: 5, posts: 1, hoops: [1, 2] }); };
+    make('wyrmHips', M => { limb(M, [[0, 47, -12, 4.4], [0, 46, -4, 5.6], [0, 44, 6, 5.6], [0, 42, 14, 4.2]], 0, { n: 7, posts: 2, hoops: [1, 2] }); for (const s of [-1, 1]) { const P = (x, y, z) => [s * x, y, z]; M.loft([[P(4, 48, -12), P(25, 53, -22), P(33, 40, -8), P(27, 27, 4), P(17, 33, 12), P(4, 45, 11)], [P(4, 45, -11), P(23, 49.5, -20), P(30, 38, -7), P(24.5, 26, 4), P(15.5, 31, 11), P(4, 42, 10)]], 0, { posts: 1 }); limb(M, [[...P(27, 27, 3), 3], [...P(24, 18, 14), 2.2], [...P(17, 14, 26), 1.6]], 0, { n: 5, posts: 1, hoops: [1] }); leg(M, s, [29, 31, -2], [58, 46, -30], [64, 0, 0], 3.3); } });
+    make('wyrmArms', M => { for (const s of [-1, 1]) leg(M, s, [33, 34, 0], [56, 26, 28], [58, 0, -4], 2.6); });
+    // ---------- The heart ----------
+    pose('wyrmHeart', 20, (M, u) => { const hit = (a, w) => { const d = Math.abs(((u - a + .5) % 1 + 1) % 1 - .5) / w; return d < 1 ? (1 + C(d * Math.PI)) / 2 : 0; }, q = 1 + .17 * hit(.12, .12) + .1 * hit(.34, .13);
+        const R = [[-12, .3, 3], [-9, 4.4, 2], [-4, 7.6, .8], [1, 8.8, 0], [5.4, 7.6, -.6], [8.4, 3.6, -1]]; M.loft(R.map(([y, r, x]) => Array.from({ length: 9 }, (_, i) => { const a = i / 9 * TAU; return [(x + C(a) * r) * q, y * q, S(a) * r * .86 * q]; })), RED, { posts: 1 });
+        limb(M, flow([[-1.5, 6 * q, 0, 2.6], [-4, 14, 0, 2.3], [-1, 19.5, 0, 2.1], [1, 25, 0, 1.9]], 6), RED, { n: 6, posts: 2, hoops: [1, 3, 5] }); limb(M, flow([[3.4, 5.4 * q, 1, 2], [6.6, 12, 1, 1.8], [4.6, 19, .5, 1.6], [2.4, 25, 0, 1.5]], 6), CYAN, { n: 5, posts: 2, hoops: [2, 4] }); });
+})();
