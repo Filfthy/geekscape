@@ -558,4 +558,16 @@
         for (const sx of [-1.5, 1.5]) M.line([[sx, 3, -.8], [sx * .4, 1.6, .9]], 10);      // braces
         for (const sx of [-.35, .35]) M.line([[sx, 0, 2.9], [sx, 3, 1.85]], 10); for (let i = 1; i < 6; i++) { const t = i / 6; M.line([[-.35, t * 3, 2.9 - t * 1.05], [.35, t * 3, 2.9 - t * 1.05]], 10); } });      // the ladder
 
+    // A tepui: a table mountain standing up out of the jungle, sheer red sandstone walls all round, banded and cracked, a flat top with its own little forest, and a notch in the rim where a river pours off into the air.
+    make('tepui', M => { const r = stream(7700), n = 26, lob = [r() * TAU, r() * TAU], out = Array.from({ length: n }, (_, i) => { const a = i / n * TAU - Math.PI / 2, R = i === 0 ? 40 : 44 + Math.sin(a * 2 + lob[0]) * 6 + Math.sin(a * 3 + lob[1]) * 4 + (r() - .5) * 4; return [Math.cos(a) * R, Math.sin(a) * R]; }), top = out.map((_, i) => i === 0 ? 44 : i % 7 === 3 ? 44.5 + r() : 47 + r() * 2.5);      // broad and low; the notch faces the way (-z)
+        const base = out.map(([x, z]) => [x * 1.05, -26, z * 1.05]), rim = out.map(([x, z], i) => [x * .97, top[i], z * .97]);
+        for (let i = 0; i < n; i++) { const j = (i + 1) % n; M.faces([base[i], base[j], rim[j], rim[i]], [0, 1, 2, 0, 2, 3]); }
+        const mid = [0, 48, 0]; M.faces([mid, ...rim], rim.flatMap((_, i) => [0, i + 1, (i + 1) % n + 1])); M.line(rim, 0, true);      // the walls and the flat top
+        for (let i = 0; i < n; i++) { const j = (i + 1) % n, t = r(); if (i % 3 === 0) M.line([rim[i], [base[i][0] * .995, 6 + r() * 14, base[i][2] * .995]], 0); if (t < .6) { const u = .2 + r() * .6, m = [mix(rim[i][0], rim[j][0], u), mix(top[i], top[j], u) - .5, mix(rim[i][2], rim[j][2], u)], d = 8 + r() * 22; M.line([m, [m[0] * 1.012 + (r() - .5) * 2, m[1] - d * .5, m[2] * 1.012 + (r() - .5) * 2], [m[0] * 1.024, m[1] - d, m[2] * 1.024]], 0); } }      // great clefts and cracks down the walls, none regular
+        for (const y of [14, 24, 33, 40]) { const pts = out.map(([x, z]) => { const k = mix(1.05, .97, (y + 26) / 74) * 1.004; return [x * k, y + (r() - .5) * 2.4, z * k]; }); for (let i = 0; i < n; i++) if (r() < .7) M.line([pts[i], pts[(i + 1) % n]], 0); }      // broken bands in the rock
+        const foot = out.map(([x, z]) => [x * 1.035, 8, z * 1.035]), skirt = out.map(([x, z]) => [x * 1.4, -16, z * 1.4]); for (let i = 0; i < n; i++) { const j = (i + 1) % n; M.faces([foot[i], foot[j], skirt[j], skirt[i]], [0, 1, 2, 0, 2, 3]); if (i % 2) M.line([foot[i], skirt[i]], 3); }
+        M.line(foot, 3, true); for (let c = 0; c < 30; c++) { const i = Math.floor(r() * n), u = .25 + r() * .6, [x, z] = out[i], k = mix(1.035, 1.4, u), y = mix(8, -16, u), w = 2.2 + r() * 2; M.line(Array.from({ length: 7 }, (_, q) => { const b = q / 7 * TAU; return [x * k + Math.cos(b) * w, y + 1 + Math.abs(Math.sin(b)) * w * .7, z * k + Math.sin(b) * w]; }), 3, true); }      // the forested slope round its foot
+        for (let c = 0; c < 22; c++) { const a = r() * TAU, d = 4 + r() * 30, x = Math.cos(a) * d, z = Math.sin(a) * d, w = 2 + r() * 2.5;
+            M.line(Array.from({ length: 7 }, (_, i) => { const b = i / 7 * TAU; return [x + Math.cos(b) * w, 48.3 + Math.abs(Math.sin(b)) * w * .7, z + Math.sin(b) * w]; }), 3, true); M.line([[x, 48.1, z], [x, 48.3 + w * .3, z]], 3); } });      // the forest on top
+
 })();
