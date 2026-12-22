@@ -4,9 +4,9 @@
     const put = (L, m, a, d, s, yaw, ink) => ({ m, x: L.x + Math.cos(a) * d, z: L.z + Math.sin(a) * d, y: L.y - .25, yaw, s, ink });
     const BONE = [.95, .9, .78];
     for (const k of ['leviathan', 'skullCairn', 'ossuary', 'spineTower', 'ribTower', 'femurTower', 'boneWall', 'boneGateway', 'boneKeep']) MODELS[k].low = 0;      // all part sunk in the sand
-    Object.assign(LANDMARK, { leviathan: [1, 70, 105, 'h'], ossuary: [1, 70, 88, 'h'], boneCity: [1, 110, 135, 'h'], boneCastle: [1, 135, 165, 'h'] });
+    Object.assign(LANDMARK, { leviathan: [1, 70, 150, 'h'], ossuary: [1, 70, 88, 'h'], boneCity: [1, 110, 135, 'h'], boneCastle: [1, 135, 165, 'h'] });
     Object.assign(VILLAGES, {
-        leviathan: (L, r) => [put(L, 'leviathan', 0, 0, 2.3 + r() * .3, L.yaw + (r() - .5) * .3, BONE)],
+        leviathan: (L, r) => [put(L, 'leviathan', 0, 0, 2.2 + r() * .3, L.yaw + (r() - .5) * .3, BONE)],
         // a downtown of bone: the tallest towers in the middle, lower ones round the edge
         boneCity: (L, r) => { const out = [], kinds = ['spineTower', 'ribTower', 'femurTower'], n = 11 + Math.floor(r() * 4);
             for (let i = 0; i < n; i++) { const a = r() * TAU, d = i ? 16 + Math.sqrt(r()) * 70 : 0, s = (1.8 - d / 90) * (.85 + r() * .4); out.push(put(L, kinds[(i + Math.floor(r() * 3)) % 3], a, d, s, r() * TAU, BONE)); }
