@@ -26,7 +26,7 @@
     const SLOPE = RUN.map((q, i) => { const a = RUN[Math.max(0, i - 1)], b = RUN[Math.min(RUN.length - 1, i + 1)]; return q.map((_, j) => (b[j] - a[j]) / (b[0] - a[0])); });
     const at = t => { t = clamp(t, 0, LASTS - .001); const i = RUN.findIndex(q => q[0] > t) - 1, a = RUN[i], b = RUN[i + 1], h = b[0] - a[0], u = (t - a[0]) / h; return [1, 2, 3].map(j => a[j] * (1 + 2 * u) * (1 - u) ** 2 + SLOPE[i][j] * h * u * (1 - u) ** 2 + b[j] * u * u * (3 - 2 * u) + SLOPE[i + 1][j] * h * u * u * (u - 1)); };
     let sun = null, next = 24; const spot = (t, on, sd) => { const [gap, off, up] = at(t), [px, pz, h] = onWay(way.at + on + gap), [ax, az] = ahead(h); return [px - az * off * sd, pz + ax * off * sd, up]; };
-    HEAVEN.sunrise = () => { next = 0; };
+    HEAVEN.sunrise = () => { next = 0; }; HEAVEN.sunOut = () => !!sun;
     const blaze = (g, it, dt, k) => {
         const t = flight.time, f = flight, [cx, cy, cz, r0] = MODELS.sunChariot.sun, c = onModel(it, cx, cy, cz), R = r0 * it.s, v = [c[0] - f.x, c[1] - f.y, c[2] - f.z], d = Math.hypot(...v) || 1, rl = Math.hypot(v[0], v[2]) || 1, rt = [-v[2] / rl, 0, v[0] / rl], up = [rt[1] * v[2] - rt[2] * v[1], rt[2] * v[0] - rt[0] * v[2], rt[0] * v[1] - rt[1] * v[0]].map(q => -q / d), P = (a, r) => c.map((q, i) => q + (rt[i] * Math.cos(a) + up[i] * Math.sin(a)) * r);
         for (let i = 0; i < 22; i++) { const a = i / 22 * TAU + t * .25, l = R * ((i % 2 ? 1.62 : 2.25) + .16 * Math.sin(t * 5 + i * 2.3)), w = .095, ink = i % 2 ? FIRE : GOLD, tip = P(a + .07 * Math.sin(t * 4 + i), l); loose.line(P(a - w, R * 1.13), tip, ink, k); loose.line(tip, P(a + w, R * 1.13), ink, k); }      // the sun's own rays, always round it from wherever we look
@@ -35,7 +35,7 @@
     };
     FRAME.push((dt, light) => {
         const f = flight, W = f.world; if (!W || (f.below || 0) > .2) { sun = null; return; } const here = share(W, f.x, f.z); if (here < .5 && !sun) { next = Math.max(next, 14); return; }
-        if (!sun) { if (f.phase !== 'cruise' || (next -= dt) > 0) return; if (f.giant && f.giant.dragon || within(way.at + 30, way.at + 820) || share(W, ...onWay(way.at + 1300)) < .6) { next = 1.5; return; }
+        if (!sun) { if (f.phase !== 'cruise' || (next -= dt) > 0) return; if (f.giant && f.giant.dragon || FLEET.busy() || within(way.at + 30, way.at + 820) || share(W, ...onWay(way.at + 1300)) < .6) { next = 1.5; return; }
             const T = stage.titan, [px, pz, h] = onWay(way.at + 500), [ax, az] = ahead(h), sd = T ? ((T.x - px) * -az + (T.z - pz) * ax > 0 ? -1 : 1) : side(); sun = { t: 0, sd, base: f.y, step: rand(), trail: [], dust: [], since: 0 }; }      // never out from behind the mountain
         const g = sun; g.t += dt; f.dragon = Math.max(f.dragon, 5); if (g.t >= LASTS + 1.2) { sun = null; next = 80 + rand() * 35; if (rand() < .6) f.dragon = Math.max(f.dragon, 140); return; }      // Apollo has the sky here, a dragon only now and then
         g.base += (f.y - g.base) * Math.min(1, dt * .5); const M = MODELS.sunChariot, R = M.wide * SIZE * .5, [x, z, up] = spot(g.t, 0, g.sd), [x2, z2, up2] = spot(g.t + .25, f.speed * .25, g.sd);

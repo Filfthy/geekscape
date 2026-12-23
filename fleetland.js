@@ -88,9 +88,9 @@ const FLEET = (() => {
 })();
 // One guest in the sky at a time. Whoever is next holds back until the last has gone, and gives up if it has to wait too long.
 (() => {
-    const flying = new Set(); let world = null;
+    const flying = new Set(); let world = null; const settle = () => { for (const o of flying) if (o.to === -1e9 || !stage.props.includes(o)) flying.delete(o); }; FLEET.busy = () => { settle(); return flying.size > 0; };      // Apollo waits for them, and they for him
     for (const kind of FLEET.guests) { const Q = QUIET[kind], tick = Q.tick; Q.tick = function (p, k, dt) { if (world !== flight.world) { world = flight.world; flying.clear(); }
-        for (const o of flying) if (o.to === -1e9 || !stage.props.includes(o)) flying.delete(o);
-        if (!p.on && !p.go) { if (flying.size) { p.waited = (p.waited || 0) + dt; p.to = p.waited > 45 ? -1e9 : Math.max(p.s, way.at) + 300; p.s = Math.max(p.s, way.at + 40); return; } tick.call(this, p, k, dt); if (p.on || p.go) flying.add(p); return; }
+        settle();
+        if (!p.on && !p.go) { if (flying.size || HEAVEN.sunOut()) { p.waited = (p.waited || 0) + dt; p.to = p.waited > 45 ? -1e9 : Math.max(p.s, way.at) + 300; p.s = Math.max(p.s, way.at + 40); return; } tick.call(this, p, k, dt); if (p.on || p.go) flying.add(p); return; }
         tick.call(this, p, k, dt); }; }
 })();
