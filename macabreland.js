@@ -48,5 +48,5 @@
         tick(p, k, dt) { const q = p.items[0], f = flight, d = Math.hypot(q.x - f.x, q.z - f.z); q.step0 ??= .08; if (d < 250) p.pace = Math.min(1, p.pace + dt * .32); q.step0 = (q.step0 + dt * (p.pace > .28 ? (p.pace - .28) * 1.35 : 0)) % 1; q.step = p.pace > 0 && p.pace <= .28 ? (q.step0 + .012 * Math.sin(p.t * 42) + 1) % 1 : q.step0; } };
 
     // What we meet, land by land: these first, and the old small things now and then.
-    LANDS.bones = 'deadBand deadBand deadBand deadLegion deadLegion deadLegion sandShip sandShip sandShip sandShip fossils fossils wakers wakers vultures vultures totems wisps devil dig camp lone lone wing'; LANDS.badlands = 'deadBand deadBand deadBand deadLegion deadLegion deadLegion sandShip sandShip sandShip sandShip fossils fossils fossils wakers vultures totems wisps dig stones lone lone wing arch';
+    LANDS.bones = 'deadBand deadBand deadBand deadLegion deadLegion deadLegion sandShip sandShip sandShip sandShip fossils fossils wakers wakers vultures vultures totems wisps devil dig camp lone lone wing'; LANDS.badlands = 'deadBand deadBand deadBand deadLegion deadLegion deadLegion sandShip sandShip sandShip sandShip fossils fossils fossils wakers vultures totems wisps dig stones lone lone wing totems';
 })();
