@@ -35,7 +35,7 @@
         kapokAve: { m: ['kapok0', 'kapok1', 'kapok2', 'kapok1'], size: [.85, .25], rows: [13, 28, 44], gap: 17, ink: 'g', k: {} },
         causeway: { m: ['stela0', 'stela1', 'stoneHead', 'stela0', 'stela1'], size: [1.5, .3], rows: [9.5, 19], gap: 14, ink: 'L', level: [24, 60], k: { stoneHead: 1.3 } },
         mangroveTunnel: { m: ['mangrove0', 'mangrove1', 'mangrove2', 'mangrove1'], size: [1.9, .3], rows: [9, 21], gap: 15, ink: 'JeJ', k: {} },      // a creek roofed over by mangroves
-        fernway: { m: ['treeFern0', 'treeFern1', 'banana0', 'treeFern1', 'banana1', 'canopyTree2'], size: [1.6, .6], rows: [6, 11, 17, 25], gap: 7, ink: 'gJgJg', k: { canopyTree2: .9 } }
+        fernway: { m: ['treeFern0', 'treeFern1', 'banana0', 'treeFern1', 'banana1', 'canopyTree2'], size: [1.7, .6], rows: [7, 15, 26], gap: 12, ink: 'gJgJg', k: { canopyTree2: .9 } }
     });
     THROUGH.rainforest = ['kapokAve', 'fernway', 'causeway', 'kapokAve']; THROUGH.junglehills = ['fernway', 'kapokAve', 'causeway']; THROUGH.mangrove = ['mangroveTunnel', 'mangroveTunnel', 'fernway'];
     COUNTRY.rainforest.through = THROUGH.rainforest; COUNTRY.junglehills.through = THROUGH.junglehills; COUNTRY.mangrove.through = THROUGH.mangrove;
