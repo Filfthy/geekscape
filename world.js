@@ -240,7 +240,7 @@ const COUNTRY = {
         scenery: [...rocks(5, 1.1, 'G'), ['oreHeap', .4, .7, .4, 'o']], animals: [], landmarks: ['mineHead', 'base', 'mineHead', 'station'], giant: ['strider'], birds: 'none' }
 };
 // Very rarely, a small ship that came down.
-for (const [k, K] of Object.entries(COUNTRY)) if (k !== 'wetland') { const all = K.scenery.reduce((n, q) => n + q[1], 0); for (let i = 0; i < 5; i++) K.scenery.push(['down' + i, all * .00011, 1.2, .3, 'cwyow'[i]]); }
+for (const [k, K] of Object.entries(COUNTRY)) if (k !== 'wetland') { const all = K.scenery.reduce((n, q) => n + q[1], 0); for (const [m, ink] of [['crashDart', 'c'], ['crashFork', 'y'], ['crashRocket', 'w'], ['crashWing', 'u'], ['crashGun', 'g'], ['escapePod', 'w']]) K.scenery.push([m, all * .00008, 1.2, .15, ink, 12]); }
 
 // ---------- The planets ----------
 // One colour each, for the globe, the ground and the mountains, as in the game.
@@ -331,7 +331,7 @@ const VILLAGES = (() => {
         base: (L, r) => { // a big dome in the middle, smaller ones round it, and tunnels joining them all up
             const out = [put(L, 'domeBig', 0, 0, 1, L.yaw, pale)], turn = r() * TAU, n = 5, room = () => pick(r, ['domeSmall0', 'domeSmall1', 'domeGarden', 'domeSmall0']), tunnel = (a, d) => out.push(put(L, 'tunnel', a, d, 1, a - Math.PI / 2, pale));
             for (let i = 0; i < n; i++) { const a = turn + i / n * TAU; tunnel(a, 11.5); out.push(put(L, room(), a, 20, 1, inward(a), pale)); if (r() < .5) { tunnel(a, 28.4); out.push(put(L, room(), a, 37, .95, inward(a), pale)); } else if (r() < .6) out.push(put(L, 'solar', a, 32, 1.1, L.yaw, pale)); }
-            const a = turn + .5 / n * TAU; out.push(put(L, 'pad', a, 34, 1, L.yaw, pale)); if (r() < .7) { const q = put(L, 'ship' + Math.floor(r() * 10), a, 34, 1, r() * TAU, INK.c); q.y += 1.6; out.push(q); } out.push(put(L, 'solar', a + TAU * 2 / n, 33, 1.1, L.yaw, pale), put(L, 'solar', a + TAU * 2 / n, 39, 1.1, L.yaw, pale)); return out; },
+            const a = turn + .5 / n * TAU; out.push(put(L, 'pad', a, 34, 1, L.yaw, pale)); { const tall = r() < .6, q = put(L, tall ? 'rocketShip' : 'gunship', a, 34, tall ? .85 : .6, r() * TAU, tall ? INK.w : INK.g); q.y += tall ? 9 : 1.3; if (tall) q.tip = Math.PI / 2; out.push(q); } out.push(put(L, 'solar', a + TAU * 2 / n, 33, 1.1, L.yaw, pale), put(L, 'solar', a + TAU * 2 / n, 39, 1.1, L.yaw, pale)); return out; },
         tuskRing: (L, r) => [...Array.from({ length: 11 }, (_, i) => put(L, 'tusk', i / 11 * TAU, 25, 1.15 + (i % 3) * .12, i / 11 * TAU, INK.h)), ...Array.from({ length: 6 }, (_, i) => put(L, i % 2 ? 'loneSkull1' : 'longBone1', (i + .5) / 6 * TAU, 13, 1.3, r() * TAU, INK.h)), { ...put(L, 'tuskHead', 0, 0, 2.4, L.yaw, INK.h) }],      // a ring of great tusks, all leaning in over one old head
         toadstoolTown: (L, r) => [put(L, 'shroomHouse1', 0, 0, 1.7, L.yaw, INK.w), ...rings(L, r, [[18, 6], [32, 9]], (a, d) => put(L, 'shroomHouse' + Math.floor(r() * 2), a, d, .85 + r() * .5, inward(a) + (r() - .5) * .4, INK.w)), ...rings(L, r, [[25, 9], [40, 12]], (a, d) => put(L, r() < .6 ? 'toadstools' : 'fern', a, d, 1 + r() * .9, a, INK.a))],
         treetops: (L, r) => { // houses high up round five great trunks, with rope bridges between

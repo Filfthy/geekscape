@@ -137,7 +137,7 @@ QUIET.caveFish = { ...QUIET.fish, sight: 220, make(p) { const W = flight.world, 
     // No fighters or drones are sent while a cave is here or coming up, and any already flying that stray in under the rock are gone.
     const callShip0 = window.callShip; window.callShip = want => { const f = flight, W = f.world; if (W.caved(f.x, f.z) > 0) return; for (let d = 0; d <= 700; d += 70) { const [x, z] = onWay(way.at + d); if (W.caved(x, z) > 0) return; } return callShip0(want); };
     // Nothing from outside is set down under a cave roof: a sight of another land is refused if any part of it, out to its edges, comes under the rock, and nothing that flies or rolls along is sent while a cave lies on the way to it or near where it goes.
-    const CAVE_SIGHTS = new Set(['crawler', 'lakeSerpent', 'caveFish', 'spiders', 'carts']), MOVERS = new Set(['airship', 'dreadship', 'thopters', 'thopterHover', 'biplane', 'train']), putQuiet0 = putQuiet;
+    const CAVE_SIGHTS = new Set(['crawler', 'lakeSerpent', 'caveFish', 'spiders', 'carts']), MOVERS = { has: k => k === 'train' || SKY_SIGHTS.has(k) }, putQuiet0 = putQuiet;
     window.putQuiet = (kind, s) => { const W = flight.world; if (CAVE_SIGHTS.has(kind) || kind === 'lone' || kind === 'wing') return putQuiet0(kind, s);
         if (MOVERS.has(kind)) { if (W.caved(flight.x, flight.z) > 0) return false; for (let d = way.at; d <= s + 600; d += 40) { const [x, z] = onWay(d); if (W.caved(x, z) > 0) return false; } }
         const n = stage.props.length; if (!putQuiet0(kind, s)) return false; const p = stage.props[stage.props.length - 1]; if (stage.props.length === n || p.kind !== kind) return true;

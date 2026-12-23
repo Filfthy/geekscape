@@ -100,7 +100,7 @@ function step(dt) {
         if (!inSpace && !lift) aurora(f.glow * (1 - f.below));      // coming down, the aurora still hangs in front of the moons
         if (inSpace && !f.field) { // what we will meet on the way: asteroids hanging still among the stars, or a ship or two
             f.field = []; const side = rand() < .5 ? -1 : 1; if (rand() < .6) for (let i = 0; i < 30; i++) { const a = rand() * TAU, r = 1.9 + rand() * 11; f.field.push({ m: asteroids[i % 4], x: Math.cos(a) * r, y: Math.sin(a) * r * .8, z: 17 + i * 3.1 + rand() * 3, s: .12 + Math.pow(rand(), 2) * .6, ink: i % 4 ? INK.g : INK.y, spin: (rand() - .5) * .5, at: rand() * TAU }); }
-            else f.passer = { m: 'ship' + Math.floor(rand() * 10), side, n: rand() < .4 ? 2 : 1, ink: INK['cwy'[Math.floor(rand() * 3)]] };
+            else if (rand() < .3) f.passer = { m: 'starCruiser', side, n: 1, s: .95, ink: INK.w }; else { const kit = FLEET.deal('ship'); f.passer = { m: kit.m, side, n: kit.most > 1 && rand() < .5 ? 2 : 1, s: kit.s * 1.15, ink: INK[kit.inks[0]] }; }
         }
 
     }
@@ -110,7 +110,7 @@ function step(dt) {
     if (inSpace && !inGate) {
         const K = 4, cu = Math.cos(f.under), su = Math.sin(f.under);      // asteroids lie along the line to the planet, so one movement brings all of it nearer
         for (const q of f.field || []) { const z = f.gap - q.z; if (z < .5 || z > 125) continue; const Y = (q.y * cu - z * su) * K, Z = (q.y * su + z * cu) * K, X = q.x * K, k = smooth(4.5, 7.5, f.since) * smooth(125, 85, z) * smooth(8, 15, f.gap); list.push({ m: q.m, x: f.x + ax * Z - az * X, y: f.y + Y, z: f.z + az * Z + ax * X, yaw: q.at + f.time * q.spin, tip: f.time * q.spin * .6, s: q.s * K, ink: q.ink, bright: k }); }
-        const P = f.passer, u = (f.since - 6) / 11; if (P && u > 0 && u < 1) for (let i = 0; i < P.n; i++) { const along = mix(250, 45, u) + (i ? 9 : 0), off = P.side * mix(-70, 95, u) + (i === 1 ? 15 : i === 2 ? -15 : 0); list.push({ m: P.m, x: f.x + ax * along - az * off, y: f.y + mix(-16, 12, u) + i, z: f.z + az * along + ax * off, yaw: f.heading + P.side * 2.2, tip: .05, s: 2.2, ink: P.ink, bright: smooth(0, .15, u) * smooth(1, .88, u) }); }
+        const P = f.passer, u = (f.since - 6) / 11; if (P && u > 0 && u < 1) for (let i = 0; i < P.n; i++) { const along = mix(250, 45, u) + (i ? 9 : 0), off = P.side * mix(-70, 95, u) + (i === 1 ? 15 : i === 2 ? -15 : 0); list.push({ m: P.m, x: f.x + ax * along - az * off, y: f.y + mix(-16, 12, u) + i, z: f.z + az * along + ax * off, yaw: f.heading + P.side * 2.2, tip: .05, s: P.s, step: 0, ink: P.ink, bright: smooth(0, .15, u) * smooth(1, .88, u) }); }
         passers.fill(list.filter(q => q.bright > .05));
     }
 
