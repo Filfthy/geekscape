@@ -48,7 +48,7 @@
     const man = (M, { hip, sh, head, feet, hands, pole, inks = {} }) => { const { coat = 0, legs = coat, arms = coat, boots = 10, face = 8 } = inks, up = unit(less(sh, hip)); skin(M, [[...add(sh, up, .16), .1, .09], [...add(sh, up, .03), .27, .15], [...mid(sh, hip, .55), .24, .17], [...hip, .25, .18], [...add(hip, up, -.14), .2, .15]], { n: 8, ink: coat, side: [1, 0, 0], posts: 2 });
         feet.forEach((f, i) => { const s = i ? 1 : -1, h = add(hip, [s * .13, -.06, 0]), k = elbow(h, add(f, [0, .1, 0]), .48, .48, [s * .12, 0, -1]); skin(M, [[...h, .15], [...k, .115], [...add(f, [0, .1, .03]), .08]], { n: 6, ink: legs, posts: 2, side: [1, 0, 0] }); skin(M, [[...add(f, [0, .09, .08]), .085], [...add(f, [0, .07, -.24]), .075]], { n: 5, ink: boots, posts: 1, side: [1, 0, 0] }); });
         hands.forEach((q, i) => { const s = i ? 1 : -1, a = add(sh, [s * .29, -.04, 0]), e = elbow(a, q, .33, .33, pole?.[i] || [s * .5, -.5, .7]); skin(M, [[...a, .095], [...e, .075], [...q, .055]], { n: 6, ink: arms, posts: 2, side: [0, 1, .2] }); });
-        M.loft([[-.2, .08], [-.12, .15], [.02, .175], [.13, .14], [.2, .05]].map(([y, r]) => ring(7, r, head[1] + y, head[0], head[2])), face, { hoops: [1, 2, 3], posts: 2 }); };
+        if (face !== null) M.loft([[-.2, .08], [-.12, .15], [.02, .175], [.13, .14], [.2, .05]].map(([y, r]) => ring(7, r, head[1] + y, head[0], head[2])), face, { hoops: [1, 2, 3], posts: 2 }); };
     BUILD.man = man;
     const coolie = (M, h, ink = 4) => M.loft([ring(10, .56, h[1] + .05, h[0], h[2] + .02), ring(10, .28, h[1] + .2, h[0], h[2] + .02), ring(10, .03, h[1] + .36, h[0], h[2] + .03)], ink, { hoops: [0, 1], posts: 2 });
     // Bent double, setting the rice: a dip of the hand, up a little, the next.
