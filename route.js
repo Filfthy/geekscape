@@ -88,7 +88,7 @@ function passage(n, spot, busy) {
     P.rows.forEach((row, i) => { for (const side of [-1, 1]) {
         if (n - I.arched < 3) continue; const key = i * side + (side > 0 ? 100 : 0); if ((I.rows[key] = (I.rows[key] ?? rand() * P.gap) - STEP) > 0) continue; I.rows[key] += P.gap * (P.uneven ? (rand() < .2 ? 1.7 + rand() * 1.4 : .45 + rand() * .65) : .75 + rand() * .5) * (1 + i * .12);      // uneven ones stand in groups, with gaps
         const m = P.m[Math.floor(rand() * P.m.length)], M = MODELS[m], s = (P.size[0] + (P.uneven ? rand() * rand() : rand()) * P.size[1] * (P.uneven && i ? 1.25 : 1)) * (P.k?.[m] || 1), half = (P.along ? M.deep : M.wide) * s * .5;
-        add(m, side * Math.max(row + (rand() - .5) * 3 * (i ? 1 : .3), 4.6 + half), s, P.lean ? h + (side > 0 ? 0 : Math.PI) + (rand() - .5) * .25 : P.along ? h - Math.PI / 2 + (rand() < .5 ? Math.PI : 0) : P.facing ? h - side * Math.PI / 2 + (rand() - .5) * P.facing : P.square ? h + Math.floor(rand() * 4) * Math.PI / 2 : rand() * TAU, P.ink[Math.floor(rand() * P.ink.length)]);
+        add(m, side * Math.max(row + (rand() - .5) * 3 * (i ? 1 : .3), (P.uneven ? 7.6 : 4.6) + half), s, P.lean ? h + (side > 0 ? 0 : Math.PI) + (rand() - .5) * .25 : P.along ? h - Math.PI / 2 + (rand() < .5 ? Math.PI : 0) : P.facing ? h - side * Math.PI / 2 + (rand() - .5) * P.facing : P.square ? h + Math.floor(rand() * 4) * Math.PI / 2 : rand() * TAU, P.ink[Math.floor(rand() * P.ink.length)]);
     } });
 }
 // Where the land next turns, and into what. soon: as near ahead as can be done without changing anything already in sight.
