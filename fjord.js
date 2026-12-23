@@ -109,7 +109,7 @@
         for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) P.push(sail(-4.6 + i / cols * 9.2, 10.7 - j / rows * 6.6));
         for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = j * (cols + 1) + i; T.push(a, a + 1, a + cols + 2, a, a + cols + 2, a + cols + 1); } M.faces(P, T);
         M.line([0, 1, 2, 3, 4, 5, 6, 13, 20, 27, 26, 25, 24, 23, 22, 21, 14, 7, 0].map(k => P[k]), 1);      // the sail's edge
-        for (let i = 0; i < 4; i++) { const x = -4.6 + (i * 2 + 1) * 9.2 / 8; for (let k = -1; k <= 1; k++) M.line(Array.from({ length: 7 }, (_, j) => sail(x + k * .38, 10.7 - j / 6 * 6.6)), 2); }      // red stripes, each a band of three strokes
+        for (let i = 0; i < 4; i++) { const x = -4.6 + (i * 2 + 1) * 9.2 / 8; for (const k of [-1, 1]) M.line(Array.from({ length: 7 }, (_, j) => sail(x + k * .42, 10.7 - j / 6 * 6.6)), 2); }      // red stripes
         } else { tube(M, [[-4.6, 10.55, -.4, .32], [0, 10.5, -.4, .38], [4.6, 10.55, -.4, .32]], 1, 6, { hoops: [0, 1, 2] }); for (const x of [-2.6, 0, 2.6]) M.line(Array.from({ length: 7 }, (_, i) => { const a = i / 6 * TAU; return [x, 10.5 + Math.sin(a) * .4, -.4 + Math.cos(a) * .4]; }), 2); }      // the sail furled on its yard, tied with red bands
         const shield = (s, z, ink) => { const x = s * (1.98 + .05), y = 1.15; M.line(Array.from({ length: 9 }, (_, k) => { const a = k / 8 * TAU; return [x, y + Math.sin(a) * .45, z + Math.cos(a) * .45]; }), ink); M.line([[x, y - .45, z], [x, y + .45, z]], ink); M.line([[x, y, z - .45], [x, y, z + .45]], ink); };
         for (const s of [-1, 1]) for (let k = 0; k < 9; k++) shield(s, -4.8 + k * 1.2, [4, 2, 1][k % 3]);
