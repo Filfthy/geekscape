@@ -83,7 +83,7 @@
         for (let j = 0; j < 4; j++) for (const k of [0, thick]) { const a = tri(k, Z[j]), b = tri(k, Z[j + 1]); M.faces([...a, ...b], [0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4]); } for (const z of [Z[0], Z[4]]) { const a = tri(0, z), b = tri(thick, z); M.faces([...a, ...b], [0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4]); }
         for (const z of [Z[0], Z[4]]) for (const k of [0, thick]) M.line(tri(k, z), WHITE); for (const z of Z.slice(1, 4)) { M.line(tri(0, z), CYAN); M.line(tri(thick, z), CYAN); } for (const k of [0, thick]) for (let i = 0; i < 3; i++) M.line([tri(k, Z[0])[i], tri(k, Z[4])[i]], WHITE); for (let i = 0; i < 3; i++) M.line([tri(0, Z[0])[i], tri(thick, Z[0])[i]], WHITE);
         // The gleam on the glass, inside and out.
-        for (const s of [-1, 1]) for (const [k, o] of [[0, .25], [thick, -.25]]) for (let j = 0; j < 4; j++) for (const [u, w] of [[.2, .17], [.27, .1]]) { const P = (t, z) => { const T = tri(k, z); return [mix(T[s < 0 ? 0 : 2][0], 0, t) + s * o, mix(-3, T[1][1], t) + o * .4, z]; }; M.line([P(u + w * .1, Z[j] - 7 - u * 30), P(u + w * 1.8, Z[j] - 7 - u * 30 - w * 95)], CYAN); } });
+        for (const s of [-1, 1]) for (const [k, o] of [[0, .25]]) for (let j = 0; j < 4; j += 2) for (const [u, w] of [[.2, .17], [.3, .1]]) { const P = (t, z) => { const T = tri(k, z); return [mix(T[s < 0 ? 0 : 2][0], 0, t) + s * o, mix(-3, T[1][1], t) + o * .4, z]; }; M.line([P(u + w * .1, Z[j] - 7 - u * 30), P(u + w * 1.8, Z[j] - 7 - u * 30 - w * 95)], CYAN); } });
 
     // ---------- The emerald city ----------
     const oct = (x, z, r, y, n = 8, t = .39) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU + t; return [x + C(a) * r, y, z + S(a) * r]; });

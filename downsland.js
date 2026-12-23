@@ -62,7 +62,7 @@
             if (r() < .16) { const [x, z] = at(); put('granite' + Math.floor(r() * 3), x, z, .8 + r() * 1.1, [.7, .8, 1], 4, .6); }
         } else {
             const k = r(); if (k < .06) { const [x, z] = at(.2), m = 'karst' + [0, 1, 3, 4, 1, 3, 0, 2][Math.floor(r() * 8)]; put(m, x, z, 1.1 + r() * 1.1, KARST, 12, 2, r() * TAU, { wide: 9 }); }
-            const grove = noise(cx / 150, cz / 150, s + 896); for (let q = 0; q < 6; q++) { const [x, z] = at(0), c = bed(x, z, s); if (c === null) { if (grove > .2 && r() < .75) put('cherry' + Math.floor(r() * 2), x, z, 1.5 + r() * .8, PINK, 4.5, .3); else if (grove < -.28 && r() < .5) put('bamboo' + Math.floor(r() * 2), x, z, 1 + r() * .4, INK.g, 4.5, .3); } }
+            const grove = noise(cx / 150, cz / 150, s + 896); for (let q = 0; q < 6; q++) { const [x, z] = at(0), c = bed(x, z, s); if (c === null) { if (grove > .2 && r() < .75) put('cherry' + Math.floor(r() * 2), x, z, 1.5 + r() * .8, PINK, 4.5, .3); else if (grove < -.28 && r() < .3) put('bamboo' + Math.floor(r() * 2), x, z, 1 + r() * .4, INK.g, 4.5, .3); } }
             for (let p = 0; p < 4; p++) for (let q = 0; q < 6; q++) { const x = (i + (p + .5) / 4) * S, z = (j + (q + .5) / 6) * S, c = bed(x, z, s), z0 = z - 6.5, z1 = z + 6.5; if (!c || bed(x, z0, s) !== c || bed(x, z1, s) !== c || Math.abs(W.height(x, z0) - W.height(x, z1)) > .8) continue; if ((p + q) % 2 || c === 'ripe' && p % 2) continue; lay('riceRow', [x, z1], [x, z0], 1.15, c === 'ripe' ? GOLD : INK.g); }
         }
         this.patches.set(key, list); return list; };

@@ -557,7 +557,9 @@ function aurora(light) {
         for (let q = 0; q < M; q++) { const v = (q + .5) / M; cols.push(v < .55 ? inks[0].map((c, n) => mix(c, inks[1][n], smooth(.2, .55, v))) : inks[1].map((c, n) => mix(c, inks[2][n], smooth(.55, .9, v)))); fades.push(.62 * smooth(-.05, .32, v) * Math.pow(1 - v * .9, .9)); }
         const way = band === 1 ? -1 : 1, spot = u => { const fold = .13 * Math.sin(u * 8 - T * .55 * way + band * 2) + .05 * Math.sin(u * 21 + T * 1.05 * way + band); return [f.sky0 + band * .95 - .9 + u * 2.3 + fold + Math.sin(T * .06 + band * 2) * .25, .14 + band * .055 + .035 * Math.sin(u * 6 + T * .42 + band) + .018 * Math.sin(u * 17 - T * .9 * way)]; };
         for (let i = 0; i <= N; i++) {
-            const u = i / N, [az, low] = spot(u), ends = Math.pow(Math.sin(u * Math.PI), .7), run = Math.pow(.5 + .5 * Math.sin(u * 19 - T * 1.5 * way + 3 * noise(u * 5, T * .12, 40 + band)), 2), glow = 1.6 * light * ends * (.2 + .8 * run);
+            // Where a curtain folds over on itself its lines close up into a solid band, so there only every second, fourth or eighth of them is lit.
+            const u = i / N, [az, low] = spot(u), apart = Math.abs(spot(u + 1 / N)[0] - spot(u - 1 / N)[0]) / 2, open = smooth(.009, .015, apart * (i % 2 ? 1 : i % 4 ? 2 : i % 8 ? 4 : 8)); if (open < .01) continue;
+            const ends = Math.pow(Math.sin(u * Math.PI), .7), run = Math.pow(.5 + .5 * Math.sin(u * 19 - T * 1.5 * way + 3 * noise(u * 5, T * .12, 40 + band)), 2), glow = 1.6 * light * ends * open * (.2 + .8 * run);
             const tall = .1 + .1 * (noise(u * 7 + T * .25, band + T * .07, 43) * .5 + .5) + .11 * run, lean = .02 * Math.sin(T * .5 + u * 5);
             // One straight line from foot to tip, faded in softly from below and away at the top.
             const A = direction(az, low), B = direction(az + lean * 1.4, low + tall * 1.15), l0 = Math.hypot(A[0], A[1], A[2]); let prev = [A[0] / l0, A[1] / l0, A[2] / l0];

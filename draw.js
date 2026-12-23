@@ -8,6 +8,7 @@ canvas.addEventListener('webglcontextrestored', () => location.reload());
 
 const options = new URLSearchParams(location.search);
 const GRID = 512, SPAN = 104;      // heights kept for each layer of ground, and how many squares of it are drawn
+const PACK = (options.get('pack') || '5,8').split(',').map(Number);      // lines of ground nearer together on the screen than this, in line widths, are thinned out
 const CELL = 12, HORIZON = 600;      // the game's grid, and where its ground ends
 
 const draw = (() => {
@@ -33,6 +34,12 @@ const draw = (() => {
     `;
     const LINE = `
         out float vSide; flat out float vHalf; out vec3 vColour;
+        uniform vec2 uPack;         // how close lines may come, in their own widths, before every other one is left out
+        // How far from this line, on the screen, its neighbours are: the further off of the two, in pixels.
+        float apart(vec4 a, vec4 b, vec4 l, vec4 m) {
+            if (min(min(a.w, b.w), min(l.w, m.w)) < 1.0) return 1e4; vec2 s = uScreen * 0.5, p = a.xy / a.w * s, d = b.xy / b.w * s - p, u = l.xy / l.w * s - p, v = m.xy / m.w * s - p; float len = length(d); if (len < 0.05) return max(length(u), length(v));
+            return max(abs(u.x * d.y - u.y * d.x), abs(v.x * d.y - v.y * d.x)) / len;
+        }
         // Puts one corner of a line from a to b, both already in view.
         vec4 stroke(vec4 a, vec4 b, int corner, float width) {
             const float NEAR = 0.6;
@@ -106,14 +113,15 @@ const draw = (() => {
             vec3 a = spot(g), b = spot(h); int corner = CORNER[gl_VertexID % 6];
             vec4 ca = paintAt(g), cb = paintAt(h);
             float d = distance(uEye, (a + b) * 0.5), across = length((a.xz + b.xz) * 0.5 - uEye.xz);
-            // Further off, every other line goes, then every other one of those.
-            int n = dir == 0 ? g.y : g.x; float near = uCell;
+            // Further off, every other line goes, then every other one of those; and wherever they close up on the screen till there is hardly black between them, the same again, so that ground is always lines and never a solid band.
+            int n = dir == 0 ? g.y : g.x; float near = uCell; vec3 pl = spot(l), pm = spot(m);
             float keep = (n & 1) == 1 ? 1.0 - smoothstep(30.0, 44.0, d / near) : (n & 2) == 2 ? 1.0 - smoothstep(90.0, 120.0, d / near) : 1.0;
+            int even = (n & 1) != 0 ? 1 : (n & 2) != 0 ? 2 : (n & 4) != 0 ? 4 : (n & 8) != 0 ? 8 : (n & 16) != 0 ? 16 : 32; keep *= smoothstep(uPack.x, uPack.y, apart(seen(a), seen(b), seen(pl), seen(pm)) * float(even) / uWidth);
             float w = min(ca.a, cb.a);                           // water: long calm lines only
             if (w > 0.5 && dir == 1) keep *= w > 0.9 ? 0.25 : 0.4;
             if (dir == 2) keep = 0.0;
             if (w < 0.5) {                                       // where a face we see meets one we do not, that is the edge of the hill, and it always shows
-                float s = facing(a, b, spot(l)), t = -facing(a, b, spot(m));
+                float s = facing(a, b, pl), t = -facing(a, b, pm);
                 if (s * t < 0.0) keep = max(keep, smoothstep(0.0, 0.012, min(abs(s), abs(t))));
             }
             keep *= mix(1.0, 0.55, smoothstep(80.0, 600.0, d)) * (1.0 - smoothstep(uSettle.x * 0.96, uSettle.y, across)) * uGround;
@@ -147,6 +155,7 @@ const draw = (() => {
             vec3 a = top(u), b = top(v); float d = distance(uEye, (a + b) * 0.5);
             // From above, long calm lines as on any water; from below, a net with light moving over it.
             vec2 m = (a.xz + b.xz) * 0.5 + uShift; float run = 0.5 + 0.5 * sin(m.x * 0.061 + uTime * 0.9 + 2.0 * sin(m.y * 0.037 - uTime * 0.6)), over = q == 0 ? 0.62 : 0.14;
+            if (q < 2) { vec2 o = q == 0 ? vec2(0.0, 24.0) : vec2(24.0, 0.0); int n = int(floor((q == 0 ? aCell.y : aCell.x) / 24.0 + 0.5)), even = (n & 1) != 0 ? 1 : (n & 2) != 0 ? 2 : (n & 4) != 0 ? 4 : (n & 8) != 0 ? 8 : 16; over *= smoothstep(uPack.x, uPack.y, apart(seen(a), seen(b), seen(top(u + o)), seen(top(u - o))) * float(even) / uWidth); }
             if (q == 2) over = 0.0; float under = (q == 2 ? 0.3 : 0.55) * (0.3 + 0.9 * run * run);
             float k = mix(over * mix(1.0, 0.6, smoothstep(80.0, 500.0, d)) * (1.0 - smoothstep(620.0, 780.0, d)), under * mix(1.0, 0.5, smoothstep(80.0, 500.0, d)) * (1.0 - smoothstep(660.0, 800.0, d)), uBelow) * uGround;
             if (k < 0.012) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
@@ -372,7 +381,7 @@ const draw = (() => {
     }
     function use(at) {
         gl.useProgram(at.p); if (at.uView) gl.uniformMatrix4fv(at.uView, false, scene.view); if (at.uEye) gl.uniform3f(at.uEye, scene.eye[0] - base[0], scene.eye[1], scene.eye[2] - base[1]);
-        if (at.uScreen) gl.uniform2f(at.uScreen, W, H); if (at.uWidth) gl.uniform1f(at.uWidth, scene.width); if (at.uGround) gl.uniform1f(at.uGround, scene.ground); if (at.uFloor) gl.uniform1f(at.uFloor, scene.floor); if (at.uTall) gl.uniform1f(at.uTall, scene.tall ?? 1); if (at.uSettle) { const k = scene.near.span / SPAN; gl.uniform2f(at.uSettle, 500 * k, 590 * k); } if (at.uTime) gl.uniform1f(at.uTime, scene.time % 3600); if (at.uMurk) gl.uniform1f(at.uMurk, scene.murk || 0); if (at.uUnder) gl.uniform1f(at.uUnder, scene.below || 0); if (at.uSlip) { const q = scene.slip || [1e6, 1e6, 0, 0, 0], t = scene.tear || [1e6, 1e6, 0, 0]; gl.uniform4f(at.uSlip, q[0] - base[0], q[1] - base[1], q[2], q[3]); gl.uniform1f(at.uSlipBy, q[4]); gl.uniform4f(at.uTear, t[0] - base[0], t[1] - base[1], t[2], t[3]); } return at;
+        if (at.uScreen) gl.uniform2f(at.uScreen, W, H); if (at.uWidth) gl.uniform1f(at.uWidth, scene.width); if (at.uPack) gl.uniform2f(at.uPack, PACK[0], PACK[1]); if (at.uGround) gl.uniform1f(at.uGround, scene.ground); if (at.uFloor) gl.uniform1f(at.uFloor, scene.floor); if (at.uTall) gl.uniform1f(at.uTall, scene.tall ?? 1); if (at.uSettle) { const k = scene.near.span / SPAN; gl.uniform2f(at.uSettle, 500 * k, 590 * k); } if (at.uTime) gl.uniform1f(at.uTime, scene.time % 3600); if (at.uMurk) gl.uniform1f(at.uMurk, scene.murk || 0); if (at.uUnder) gl.uniform1f(at.uUnder, scene.below || 0); if (at.uSlip) { const q = scene.slip || [1e6, 1e6, 0, 0, 0], t = scene.tear || [1e6, 1e6, 0, 0]; gl.uniform4f(at.uSlip, q[0] - base[0], q[1] - base[1], q[2], q[3]); gl.uniform1f(at.uSlipBy, q[4]); gl.uniform4f(at.uTear, t[0] - base[0], t[1] - base[1], t[2], t[3]); } return at;
     }
     function dot(list, far, set) { const at = use(dots); gl.uniform1f(at.uFar, far ? 1 : 0); gl.uniform3fv(at.uInk, set.ink); gl.uniform1f(at.uBright, set.bright); if (!far) { gl.uniform3fv(at.uBox, set.box); gl.uniform3fv(at.uDrift, set.drift); gl.uniform1f(at.uSize, set.size); gl.uniform1f(at.uLines, set.lines || 0); } gl.bindVertexArray(list.array); gl.drawArrays(gl.POINTS, 0, far ? list.n : set.n); }
 

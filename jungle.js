@@ -20,24 +20,24 @@
     // Canopy trees: a crown of broad flattened lumps on spreading limbs, vines hanging from its rim; two of them in flower.
     for (let k = 0; k < 4; k++) make('canopyTree' + k, M => {
         const r = stream(5100 + k), H = [15, 18, 13, 20][k], n = [5, 6, 4, 6][k], a0 = r() * TAU, lx = (r() - .5) * 1.6, lz = (r() - .5) * 1.6, top = [lx, H * .72, lz], ends = [];
-        tube(M, [[0, -.6, 0, .8], [lx * .3, H * .35, lz * .3, .55], [...top, .42]], 10, 6, { hoops: [0] });
+        tube(M, [[0, -.6, 0, .8], [lx * .3, H * .35, lz * .3, .55], [...top, .42]], 10, 4, { hoops: [0] });
         for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + (r() - .5) * .5, d = 3 + r() * 2.2, e = [lx + Math.cos(a) * d, H + r() * 2, lz + Math.sin(a) * d]; limb(M, top, e, .32, .14); leaves(M, r, e[0], e[1] + .5, e[2], 2.7 + r() * .8, 0, 6, .55); ends.push(e); }
         leaves(M, r, lx, H + 2.7, lz, 3.3, 0, 7, .6);
-        for (let i = 0; i < 6; i++) { const e = ends[i % n], a = r() * TAU; vine(M, r, e[0] + Math.cos(a) * 2.2, e[1] - .9, e[2] + Math.sin(a) * 2.2, 3 + r() * H * .55); }
+        for (let i = 0; i < 2; i++) { const e = ends[i % n], a = r() * TAU; vine(M, r, e[0] + Math.cos(a) * 2.2, e[1] - .9, e[2] + Math.sin(a) * 2.2, 3 + r() * H * .55); }
         if (k === 1 || k === 3) for (let i = 0; i < 18; i++) { const e = ends[i % n], a = r() * TAU, d = i % 3 ? 2.7 + r() * .3 : r() * .8; bloom(M, e[0] + Math.cos(a) * d, e[1] + (i % 3 ? .8 + r() * .5 : 2.4), e[2] + Math.sin(a) * d, .48, k === 1 ? 2 : 6); }
     });
     // Mangroves: a short trunk held up off the mud on a cage of arching stilt roots that plunge into the water, a low spreading crown of leaf lumps,
     // and thin aerial roots dropping straight down from the limbs. Its roots reach to y -.8 so they sink below the water line.
     for (let k = 0; k < 3; k++) make('mangrove' + k, M => {
-        const r = stream(5900 + k), H = [7, 8.5, 6][k], n = [6, 7, 6][k], lx = (r() - .5) * 1.2, lz = (r() - .5) * 1.2, top = [lx, H * .62, lz], ends = [];
-        tube(M, [[0, 1.6, 0, .3], [lx * .4, H * .35, lz * .4, .26], [...top, .2]], 10, 5, { hoops: [0] });
+        const r = stream(5900 + k), H = [7, 8.5, 6][k], n = [4, 5, 4][k], lx = (r() - .5) * 1.2, lz = (r() - .5) * 1.2, top = [lx, H * .62, lz], ends = [];
+        tube(M, [[0, 1.6, 0, .42], [lx * .4, H * .35, lz * .4, .36], [...top, .28]], 10, 4, { hoops: [0] });
         for (let i = 0; i < n; i++) { const a = i / n * TAU + (r() - .5) * .5, y0 = 1.5 + r() * 1.7, R = 1.7 + r() * 1.5, c = Math.cos(a), sn = Math.sin(a), pts = [];
             for (let j = 0; j <= 6; j++) { const t = j / 6, rr = R * (1 - (1 - t) ** 2), y = mix(y0, -.8, t * t) + Math.sin(t * Math.PI) * .45; pts.push([c * (.15 + rr), y, sn * (.15 + rr)]); }
             M.line(pts, 10); }      // the stilt roots, arching out and down into the water
         const m = [3, 4, 3][k], a0 = r() * TAU;
         for (let i = 0; i < m; i++) { const a = a0 + i / m * TAU + (r() - .5) * .5, d = 2.2 + r() * 1.4, e = [lx + Math.cos(a) * d, H + r() * 1.2, lz + Math.sin(a) * d]; limb(M, top, e, .2, .1); leaves(M, r, e[0], e[1] + .4, e[2], 2.3 + r() * .6, 0, 5, .5); ends.push(e); }
         leaves(M, r, lx, H + 1.8, lz, 2.7, 0, 6, .55);
-        for (let i = 0; i < 2; i++) { const e = ends[i % m], t = .45 + r() * .4, x = mix(top[0], e[0], t), y = mix(top[1], e[1], t) - .2, z = mix(top[2], e[2], t); M.line([[x, y, z], [x + (r() - .5) * .3, y * .5, z + (r() - .5) * .3], [x + (r() - .5) * .4, -.8, z + (r() - .5) * .4]], 10); }      // aerial roots
+        for (let i = 0; i < 1; i++) { const e = ends[i % m], t = .45 + r() * .4, x = mix(top[0], e[0], t), y = mix(top[1], e[1], t) - .2, z = mix(top[2], e[2], t); M.line([[x, y, z], [x + (r() - .5) * .3, y * .5, z + (r() - .5) * .3], [x + (r() - .5) * .4, -.8, z + (r() - .5) * .4]], 10); }      // aerial roots
     });
     // Emergent trees, standing high over the canopy: a tall pale trunk on buttress roots, the limbs spreading wide at the top under a flat umbrella of leaves.
     for (let k = 0; k < 3; k++) make('kapok' + k, M => {
@@ -48,15 +48,15 @@
         const top = [0, H * .8, 0], a0 = r() * TAU;
         for (let i = 0; i < 6; i++) { const a = a0 + i / 6 * TAU + (r() - .5) * .4, d = 7 + r() * 4, e = [Math.cos(a) * d, H * .93 + r() * 2, Math.sin(a) * d]; tube(M, [[...top, .7], [Math.cos(a) * d * .45, H * .87, Math.sin(a) * d * .45, .45], [...e, .22]], 10, 4, { hoops: false }); leaves(M, r, e[0], e[1] + 1, e[2], 4.7 + r(), 0, 7, .4); }
         leaves(M, r, 0, H + 1.6, 0, 6, 0, 9, .38);
-        for (let i = 0; i < 7; i++) { const a = r() * TAU, d = 4 + r() * 6; vine(M, r, Math.cos(a) * d, H * .9, Math.sin(a) * d, 8 + r() * 16); }
+        for (let i = 0; i < 3; i++) { const a = r() * TAU, d = 4 + r() * 6; vine(M, r, Math.cos(a) * d, H * .9, Math.sin(a) * d, 8 + r() * 16); }
     });
     // Tree ferns: a thin shaggy trunk with a crown of arching fronds.
     for (let k = 0; k < 2; k++) make('treeFern' + k, M => {
         const r = stream(5300 + k), H = [5.5, 7.5][k], lean = (r() - .5) * 1.4;
         tube(M, [[0, -.4, 0, .34], [lean * .4, H * .5, 0, .27], [lean, H, 0, .32]], 10, 5, { hoops: false });
         for (let i = 0; i < 6; i++) { const y = H * (.15 + i * .13), x = lean * y / H; M.line([[x - .3, y, 0], [x + .3, y + .15, 0]], 10); }
-        for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + r() * .3, l = 3 + r(), at = (t, s) => [lean + Math.cos(a) * l * t - Math.sin(a) * s, H + 1.5 * Math.sin(t * 2.4) - .4 * t, Math.sin(a) * l * t + Math.cos(a) * s];
-            M.line([0, .25, .5, .75, 1].map(t => at(t, 0)), 0); for (const t of [.2, .35, .5, .65, .8]) { const w = .55 * Math.sin(t * 3.1); M.line([at(t + .08, -w), at(t, 0), at(t + .08, w)], 0); } }
+        for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + r() * .3, l = 3 + r(), at = (t, s) => [lean + Math.cos(a) * l * t - Math.sin(a) * s, H + 1.5 * Math.sin(t * 2.4) - .4 * t, Math.sin(a) * l * t + Math.cos(a) * s];
+            M.line([0, .25, .5, .75, 1].map(t => at(t, 0)), 0); for (const t of [.3, .55, .8]) { const w = .55 * Math.sin(t * 3.1); M.line([at(t + .08, -w), at(t, 0), at(t + .08, w)], 0); } }
     });
     // Bananas: broad paddle leaves, some torn, from a short stem; the second with a bunch of fruit and its purple flower hanging below.
     for (let k = 0; k < 2; k++) make('banana' + k, M => {

@@ -114,11 +114,12 @@ for (let k = 0; k < 4; k++) {
 }
 // Swamp growth. Tufts made of the game's own reed blades, leaning out from one root; and great dead trees standing on arched roots.
 for (let k = 0; k < 5; k++) {
-    const r = randomFrom(1200 + k), p = [], e = [], t = [], blades = [['swampReedSpike', 1.1], ['swampReedTall', .6], ['swampReedSpike', 1], ['swampReedWide', .3]], n = 11 + k;
+// Each blade is one line, bent over by its own weight, and here and there one with a head on it: drawn as solid blades, a bank of them was a bright green lump.
+    const r = randomFrom(1200 + k), p = [], e = [], t = [], n = 7 + k % 3;
     for (let i = 0; i < n; i++) {
-        const [m, thin] = blades[Math.floor(r() * 4)], B = MODELS[m], q = B.p[0], at = p.length / 3, turn = r() * TAU, dir = i / n * TAU + r() * .5, out = .15 + r() * .5, lean = .06 + r() * .34, tall = (.75 + r() * .75) * (1 - lean * .9), c = Math.cos(turn), s = Math.sin(turn);
-        for (let j = 0; j < q.length; j += 3) { const x = (q[j] * c - q[j + 2] * s) * thin, z = (q[j] * s + q[j + 2] * c) * thin, h = (q[j + 1] + 1.3) * tall, bend = lean * h * (.5 + h * .35); p.push(x + Math.cos(dir) * (out + bend), h, z + Math.sin(dir) * (out + bend)); }
-        for (let j = 0; j < B.e.length; j += 3) e.push(B.e[j] + at, B.e[j + 1] + at, 0); for (const f of B.t) t.push(f + at);
+        const dir = i / n * TAU + r() * .7, out = .2 + r() * .55, tall = 3.4 + r() * 3.2, lean = .1 + r() * .3, at = p.length / 3, P = [0, .4, .75, 1].map(u => [out + lean * tall * u * u, tall * u - .3, 0]);
+        for (const [d, h] of P) p.push(Math.cos(dir) * d, h, Math.sin(dir) * d); for (let j = 0; j < 3; j++) e.push(at + j, at + j + 1, 0);
+        if (i % 3 === 0) { const q = p.length / 3, [d, h] = P[3], x = Math.cos(dir) * d, z = Math.sin(dir) * d; p.push(x - .16, h + .1, z, x - .16, h + 1.1, z, x + .16, h + 1.1, z, x + .16, h + .1, z); e.push(q, q + 1, 10, q + 1, q + 2, 10, q + 2, q + 3, 10, q + 3, q, 10); }
     }
     MODELS['tuft' + k] = { n: p.length / 3, p: [p], e, t, c: 0 };
 }
