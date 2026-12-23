@@ -166,7 +166,7 @@
             M.faces([[-X, top, z0], [X, top, z0], [X * 1.35, 0, zAt(0)], [-X * 1.35, 0, zAt(0)]], [0, 1, 2, 0, 2, 3]);
             for (const s of [-1, 1]) M.line(Array.from({ length: 7 }, (_, j) => { const y = top * (1 - j / 6); return [s * X * mix(1, 1.35, j / 6), y, zAt(y) - .05]; }), 5);
             M.line([[-X, top, z0 - .05], [X, top, z0 - .05]], 1);
-            for (let c = 0; c < 13; c++) { const x = (c / 12 - .5) * 2 * X * .9, ph = (c * .37) % 1; for (let j = 0; j < 5; j++) { const f = ((j + u + ph) / 5) % 1, y = top * (1 - f), l = top * .09, y1 = Math.max(0, y - l), sx = mix(1, 1.35, f); M.line([[x * sx, y, zAt(y) - .08], [x * mix(1, 1.35, 1 - y1 / top), y1, zAt(y1) - .08]], c % 3 ? 1 : 5); } }
+            for (let c = 0; c < 6; c++) { const x = (c / 5 - .5) * 2 * X * .74, ph = (c * .37) % 1; for (let j = 0; j < 4; j++) { const f = ((j + u + ph) / 4) % 1, y = top * (1 - f), l = top * .09, y1 = Math.max(0, y - l), sx = mix(1, 1.35, f); M.line([[x * sx, y, zAt(y) - .08], [x * mix(1, 1.35, 1 - y1 / top), y1, zAt(y1) - .08]], c % 3 ? 1 : 5); } }
             for (let k = 0; k < 3; k++) { const f = (k + u) / 3, rr = 2 + f * 9; M.line(Array.from({ length: 17 }, (_, i) => { const q = i / 16 * TAU; return [Math.cos(q) * rr * 1.2, .15, zAt(0) - 1 + Math.sin(q) * rr * .7]; }), f < .7 ? 1 : 5); }
             for (let k = 0; k < 6; k++) { const q = k / 6 * TAU, f = (u + k / 6) % 1, x = Math.cos(q) * X * 1.2, z = zAt(0) + Math.sin(q) * 1.2; M.line([[x * (1 + f), .3 + f * 3.5, z - f], [x * (1 + f * 1.1), .3 + f * 3.5 + 1, z - f * 1.1]], 1); }
         });

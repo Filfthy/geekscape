@@ -49,6 +49,7 @@ const GRAND = (() => {
     HEAVEN.inWay = (a, b) => all.some(g => on(g) && g.O.s + g.K.span[0] < b && g.O.s + g.K.span[1] > a);
     // How much higher than usual we go, for a better view of what is under us.  fly: [from, to, how much]
     const lift = () => { let y = 0; for (const g of all) if (on(g) && g.K.fly) { const [a, b, h] = g.K.fly, d = way.at - g.O.s; y = Math.max(y, h * smooth(a - 90, a, d) * smooth(b + 90, b, d)); } return y; };
+    HEAVEN.lift = lift;
     // Its head turns to follow us, and nods down to look: within reach, by no more than wide to either side and down.
     const face = (g, dt, reach, down, wide = .85) => { const f = flight, h = g.head, [x, y, z] = onModel(g.her, ...MODELS[h.m].at), base = g.her.yaw, dx = f.x - x, dz = f.z - z, far = Math.hypot(dx, dz), a = clamp(wrap(Math.atan2(dx, -dz) - base), -wide, wide) * smooth(reach, reach * .7, far), b = -clamp(Math.atan2(y + 3 - f.y, far), 0, down) * smooth(reach, reach * .7, far), e = Math.min(1, dt * 2.2); g.turn = (g.turn || 0) + (a - (g.turn || 0)) * e; g.nod = (g.nod || 0) + (b - (g.nod || 0)) * e; Object.assign(h, { x, y, z, yaw: base + g.turn, tip: g.nod }); return far; };
     // A star of light, for eyes that flare.
