@@ -1,5 +1,5 @@
 'use strict';
-// Four famous places made again: the Taj Mahal, Kilimanjaro, Uluru, and the research station out on the ice.
+// Places worth flying to, made again: the Taj Mahal, Kilimanjaro, Uluru, the research station out on the ice, the crystal village and the crooked mountain.
 (() => {
     const { placed, stream, man } = BUILD, { skin, leaf, mix, clamp, TAU } = BUILD.flesh, { again } = BUILD.fauna, S = Math.sin, C = Math.cos;
     const oval = (n, f, t0 = 0) => Array.from({ length: n }, (_, i) => f(C(t0 + i / n * TAU), S(t0 + i / n * TAU), i)), stack = (M, x, z, rows, n, ink, o) => M.loft(rows.map(([y, r]) => oval(n, (p, q) => [x + p * r, y, z + q * r], Math.PI / n)), ink, { hoops: true, posts: 2, ...o });
@@ -47,4 +47,24 @@
         for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = -6.5 + C(a) * 4.4, z = -9 + S(a) * 4.4; M.line([[x, 0, z], [x, 3.6, z]], 1); leaf(M, [[x, 3.6, z], [x + 1.3, 3.5, z + .15], [x + 1.3, 2.75, z + .1], [x, 2.8, z]], [2, 4, 3, 5, 7, 8, 1, 6, 2][i]); } skin(M, [[-6.5, 0, -9, .2], [-6.5, 1.5, -9, .2]], { n: 6, ink: 2, posts: 1 }); M.loft([-.9, -.3, .3, .9].map(t => oval(8, (p, q) => [-6.5 + p * .45 * Math.sqrt(1 - t * t), 1.95 + t * .45, -9 + q * .45 * Math.sqrt(1 - t * t)])), 5, { hoops: true, posts: 2 });
         man(M, { hip: [-4.6, .95, -10.2], sh: [-4.6, 1.5, -10.2], head: [-4.6, 1.85, -10.2], feet: [[-4.75, 0, -10.2], [-4.45, 0, -10.25]], hands: [[-5, 1.3, -10], [-4.9, 1.2, -9.7]], inks: { coat: 8, arms: 8, legs: 7 } }); });
     MODELS.station.low = 0;
+
+    // ---------- The crystal village ----------
+    // Houses grown, not built: one stout crystal hollowed out, a door cut in the front of it and lamplight showing on every side, with lesser crystals sprouting round its foot.
+    const { shard } = BUILD, hexAt = (r, turn) => (i, t, y, off = .05) => { const v = k => { const a = (k % 6) / 6 * TAU + turn, w = r * (k % 2 ? .84 : 1.1) + off; return [-S(a) * w, -C(a) * w]; }, a = v(i + 6), b = v(i + 1); return [mix(a[0], b[0], t), y, mix(a[1], b[1], t)]; };
+    const lit = (M, F, i, t, y, w, h, ink = 4, foot = true) => M.line([F(i, t - w / 2, y), F(i, t - w / 2, y + h * .7), F(i, t, y + h), F(i, t + w / 2, y + h * .7), F(i, t + w / 2, y)], ink, foot);
+    again('crystalHut', 1, M => { const F = hexAt(3.3, TAU / 12); shard(M, [0, -.5, 0], [0, 1, 0], 3.3, 13.2, 0, { turn: TAU / 12, blunt: .62, foot: .1 }); lit(M, F, 5, .5, 0, .5, 3.3, 4, false); M.line([F(5, .62, 1.5), F(5, .62, 1.8)], 4); for (const [i, t, y] of [[5, .5, 4.4], [0, .5, 2.1], [0, .5, 5], [1, .5, 2.6], [2, .5, 2.1], [2, .5, 4.9], [3, .5, 2.4], [4, .5, 2.1], [4, .5, 5]]) lit(M, F, i, t, y, .28, 1.5);
+        for (const [a, d, r, L, k, ink] of [[1.45, 3.7, 1.5, 7.6, .16, 0], [2.7, 3.9, 1.15, 5.2, .3, 6], [4.75, 3.6, 1.7, 6.6, .2, 0], [5.5, 4.1, .8, 3.4, .42, 5], [.75, 4.2, .7, 3, .4, 5], [3.6, 3.9, .9, 4, .36, 11]]) shard(M, [S(a) * d, -.5, -C(a) * d], [S(a) * k, 1, -C(a) * k], r, L, ink, { turn: a, blunt: .7, foot: .1 }); });
+    MODELS.crystalHut.bold = 2;
+    // The tower in the middle: a cluster of great crystals leaning together, lit windows winding up the tallest, and a gem hung in the air over its point.
+    again('crystalTower', 16, (M, u) => { const F = hexAt(3.1, TAU / 12); shard(M, [0, -.5, 0], [0, 1, 0], 3.1, 27, 0, { turn: TAU / 12, blunt: .95, foot: .1 }); lit(M, F, 5, .5, 0, .6, 4, 4, false); for (let i = 0; i < 13; i++) lit(M, F, i % 6, .5, 4.6 + i * 1.08, .26, 1.5); for (const y of [4.3, 18.3]) M.line(Array.from({ length: 6 }, (_, i) => F(i, 0, y, .12)), 5, true);
+        for (const [a, d, r, L, k, ink] of [[1.3, 3.6, 2, 18, .06, 5], [2.75, 3.7, 1.7, 14, .1, 6], [4.6, 3.6, 1.9, 21, .04, 7], [5.55, 4.3, 1.2, 8.5, .18, 11], [.72, 4.5, 1, 6.8, .2, 6], [3.7, 4.2, 1.2, 9.5, .16, 5]]) shard(M, [S(a) * d, -.5, -C(a) * d], [S(a) * k, 1, -C(a) * k], r, L, ink, { turn: a, blunt: .9, foot: .1 });
+        const g = 1 + .3 * S(u * TAU), y = 28.6 + .25 * C(u * TAU), ring = q => oval(6, (p, s) => [p * q, y, s * q], u * TAU / 6); M.loft([ring(g).map(() => [0, y - g * 1.5, 0]), ring(g), ring(g).map(() => [0, y + g * 1.5, 0])], 4, { hoops: [1], posts: 1, caps: false }); });
+    MODELS.crystalTower.bold = 2;
+
+    // ---------- The crooked mountain ----------
+    // Bent over at the top like a horn, with sharp ridges down it and snow lying in the gullies between.
+    again('crookedPeak', 1, M => { const r = stream(9950), n = 26, L = [[-14, 152, 0], [10, 116, 0], [36, 90, 0], [62, 70, 0], [90, 53, 2], [118, 39, 5], [142, 28, 9], [162, 19, 15], [177, 10, 23], [186, .6, 30]], w1 = Array.from({ length: n * 10 }, () => r() - .5), at = (i, k) => { i = (i + n) % n; const [y, w, lean] = L[k], a = i / n * TAU, q = Math.max(Math.abs(C(a)), Math.abs(S(a))), e = w * mix(1, Math.pow(q, 2.2), .5) * (1 + (i % 2 ? .1 : -.09) * (k ? 1 : 0) + w1[k * n + i] * .1); return [C(a) * e + lean, y + (k > 1 && k < 9 ? (i % 2 ? 3 : -3) + w1[k * n + i] * 6 : 0), S(a) * e - lean * .3]; };
+        M.loft(L.map((_, k) => Array.from({ length: n }, (_, i) => at(i, k))), 0, { hoops: false, posts: 0, caps: true }); const SNOW = i => { i = (i + n) % n; return i % 2 ? w1[i] > .1 ? 6 : 5 : w1[i] > 0 ? 3 : 4; };
+        for (let i = 0; i < n; i++) { const k0 = SNOW(i); M.line(Array.from({ length: k0 + 1 }, (_, k) => at(i, k)), 0); M.line(Array.from({ length: 10 - k0 }, (_, k) => at(i, k0 + k)), 1); M.line([at(i, k0), at(i + 1, SNOW(i + 1))], 1); for (const k of [1, 2, 3, 4, 7]) { const lo = Math.min(SNOW(i), SNOW(i + 1)), hi = Math.max(SNOW(i), SNOW(i + 1)); if (k < lo) M.line([at(i, k), at(i + 1, k)], 0); else if (k > hi) M.line([at(i, k), at(i + 1, k)], 1); } } });
+    MODELS.crookedPeak.bold = 3;
 })();
