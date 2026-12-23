@@ -22,7 +22,7 @@
         const rows = []; for (let p = 0; p < 9; p++) for (let q = 0; q < 9; q++) { let x = (i + (p + r()) / 9) * S, z = (j + (q + r()) / 9) * S; if (lake(x, z, s) < .2 || !tea(x, z, s)) continue; let gx, gz, g; const grade = () => { gx = (W.height(x + 3, z) - W.height(x - 3, z)) / 6; gz = (W.height(x, z + 3) - W.height(x, z - 3)) / 6; g = Math.hypot(gx, gz); }; grade(); if (g < .13 || g > .7) continue; const h = W.height(x, z), n = Math.round(h / LEVEL), d = clamp((n * LEVEL - h) / g, -9, 9); x += gx / g * d; z += gz / g * d; grade(); if (g < .13 || !free(x, z)) continue;
             const ux = -gz / g, uz = gx / g; if (rows.some(o => { const a = x - o[0], b = z - o[1], u = Math.abs(a * o[2] + b * o[3]), v = Math.abs(-a * o[3] + b * o[2]); return u < 13.4 && v < 7; })) continue; rows.push([x, z, ux, uz]); const A = [x - ux * 6, z - uz * 6], B = [x + ux * 6, z + uz * 6], ha = W.height(...A), hb = W.height(...B); if (Math.abs(ha - hb) > 5) continue; list.push({ m: 'teaRow', x, z, y: Math.min((ha + hb) / 2, W.height(x, z)) - .2, yaw: Math.atan2(B[0] - A[0], -(B[1] - A[1])), tip: Math.atan2(hb - ha, 12), s: 1.05, ink: LEAF, big: 5, step: 0 }); }
         const at = (k = .06) => [(i + k + r() * (1 - 2 * k)) * S, (j + k + r() * (1 - 2 * k)) * S], cx = (i + .5) * S, cz = (j + .5) * S, e = lake(cx, cz, s), pink = blossom(cx, cz, s);
-        for (let q = 0; q < 7; q++) { const [x, z] = at(0), k = lake(x, z, s); if (k > .015 && k < .15 && pink > -.15) put('cherry' + Math.floor(r() * 2), x, z, 1.6 + r() * .9, PINK, 3.5, .3, 8); else if (k > .1 && !tea(x, z, s) && pink < .2 && r() < .45) put('bamboo' + Math.floor(r() * 2), x, z, 1.05 + r() * .5, INK.g, 4, .3, 8); }
+        for (let q = 0; q < 7; q++) { const [x, z] = at(0), k = lake(x, z, s); if (k > .015 && k < .15 && pink > -.15) put('cherry' + Math.floor(r() * 2), x, z, 1.6 + r() * .9, PINK, 3.5, .3, 8); else if (k > .1 && !tea(x, z, s) && pink < .2 && r() < .15) put('bamboo' + Math.floor(r() * 2), x, z, 1.05 + r() * .5, INK.g, 4, .3, 8); }
         if (e > .02 && e < .13 && r() < .28) { const [x, z] = at(.2); put('stoneLantern', x, z, 1.4 + r() * .4, STONE, 1.6, .2); } if (e > .3 && r() < .3) { const [x, z] = at(.2); put('pineTall', x, z, 7 + r() * 4, INK.g, 4, .3, 5); }
         this.patches.set(key, list); return list; };
     const paint = World.prototype.paint, set = (out, c) => { out[0] = c[0]; out[1] = c[1]; out[2] = c[2]; };
@@ -31,7 +31,7 @@
 
     // ---------- To fly through ----------
     PASSAGES.redGates = { m: ['stoneLantern'], size: [2.6, .4], rows: [13.5], gap: 22, ink: ['torii'], arch: 24, arches: ['torii', 'moonBridge', 'torii'], span: 25, sea: 2.6, level: [36, 78], long: 100, facing: .1 };      // standing in the water
-    PASSAGES.bamboos = { m: ['bamboo0', 'bamboo1'], size: [1.6, .6], rows: [13, 30], gap: 19, ink: 'g' };
+    PASSAGES.bamboos = { m: ['bamboo0', 'bamboo1'], size: [1.6, .6], rows: [14, 33], gap: 31, ink: 'g' };
     J.through = THROUGH.jade = ['redGates', 'bamboos', 'cherries', 'redGates']; R.through = THROUGH.highland = ['torii', 'cherries', 'bamboos', 'torii'];
 
     // ---------- Castle, garden, mountain ----------
