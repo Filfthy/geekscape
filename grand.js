@@ -42,7 +42,7 @@ const GRAND = (() => {
     FRAME.push((dt, light) => {
         const f = flight; let gaze = 0; if (all.length) { const keep = all.filter(g => on(g) && (way.places.includes(g.I) || g.O.s < way.at) && g.O.s + LONG > way.at - 1400); if (keep.length !== all.length) { const lost = all.filter(g => !keep.includes(g)); all = keep; for (const g of lost) if (on(g) && g.O.s > way.at) relay(f.world, g); if (!keep.length) for (const L of lands) if (L.plot) L.plot([]); } }
         for (const g of all) { const gap = d => g.O.s + d - way.at; g.t += dt; const k = light * smooth(0, 2.5, g.t); if (gap(g.K.len) < -(g.K.after || 150) || (f.below || 0) > .2 && !g.K.under) continue; gaze = Math.max(gaze, g.K.tick(g, dt, k, gap) || 0); for (const q of g.items) { q.bright = k * (q.gone ?? 1); if (q.bright > .02) extra.push(q); } for (const q of g.fires) { q.step = (q.step + dt * q.rate) % 1; q.bright = k; extra.push(q); } }
-        f.gaze = gaze;
+        f.gaze = Math.max(gaze, f.lookAt || 0); f.lookAt = 0;      // up at the showpiece, or at whatever great thing has asked for it
     });
     // How far to the side anything flying along with us has to be, that far along our way; and whether one of them stands between two places on it.
     HEAVEN.berth = s => { let w = 0; for (const g of all) if (on(g)) { const d = s - g.O.s, [half, d0, d1] = g.K.berth; w = Math.max(w, half * smooth(d0 - 165, d0, d) * smooth(d1 + 150, d1, d)); } return w; };
