@@ -1,7 +1,7 @@
 'use strict';
 // Flying through the wreck in the desert. Her lights come on for us one after another, the engine's heart wakes, and the engine fires as we leave by it.
 (() => {
-    const { r: RED, w: WHITE, o: ORANGE, y: GOLD, g: GREEN, c: CYAN, b: BROWN } = INK, { place } = GRAND, line = (a, b, ink, k, w) => { if (k > .02) loose.line(a, b, ink, k, w); }, LAND = GRAND.lands.find(L => L.order.includes('jackals')); LAND.order = ['jackals', null, 'theHulk', null];
+    const { r: RED, w: WHITE, o: ORANGE, y: GOLD, g: GREEN, c: CYAN, b: BROWN } = INK, { place } = GRAND, line = (a, b, ink, k, w) => { if (k > .02) loose.line(a, b, ink, k, w); }, LAND = GRAND.lands.find(L => L.order.includes('jackals')); LAND.order = ['tomb', null, 'jackals', null, 'theHulk', null];
     // Along her: bare ribs, the mouth, six bays, the stern, the bell.
     const M0 = 120, BAY = i => M0 + 40 * (i + 1), KIND = [0, 1, 0, 2, 0, 3], ST = BAY(6), END = ST + 46, CORE = BAY(4) + 10, DECK = [1, 2], TUBE = 3, W = 42;
     GRAND.add('theHulk', { land: LAND, len: END + 30, after: 200, site: [END + 60, 130], tail: 18, hall: true, mid: END / 2 + 10, reach: 430, overs: [[30, END + 6, 74, 58], [0, 74, 150, 74]], berth: [92, 0, END + 30], span: [20, END + 20], filler: 'datePalm0', plain: [0, END + 20, 96],
