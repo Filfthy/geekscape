@@ -42,7 +42,7 @@
             else { if (r() < .22) { const [x, z] = at(); put(['brainDome', 'barrelSponge', 'coralTiers'][Math.floor(r() * 3)], x, z, .8 + r() * .7, ink()); } if (r() < .5) { const [x, z] = at(); for (let q = 0; q < 5; q++) put('seagrass', x + (r() - .5) * 14, z + (r() - .5) * 14, 1.4 + r() * .8, LIME, 2); } if (r() < .35) { const [x, z] = at(); put('starfish', x, z, 1.4 + r(), [ORANGE, PINK, RED][Math.floor(r() * 3)], 2); } } }
         this.patches.set(key, list); return list; };
     PASSAGES.reefway = { m: ['coralTree0', 'coralTree1', 'coralTree2', 'greatFan0', 'greatFan1', 'coralTiers', 'pipeSponge0', 'pipeSponge1', 'barrelSponge'], size: [.95, .7], rows: [16, 29, 44], gap: 13, ink: 'oycvmr', uneven: true, under: true, arch: 105, arches: ['reefArch0', 'reefArch1'], span: 18 };
-    PASSAGES.kelpwood = { m: ['greatKelp0', 'greatKelp1', 'greatKelp2'], size: [.85, .45], rows: [9, 18, 28, 40], gap: 9, ink: 'gyg', under: true };
+    PASSAGES.kelpwood = { m: ['greatKelp0', 'greatKelp1', 'greatKelp2'], size: [.85, .45], rows: [12, 29], gap: 19, ink: 'gyg', under: true };
     THROUGH.reef = ['reefway', 'drowned', 'reefway']; THROUGH.kelp = ['kelpwood', 'kelpwood', 'drowned']; REEF.through = THROUGH.reef; KELP.through = THROUGH.kelp;
 
     // ---------- Places ----------
