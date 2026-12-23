@@ -11,6 +11,8 @@
         M.loft([sec(L[0]), sec(L[1])], ink, { hoops: true, posts: 1, caps: false }); for (const q of [-1, 1]) M.faces([[x - w / 2, y - .02, z + q * d / 2], [x, y + up - .02, z + q * d / 2], [x + w / 2, y - .02, z + q * d / 2]], [0, 1, 2]); for (const s of [-1, 1]) for (let k = 1; k <= rows; k++) { const t = k / (rows + 1), u = s * a * (1 - t) * (soft ? .96 : 1), v = (soft && t > .7 ? mix(lo, y + up, t) + .06 : mix(lo, y + up, t)) + .03; M.line([[x + u, v, L[0]], [x + u, v, L[1]]], ink); } };
     const stack = (M, x, z, y0, y1, w = .6, pots = 1, ink = 0) => { M.box(x, y0, z, w, y1 - y0, w, ink); M.box(x, y1, z, w * 1.25, .14, w * 1.25, ink); for (let i = 0; i < pots; i++) M.loft([[y1 + .14, .1], [y1 + .5, .08]].map(([y, r]) => oval(5, (p, q) => [x + (i - (pots - 1) / 2) * .3 + p * r, y, z + q * r])), 8, { hoops: true, posts: 2 }); };
 
+    BUILD.house = { oval, rect, window, door, roof, stack };
+
     // ---------- Cottages ----------
     // Thatched and low, with a bedroom window under an eyebrow of straw, a round-headed door and a rose growing over it.
     again('cottage0', 1, M => { M.box(0, 0, 0, 3.6, 2.2, 5, 0); roof(M, 0, 0, 3.6, 5, 2.2, 1.95, .42, 4, { thick: .3, rows: 2, soft: 1 }); stack(M, .5, 2.2, 2.6, 4.75, .7, 1);
