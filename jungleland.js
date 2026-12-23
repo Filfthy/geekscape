@@ -473,7 +473,7 @@
             for (const q of p.flies) { const t = (T / q.per + q.ph) % 1, on = t < .28 ? Math.sin(t / .28 * Math.PI) : 0; q.x += Math.sin(T * .4 + q.wob) * dt * .35; q.z += Math.cos(T * .33 + q.wob * 1.3) * dt * .35; q.y += Math.sin(T * .7 + q.wob * .7) * dt * .2;
                 if (on > .02) { const c = [1, .95, .25], g = k * on * 2.2; loose.line([q.x - .16, q.y, q.z], [q.x + .16, q.y, q.z], c, g, 2.6); loose.line([q.x, q.y - .16, q.z], [q.x, q.y + .16, q.z], c, g, 2.6); loose.line([q.x, q.y, q.z - .16], [q.x, q.y, q.z + .16], c, g, 2.6); } } } };
     // The giant snake, sliding through the forest.
-    GIANTS.anaconda = { lasts: 75, off: [70, 100], start: 900, size: 3.8, speed: 9, ink: [.2, .92, .25] };
+    GIANTS.anaconda = { lasts: 75, off: [70, 100], start: 900, size: 4.8, speed: 10, ink: [1, .78, .06] };
     // Turtles basking: a row of river turtles sunning themselves on a drowned log, one up on another's back; as we come near they slide off one after another, plop, plop, plop, into the river.
     QUIET.basking = { off: [8, 16], r: 8, tall: 2, sight: 300, wet: true, again: 180,
         make(p) { const W = flight.world, w = W.water(p.x, p.z), wet = (x, z) => W.height(x, z) < w - .6 && fromWay(x, z) > 6; if (!wet(p.x, p.z)) return false;
