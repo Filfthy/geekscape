@@ -51,7 +51,7 @@
                 // Running away, a little slower than he is.
                 if (q.back) { q.go += (q.o * .5 - q.go) * Math.min(1, dt * 1.7); q.gone = 1; } q.gd += dt * (q.late ? 21 : 23) + (md > q.gd + 30 ? 60 * dt : 0); q.gone = q.back ? smooth(41, 34, Math.abs(q.go)) : 1; set(q, q.gd, q.go * (1 + .25 * Math.sin(t * 3 + q.i)), .3 + .4 * Math.abs(Math.sin(t * 9 + q.i)), 0); q.y += over(q); if (md > q.gd - 5 && q.gd < ML + 60) { q.eaten = t; g.count = (g.count || 0) + 1; const v = 100 * 2 ** g.count; g.score += v; g.pops.push([v, q.gd, t, CYAN]); } }
             const [rx, rz] = [Math.cos(g.O.h), Math.sin(g.O.h)]; g.pops = g.pops.filter(p => t - p[2] < 2); for (const [v, d, t0, ink] of g.pops) { const u = (t - t0) / 2, [x, , z] = place(g.O, d + u * 30, 0); number(v, [x, g.Y + 9 + u * 9, z], rx, rz, 3.4, 6, ink, k * (1 - u * u), 1.8); }
-            const [gx, , gz] = place(g.O, -2.3, 0); number(30000 + Math.round(g.score), [gx, g.Y + 36.3, gz], rx, rz, 2.6, 4.4, WHITE, k * smooth(20, -20, us) * smooth(-480, -400, us), 1.3); void n;
+            const [gx, , gz] = place(g.O, -4.8, 0); number(30000 + Math.round(g.score), [gx, g.Y + 36.3, gz], rx, rz, 2.6, 4.4, WHITE, k * smooth(20, -20, us) * smooth(-480, -400, us), 1.3); void n;
             return 0; } });
 
     // The processor: a black chip as big as a hall, standing on its silver pins, open at both ends.
