@@ -252,11 +252,21 @@ function dragonFlight(g) {
     else if (act === 'circle') Object.assign(g, { s: way.at + 880, off: side * (58 + rand() * 25), turn: rand() * TAU, spin: rand() < .5 ? -1 : 1 });
     else if (act !== 'escort') Object.assign(g, { s: way.at - 75, off: side * (9 + rand() * 8) });
 }
+// The tops of the trees, as a small map of heights for each patch of land, made once when it is first asked for. A jungle has a hundred thousand trees: far too many to go through one by one.
+const TOP_CELL = 8, TOP_EDGE = 32, TOP_N = (PATCH + TOP_EDGE * 2) / TOP_CELL, topMaps = new WeakMap();
+function topMap(list, i, j) {
+    let g = topMaps.get(list); if (g) return g; topMaps.set(list, g = new Float32Array(TOP_N * TOP_N).fill(-1e9)); const x0 = i * PATCH - TOP_EDGE, z0 = j * PATCH - TOP_EDGE, at = v => clamp(Math.floor(v / TOP_CELL), 0, TOP_N - 1);
+    for (const q of list) { const M = MODELS[q.m], h = M.high * q.s; if (h <= 11) continue; const R = M.wide * q.s * .5, top = (q.y ?? 0) + h; for (let a = at(q.x - R - x0); a <= at(q.x + R - x0); a++) for (let b = at(q.z - R - z0); b <= at(q.z + R - z0); b++) if (g[a * TOP_N + b] < top) g[a * TOP_N + b] = top; } return g;
+}
+function treeTops(W, x, z, r) {
+    let top = -1e9; const far = r + TOP_EDGE; for (let i = Math.floor((x - far) / PATCH); i <= Math.floor((x + far) / PATCH); i++) for (let j = Math.floor((z - far) / PATCH); j <= Math.floor((z + far) / PATCH); j++) { const list = W.patches.get(i + ',' + j); if (!list || !list.length) continue; const g = topMap(list, i, j), x0 = i * PATCH - TOP_EDGE, z0 = j * PATCH - TOP_EDGE;
+        for (let a = Math.max(0, Math.floor((x - r - x0) / TOP_CELL)); a <= Math.min(TOP_N - 1, Math.floor((x + r - x0) / TOP_CELL)); a++) for (let b = Math.max(0, Math.floor((z - r - z0) / TOP_CELL)); b <= Math.min(TOP_N - 1, Math.floor((z + r - z0) / TOP_CELL)); b++) if (g[a * TOP_N + b] > top) top = g[a * TOP_N + b]; } return top;
+}
 // How high everything stands round a spot: the land, and whatever tall is on it.
 function roof(x, z, r) {
     const f = flight, W = f.world; let top = W.depth(x, z) > .2 ? SEA : -1e9; for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r * .7, r * .7], [-r * .7, r * .7], [r * .7, -r * .7], [-r * .7, -r * .7], [r * .5, 0], [-r * .5, 0], [0, r * .5], [0, -r * .5], [r * .35, r * .35], [-r * .35, r * .35], [r * .35, -r * .35], [-r * .35, -r * .35]]) top = Math.max(top, W.surface(x + a, z + b));
-    if (f.tallAt === undefined || Math.abs(f.time - f.tallAt) > .4) { f.tallAt = f.time; f.tall = []; const put = q => { const M = MODELS[q.m], h = M.high * q.s; if (h > 11) f.tall.push([q.x, q.z, M.wide * q.s * .5, (q.y ?? 0) + h]); }; for (const q of f.seen || []) put(q); for (const q of way.items) put(q); for (const L of W.landmarks.values()) if (L && L.items && Math.hypot(L.x - f.x, L.z - f.z) < 1400) L.items.forEach(put); const T = stage.titan; if (T) put({ m: T.titan, x: T.x, z: T.z, y: T.y, s: T.size }); }
-    for (const q of f.tall) { const d = q[2] + r; if (q[3] > top && (x - q[0]) ** 2 + (z - q[1]) ** 2 < d * d) top = q[3]; } return top;
+    top = Math.max(top, treeTops(W, x, z, r)); if (f.tallAt === undefined || Math.abs(f.time - f.tallAt) > .4) { f.tallAt = f.time; f.tallList = []; const put = q => { const M = MODELS[q.m], h = M.high * q.s; if (h > 11) f.tallList.push([q.x, q.z, M.wide * q.s * .5, (q.y ?? 0) + h]); }; for (const q of way.items) put(q); for (const L of W.landmarks.values()) if (L && L.items && Math.hypot(L.x - f.x, L.z - f.z) < 1400) L.items.forEach(put); const T = stage.titan; if (T) put({ m: T.titan, x: T.x, z: T.z, y: T.y, s: T.size }); }
+    for (const q of f.tallList) { const d = q[2] + r; if (q[3] > top && (x - q[0]) ** 2 + (z - q[1]) ** 2 < d * d) top = q[3]; } return top;
 }
 let breed = kind => kind;      // which sort of dragon it is to be: see monstersland.js
 function moveDragon(dt, all, far) {
