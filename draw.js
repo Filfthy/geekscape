@@ -357,6 +357,10 @@ const draw = (() => {
         load(world, gx, gz, w, h) {
             const H = new Float32Array(w * h), K = new Uint8Array(w * h * 4), c = [0, 0, 0, 0];
             for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i++) { const x = (gx + k) * this.cell, z = (gz + j) * this.cell; H[i] = this.roof ? world.ceiling(x, z, c) : world.paint(x, z, world.height(x, z), c, this.cell); for (let q = 0; q < 4; q++) K[i * 4 + q] = clamp(c[q], 0, 1) * 255; }
+            this.put(gx, gz, w, h, H, K);
+        }
+        // Heights and colours for a rectangle of squares, straight in: also for ground that moves while we look at it, such as a flood.
+        put(gx, gz, w, h, H, K) {
             // It wraps round in the texture, so it may need up to four pieces.
             for (const [x0, pw, sx] of pieces(gx, w)) for (const [z0, ph, sz] of pieces(gz, h)) {
                 gl.pixelStorei(gl.UNPACK_ROW_LENGTH, w); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, sx); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, sz);
