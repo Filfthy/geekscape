@@ -342,13 +342,14 @@ const draw = (() => {
         follow(world, x, z) {
             // Only as much ground is worked out as the Distance slider draws, plus a margin, so a full rebuild stays quick.
             const N = this.size = Math.min(GRID, this.span + 24), gx = Math.round(x / this.cell) - N / 2, gz = Math.round(z / this.cell) - N / 2;
-            if (!this.at || this.at[2] !== N || Math.abs(gx - this.at[0]) >= N || Math.abs(gz - this.at[1]) >= N) { this.load(world, gx, gz, N, N); this.at = [gx, gz, N]; if (world.dirty && !this.roof) world.dirty.length = 0; return; }
+            if (!this.at || this.at[2] !== N || Math.abs(gx - this.at[0]) >= N || Math.abs(gz - this.at[1]) >= N) { this.load(world, gx, gz, N, N); this.at = [gx, gz, N]; if (world.dirty && !this.roof) world.dirty.length = 0; this.todo = []; return; }
             const [ox, oz] = this.at;
             if (gx > ox) this.load(world, ox + N, gz, gx - ox, N); else if (gx < ox) this.load(world, gx, gz, ox - gx, N);
             if (gz > oz) this.load(world, gx, oz + N, N, gz - oz); else if (gz < oz) this.load(world, gx, gz, N, oz - gz);
             this.at = [gx, gz, N];
-            // Ground levelled since it was drawn (for an avenue or a tunnel) is drawn again, just the squares that changed.
-            if (!this.roof && world.dirty?.length) { const c = this.cell; for (const [x0, z0, x1, z1] of world.dirty) { const a = Math.max(gx, Math.floor(x0 / c) - 1), b = Math.max(gz, Math.floor(z0 / c) - 1), A = Math.min(gx + N - 1, Math.ceil(x1 / c) + 1), B = Math.min(gz + N - 1, Math.ceil(z1 / c) + 1); if (A >= a && B >= b) this.load(world, a, b, A - a + 1, B - b + 1); } world.dirty.length = 0; }
+            // Ground levelled since it was drawn (for an avenue or a tunnel) is drawn again, just the squares that changed, a few rows a frame so that nothing jerks.
+            if (this.roof) return; const c = this.cell, todo = this.todo ||= []; if (world.dirty?.length) { for (const [x0, z0, x1, z1] of world.dirty) todo.push([Math.floor(x0 / c) - 1, Math.floor(z0 / c) - 1, Math.ceil(x1 / c) + 1, Math.ceil(z1 / c) + 1]); world.dirty.length = 0; }
+            if (!todo.length) return; const t0 = performance.now(); while (todo.length && performance.now() - t0 < 2.5) { const r = todo[0], a = Math.max(gx, r[0]), A = Math.min(gx + N - 1, r[2]), b = Math.max(gz, r[1]), B = Math.min(gz + N - 1, r[3], b + 1); if (A < a || B < b) { todo.shift(); continue; } this.load(world, a, b, A - a + 1, B - b + 1); r[1] = B + 1; }
         }
         load(world, gx, gz, w, h) {
             const H = new Float32Array(w * h), K = new Uint8Array(w * h * 4), c = [0, 0, 0, 0];
