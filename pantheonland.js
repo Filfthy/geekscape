@@ -8,7 +8,7 @@
     // ---------- Bringing them alive ----------
     const temple = (g, dt, k, gap) => {
         const f = flight, O = g.O, wide = 1.62 * smooth(330, 120, gap(DOOR)); g.doors[0].yaw = O.h - wide; g.doors[1].yaw = O.h + Math.PI + wide;      // the doors swing in as we come up the steps
-        g.fly.forEach((q, i) => { const a = g.t * .17 + i / 6 * TAU, [x, , z] = place(O, 312 + 175 * Math.cos(a), 18 * Math.sin(a)), y = 58 + 11 * Math.sin(a * 2 + i), vd = -175 * Math.sin(a), vo = 18 * Math.cos(a); Object.assign(q, { x, z, y: g.Y + y, yaw: O.h + Math.atan2(vo, vd), tip: .12 * Math.cos(a * 2 + i), step: (g.t * .55 + i * .37) % 1 }); });
+        g.fly.forEach((q, i) => { const a = g.t * .17 + i / 6 * TAU, [x, , z] = place(O, 312 + 175 * Math.cos(a), 18 * Math.sin(a)), y = 94 + 7 * Math.sin(a * 2 + i), vd = -175 * Math.sin(a), vo = 18 * Math.cos(a); Object.assign(q, { x, z, y: g.Y + y, yaw: O.h + Math.atan2(vo, vd), tip: .12 * Math.cos(a * 2 + i), step: (g.t * .55 + i * .37) % 1 }); });
         for (const q of g.items) if (q.sing !== undefined) q.step = (g.t * .25 + q.sing) % 1;
         const A = gap(SEAT); face(g, dt, 560, .5); const shine = smooth(420, 260, A) * smooth(-10, 30, A) * k; if (shine > .02) for (const e of MODELS.athenaHead.eyes) { const p = onModel(g.head, ...e); star(p, (5 + 2 * Math.sin(g.t * 6)) * shine, 12, SKYBLUE, shine, g.t * .7); star(p, 3 * shine, 8, WHITE, shine, -g.t); }
         // Her owl looks about on her hand until we are well up the hall, then drops down in front of us and shows us the way out; and once we are clear of the porch she beats up and away over our heads, out of sight.
