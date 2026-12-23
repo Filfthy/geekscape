@@ -38,7 +38,7 @@
     // A memory stick standing in its slot: chips down one face and gold fingers at the foot.
     make('ramStick', M => { M.box(0, 0, 0, 2, 1.6, 15); M.box(0, 1.6, 0, .35, 5, 14, 3); for (let i = 0; i < 4; i++) { const z = -5.1 + i * 3.4; M.box(.35, 2.4, z, .4, 2.6, 2.6, 0); } for (let i = 0; i < 18; i++) M.line([[-.2, 1.65, -6.6 + i * .78], [-.2, 2.2, -6.6 + i * .78]], 4); for (const z of [-7.6, 7.6]) M.box(0, 0, z, 2.2, 3.2, .7, 0); });
     // A heat sink: a plate with a row of thin fins standing on it.
-    for (const [k, W, D, H, n] of [[0, 12, 10, 6, 9], [1, 22, 14, 9, 14], [2, 8, 8, 4, 7]]) make('heatsink' + k, M => { M.box(0, 0, 0, W, .8, D); for (let i = 0; i < n; i++) { const x = -W / 2 + .4 + i * (W - .8) / (n - 1); fin(M, [[x, .8, -D / 2], [x, H, -D / 2], [x, H, D / 2], [x, .8, D / 2]], 0); } });
+    for (const [k, W, D, H, n] of [[0, 12, 10, 6, 6], [1, 22, 14, 9, 8], [2, 8, 8, 4, 5]]) make('heatsink' + k, M => { M.box(0, 0, 0, W, .8, D); for (let i = 0; i < n; i++) { const x = -W / 2 + .4 + i * (W - .8) / (n - 1); fin(M, [[x, .8, -D / 2], [x, H, -D / 2], [x, H, D / 2], [x, .8, D / 2]], 0); } });
     // A heat sink with a fan lying on top of it, turning.
     pose('fanSink', 16, (M, u) => { const W = 12, H = 5; M.box(0, 0, 0, W, .8, W); for (let i = 0; i < 5; i++) { const x = -W / 2 + .5 + i * (W - 1) / 4; fin(M, [[x, .8, -W / 2], [x, H, -W / 2], [x, H, W / 2], [x, .8, W / 2]], 0); }
         rect(M, 0, H + .1, 0, W, W, 1); rect(M, 0, H + 1.4, 0, W, W, 1); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) M.line([[a * W / 2, H + .1, b * W / 2], [a * W / 2, H + 1.4, b * W / 2]], 1); circle(M, 0, H + 1.4, 0, W * .46, 24, 1);
