@@ -802,3 +802,15 @@ QUIET.cliffRail = { off: [18, 30], r: 3, tall: 2, sight: 700, wet: true, blind: 
             for (const q of p.riders) { const a = p.along + q.lag, [x, z, h] = onWay(a), [ax, az] = ahead(h), ahead_ = a - way.at, lo = Math.max(0, Math.min(1, (ahead_ - 60) / 380));      // swooping down as they come
                 Object.assign(q, { x: x - az * q.lat, z: z + ax * q.lat, y: SEA + 30 + q.dh + 34 * lo * lo + Math.sin(f.time * 1.3 + q.lag) * .8, yaw: h + Math.PI, show: ahead_ > -80, step: (q.step + dt / 1.5) % 1 }); } } };
 })();
+// The rule of the road: no vessel sets out along a line that would take her through another before we have gone by. Those with a choice of side try the other one first.
+(() => {
+    const dir = p => p.toward ? -1 : 1, lateral = (p, q) => { const [x, z, h] = onWay(p.s), [ax, az] = ahead(h); return (q.x - x) * -az + (q.z - z) * ax; };
+    const LINE = {      // where each is along the way, how fast, and how far to the side (null: right across it)
+        coastShip: p => [[p.along, dir(p) * p.v, p.side]], cruiseShip: p => [[p.along, dir(p) * p.v, p.side, 34]], longships: p => p.items.map(q => [q.at, dir(p) * p.v, q.side]), tallShip: p => [[p.at, dir(p) * p.v, p.L]], funeralShip: p => [[p.at, 1.2, p.L]],
+        ghostShip: p => [[p.ship.at, -3, p.ship.side]], submarine: p => [[p.along, -3.5, p.L]], krakenShip: p => [[p.s, 0, lateral(p, p.items[0])]], ferry: p => [[p.s, 0, null]] };
+    const meet = (A, B) => { const v = flight.speed || 50, room = 46 + (A[3] || 0) + (B[3] || 0); if (A[2] !== null && B[2] !== null && Math.abs(A[2] - B[2]) > 16) return false;
+        for (let t = 0; t < 90; t++) { const a = A[0] + A[1] * t, b = B[0] + B[1] * t; if (way.at + v * t > Math.max(a, b) + 60) return false; if (Math.abs(a - b) < room) return true; } return false; };
+    for (const kind of Object.keys(LINE)) { const make = QUIET[kind].make; QUIET[kind].make = function (p) {
+        for (let n = 0; n < 4; n++) { if (make.call(this, p) === false) return false; const mine = LINE[kind](p); if (!stage.props.some(o => o !== p && LINE[o.kind] && o.items && LINE[o.kind](o).some(B => mine.some(A => meet(A, B))))) return; }
+        return false; }; }
+})();
