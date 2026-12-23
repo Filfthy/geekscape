@@ -35,12 +35,12 @@ function boardTile(W, i, j) {
     T = { buses: [], share: boardFree(x0 + TILE / 2, z0 + TILE / 2, 40, true) ? boardShare(W, x0 + TILE / 2, z0 + TILE / 2) : 0, at: [x0 + TILE / 2, z0 + TILE / 2] };
     if (T.share > .02) for (let s = 0; s < 4; s++) {
         const q = n => hash(blk * 7 + s, row, W.seed * 7 + 20 + n); if (q(0) > .62) continue;
-        const n = 2 + Math.floor(q(1) * 6), gap = 1.2 + q(2) * .5, lane = 8 + (s * 2 + Math.floor(q(3) * 2)) * 12, dir = q(4) < .5 ? -1 : 1, jog = q(5) < .65, start = 12 + Math.floor(q(6) * 4) * 12, end = 12 + Math.floor(q(7) * 4) * 12;
+        const n = 2 + Math.floor(q(1) * 4.5), gap = 2 + q(2) * .7, lane = 8 + (s * 2 + Math.floor(q(3) * 2)) * 12, dir = q(4) < .5 ? -1 : 1, jog = q(5) < .65, start = 12 + Math.floor(q(6) * 4) * 12, end = 12 + Math.floor(q(7) * 4) * 12;
         const from = g === 0 ? start : 0, to = g === 2 ? TILE - end : TILE, pt = (u, v) => alongX ? [x0 + u, z0 + v] : [x0 + v, z0 + u], traces = [];
         for (let k = 0; k < n; k++) { const o = (k - (n - 1) / 2) * gap, path = [], push = (u, v) => { const [x, z] = pt(u, v); path.push([x, W.surface(x, z) + .3, z]); };
             for (let u = from; u <= to; u += 6) { const shift = !jog || g === 0 ? 0 : g === 2 ? dir * 12 : u <= 36 ? 0 : u >= 48 ? dir * 12 : dir * (u - 36); push(u, lane + o + shift); }
             traces.push(path); }
-        T.buses.push({ traces, u0: g * TILE + from, long: 3 * TILE - start - end, every: 2.2 + q(8) * 4, phase: q(9), need: .1 + q(10) * .75, gold: q(11) < .3, starts: g === 0, ends: g === 2 });
+        T.buses.push({ traces, gap, across: alongX ? [0, 1] : [1, 0], u0: g * TILE + from, long: 3 * TILE - start - end, every: 2.2 + q(8) * 4, phase: q(9), need: .1 + q(10) * .75, gold: q(11) < .3, starts: g === 0, ends: g === 2 });
     }
     W.tiles.set(key, T); if (W.tiles.size > 600) for (const k of W.tiles.keys()) { W.tiles.delete(k); if (W.tiles.size < 450) break; }
     return T;
@@ -57,10 +57,12 @@ function traces(dt, light) {
         const T = boardTile(W, i, j); if (!T.buses.length) continue; const d = Math.hypot(T.at[0] - f.x, T.at[1] - f.z), far = smooth(400, 300, d) * light * f.ground; if (far < .02) continue;
         const flood = f.flood.i === i && f.flood.j === j ? Math.max(0, Math.sin(Math.min(1, (T0 - f.flood.t) / 2.5) * Math.PI)) : 0;
         for (const B of T.buses) { const k = smooth(B.need - .08, B.need + .08, T.share) * far; if (k < .02) continue; const ink = B.gold ? GOLD : COPPER, glow = .8 + .7 * flood;
-            for (const path of B.traces) { for (let m = 1; m < path.length; m++) loose.line(path[m - 1], path[m], flood ? SPARK : ink, k * (B.gold ? .55 : .62) * glow, 1.35); if (d < 300) { if (B.starts) pad(path[0], .75, ink, k * .7); if (B.ends) pad(path[path.length - 1], .75, ink, k * .7); } }
+            // How far apart they are as we see them: where that is only a few of a line's own widths, every other one goes, then three in four.
+            const near = B.traces[0].map(q => { const dx = q[0] - f.x, dz = q[2] - f.z, l = Math.hypot(dx, dz) + 4, in_ = Math.abs(dx * B.across[0] + dz * B.across[1]) / l, side = Math.sqrt(Math.max(0, 1 - in_ * in_)), px = B.gap * innerHeight * 1.1 / l * Math.hypot(side, in_ * (f.y - q[1]) / l); return [smooth(10, 15, px), smooth(5, 8, px)]; });
+            for (let c = 0; c < B.traces.length; c++) { const path = B.traces[c], keep = c % 4 === 0 ? 2 : c % 2 ? 0 : 1; for (let m = 1; m < path.length; m++) { const e = keep === 2 ? 1 : near[m][keep]; if (e > .02) loose.line(path[m - 1], path[m], flood ? SPARK : ink, e * k * (B.gold ? .55 : .62) * glow, 1.35); } if (d < 300) { if (B.starts) pad(path[0], .75, ink, k * .7); if (B.ends) pad(path[path.length - 1], .75, ink, k * .7); } }
             // the light running along the whole bus, now and then
             const local = ((T0 / B.every + B.phase) % 1) * (3 * TILE + 120) - 60 - B.u0;
-            if (local > 0 && local < (B.traces[0].length - 1) * 6 + 8) for (const path of B.traces) { const a = alongPath(path, Math.min(local, (path.length - 1) * 6)), b = alongPath(path, Math.max(0, local - 9)); if (a && b) loose.line(b, a, SPARK, k, 1.8); }
+            if (local > 0 && local < (B.traces[0].length - 1) * 6 + 8) for (let c = 0; c < B.traces.length; c++) { const path = B.traces[c], keep = c % 4 === 0 ? 2 : c % 2 ? 0 : 1, a = alongPath(path, Math.min(local, (path.length - 1) * 6)), b = alongPath(path, Math.max(0, local - 9)), e = keep === 2 ? 1 : near[Math.min(near.length - 1, Math.floor(local / 6))][keep]; if (a && b && e > .02) loose.line(b, a, SPARK, k * e, 1.8); }
         }
     }
 }

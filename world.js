@@ -132,7 +132,7 @@ for (const k of Object.keys(MODELS).filter(k => k.startsWith('pine'))) {
     if (!bare) { let hem = 1e9; for (let i = 0; i < M.n; i++) if (root(i) !== root(low)) hem = Math.min(hem, p[i * 3 + 1]); for (let i = 0; i < M.n; i++) if (root(i) === root(low)) p[i * 3 + 1] = Math.min(p[i * 3 + 1], hem + .12); }
     const snow = [...M.e];
     for (let i = 0; i < M.e.length; i += 3) { const a = M.e[i], b = M.e[i + 1]; if (bare || root(a) === root(low)) M.e[i + 2] = snow[i + 2] = 8; else snow[i + 2] = Math.abs(p[a * 3 + 1] - p[b * 3 + 1]) > .12 ? 1 : 3; }
-    MODELS['snow' + k] = { ...M, e: snow };
+    MODELS['snow' + k] = { ...M, e: snow, ...(M.gap ? { gap: M.gap.map(g => g * .28), solid: M.solid } : {}) };      // white, and in a wood of white the lines run together much sooner
 }
 
 // ---------- The kinds of country ----------
@@ -275,7 +275,7 @@ const SEA = -12; for (const K of Object.values(COUNTRY)) if (K.water > -50 && K.
 // models, size and spread, rows (distance out from the way), gap along the row, colours, and how far the ground is level.
 const PASSAGES = {
     pines: { m: ['pineTall', 'pineBroad', 'pineTall', 'pineYoung', 'pineBroad', 'pineDeadSparse'], size: [3.6, 1.7], rows: [5.5, 10, 15, 21, 28, 36], gap: 7, ink: 'g' },
-    snowpines: { m: ['snowpineTall', 'snowpineBroad', 'snowpineTall', 'snowpineYoung', 'snowpineBroad', 'snowpineDeadSparse'], size: [3.6, 1.7], rows: [5.5, 10, 15, 21, 28, 36], gap: 7, ink: 'g' },
+    snowpines: { m: ['snowpineTall', 'snowpineBroad', 'snowpineTall', 'snowpineYoung', 'snowpineBroad', 'snowpineDeadSparse'], size: [3.8, 1.7], rows: [6, 12.5, 21, 31], gap: 10, ink: 'g' },
     oaks: { m: ['oak'], size: [1.9, .8], rows: [10, 23, 37], gap: 13, ink: 'g' },
     acacias: { m: ['acacia'], size: [2, .8], rows: [10, 24, 40], gap: 15, ink: 'g' },
     palms: { m: ['palm'], size: [2, .8], rows: [7, 17, 29], gap: 10, ink: 'g' },
@@ -292,7 +292,7 @@ const PASSAGES = {
     tusks: { m: ['tusk'], size: [1, .5], rows: [10.5], gap: 13, ink: 'h', level: [16, 50], lean: true, then: 24 },
     hoodoos: { m: ['hoodoo0', 'hoodoo1', 'fossilCliff0', 'hoodoo2', 'hoodoo3', 'hoodoo0', 'fossilCliff1', 'hoodoo1'], size: [.8, .9], rows: [12, 24, 38], gap: 15, ink: 'k', uneven: true, along: true, k: { fossilCliff0: 1.1, fossilCliff1: 1.1 }, level: [14, 50] },
     maples: { m: [0, 1, 2, 3, 4].map(i => 'maple' + i), size: [1.5, .8], rows: [8.5, 18, 29], gap: 8.5, ink: 'qojojq' },
-    birches: { m: ['birch0', 'birch1', 'birch2', 'birch0'], size: [1.35, .5], rows: [6, 11, 17, 24, 32], gap: 7, ink: 'yjy' },
+    birches: { m: ['birch0', 'birch1', 'birch2', 'birch0'], size: [1.45, .5], rows: [6.5, 13.5, 23], gap: 10.5, ink: 'yjy' },
     redwoods: { m: ['redwood0', 'redwood1', 'redwood2'], size: [.95, .4], rows: [13, 27, 44], gap: 20, ink: 'd', k: {} },
     hollowLog: { m: ['redwood0', 'redwood2', 'fern', 'toadstools'], size: [.9, .4], rows: [38, 52], gap: 18, ink: 'd', level: [26, 70], link: ['logTube0', 'logTube1', 'logTube2', 'logTube3', 'logTube1', 'logTube2'], from: 'logIn', to: 'logOut', long: 78 },      // through a fallen one, from end to end
     strait: { m: [0, 1, 2, 3, 4, 5].map(i => 'karst' + i), size: [.62, .6], rows: [25, 45, 68], gap: 34, ink: 'l', uneven: true, level: [24, 60], sea: 3, arch: 120, arches: ['seaArch0', 'seaArch1'], span: 17 },

@@ -144,7 +144,9 @@
             p.fish = p.falls.some(F => F.foot[1] < SEA + 1.5) ? Array.from({ length: 3 }, () => ({ m: 'leapSalmon', x: F.foot[0], y: SEA - 3, z: F.foot[2], s: 1.2, yaw: Math.atan2(dx, -dz), ink: [1, .3, .22], step: 0, show: false, t: -1, wait: 1 + rand() * 5 })) : []; p.items.push(...p.fish); p.drops = []; },      // salmon leaping at the foot of the falls
         tick(p, k, dt) { if (p.dead) return; const T = flight.time, ink = [.3, .92, 1];
             for (const F of p.falls) { const P = F.path, N = F.len, n = P.length, at = (u, side) => { const e = u * N[n - 1]; let lo = 1, hi = n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (N[m] < e) lo = m + 1; else hi = m; } const t = (e - N[lo - 1]) / (N[lo] - N[lo - 1] || 1), a = P[lo - 1], b = P[lo]; return [mix(a[0], b[0], t) - p.dx * .9 + p.ax * side, mix(a[1], b[1], t) + .4, mix(a[2], b[2], t) - p.dz * .9 + p.az * side]; };
-                for (let j = 0; j < F.strands; j++) { const side = (j / (F.strands - 1) - .5) * F.wide; let last = null;
+                // However far off it is, no two threads of it may come closer together than you could tell apart: the further, the fewer.
+                const off = Math.hypot(F.foot[0] - flight.x, F.foot[2] - flight.z), strands = clamp(Math.floor(F.wide / (off * .011 + .5)) + 1, 2, F.strands);
+                for (let j = 0; j < strands; j++) { const side = (j / (strands - 1) - .5) * F.wide; let last = null;
                     for (let i = 0; i <= 26; i++) { const u = i / 26, q = at(u, side * (1 + u * .35)); if (last) { const run = ((u * 3 - T * F.speed + j * .37 + F.phase) % 1 + 1) % 1; if (run < .6 || run > .62 && run < .95) loose.line(last, q, ink, k * (.8 + .5 * (1 - u)), 1.8); } last = q; } }
                 const f = F.foot, cx = f[0] - p.dx * 2, cz = f[2] - p.dz * 2, rings = p.falls.length > 1 ? 2 : 3;
                 for (let i = 0; i < rings; i++) { const a0 = (T * .5 + i / rings + F.phase) % 1, rr = 2 + a0 * F.wide * 1.4; for (let s = 0; s < 12; s++) { const a = s / 12 * Math.PI, b = (s + 1) / 12 * Math.PI; loose.line([cx + (p.ax * Math.cos(a) - p.dx * Math.sin(a)) * rr, SEA + .15, cz + (p.az * Math.cos(a) - p.dz * Math.sin(a)) * rr], [cx + (p.ax * Math.cos(b) - p.dx * Math.sin(b)) * rr, SEA + .15, cz + (p.az * Math.cos(b) - p.dz * Math.sin(b)) * rr], INK.w, k * (1 - a0) * .8, 1.1); } }
@@ -370,8 +372,7 @@
             if (![0, 1, 2, 3, 4, 5, 6, 7].every(k => { const a = k / 8 * TAU; return W.height(p.x + Math.cos(a) * 11 * S, p.z + Math.sin(a) * 11 * S) < w - 1.5; }) || W.height(p.x, p.z) > w - 2.5 || fromWay(p.x, p.z) < 12 * S + 6) return false;
             p.items = [{ m: 'skerryLight', x: p.x, z: p.z, y: w - .3, s: S, yaw: p.h + Math.PI + (rand() - .5), ink: [.72, .76, .85] }]; p.top = w - .3 + 9.9 * S; p.turn = rand() * TAU; },
         tick(p, k) { const g0 = flight.time * .6 + p.turn, y = p.top;
-            for (const turn of [0, Math.PI]) for (let n = -2; n <= 2; n++) { const g = g0 + turn + n * .025, c = Math.cos(g), sn = Math.sin(g);
-                for (let i = 0; i < 6; i++) loose.line([p.x + c * (1.4 + i * 13), y - i * .5, p.z + sn * (1.4 + i * 13)], [p.x + c * (1.4 + i * 13 + 13), y - (i + 1) * .5, p.z + sn * (1.4 + i * 13 + 13)], [1, .95, .6], k * .85 * Math.pow(1 - i / 6, 1.2) * (1 - Math.abs(n) * .2), 1.5); } } };
+            for (const turn of [0, Math.PI]) { const c = Math.cos(g0 + turn), s = Math.sin(g0 + turn); beamOf((u, v) => [p.x + c * (1.4 + u * 84) - s * v * (.6 + u * 7), y - u * 3, p.z + s * (1.4 + u * 84) + c * v * (.6 + u * 7)], k); } } };
     // A maelstrom out in the sound: spiral arms of foam turning in towards the eye, flecks of foam circling ever faster as they near it.
     QUIET.maelstrom = { off: [30, 44], r: 0, tall: 1, sight: 700, wet: true, blind: true, again: 300,
         make(p) { const W = flight.world, w = W.water(p.x, p.z), R = 16 + rand() * 6; if (nearIce(W, p)) return false;
