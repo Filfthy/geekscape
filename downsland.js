@@ -32,7 +32,7 @@
 
     // ---------- What lives there ----------
     Object.assign(D, { density: 0, animals: ['sheep', 'sheep', 'horse', 'rabbit', 'sheep', 'fox'], landmarks: ['stonehenge', 'mayGreen', 'cricketGreen', 'village', 'mayGreen', 'cricketGreen'], view: 620 });
-    Object.assign(F, { density: 5, animals: ['reindeer', 'rabbit', 'wolf', 'fox', 'bison', 'bear'].filter(k => BEASTS[k]), landmarks: ['station', 'village', 'stonehenge', 'wreck'] });
+    Object.assign(F, { density: 5, animals: ['reindeer', 'rabbit', 'wolf', 'fox', 'bison', 'bear'].filter(k => BEASTS[k]), landmarks: ['village', 'stonehenge', 'village', 'wreck'] });
     Object.assign(R, { density: 0, animals: ['waterBuffalo', 'waterBuffalo', 'llama', 'horse', 'rabbit'], landmarks: ['pagodas', 'pagodas', 'machuPicchu'], view: 640 });
     BEASTS.sheep = [1.25, [9, 18], 5]; BEASTS.waterBuffalo = [1.5, [2, 5], 3.2]; HUNTED.sheep = 'sheepdog'; BEASTS.sheepdog = [1.15, [1, 1], 9]; for (const k of ['sheep', 'waterBuffalo', 'sheepdog']) COAT[k] = BUILD.coats[k] || INK.w;
     const patch = World.prototype.patch; World.prototype.patch = function (i, j) {
