@@ -89,7 +89,7 @@
             const n = 2 + Math.floor(rand() * 3); Object.assign(p, { dx, dz, hy: top + 10 + rand() * 8, speed: 11 + rand() * 3 });
             p.items = Array.from({ length: n }, (_, i) => ({ m: 'toucan', x: p.x, y: p.hy, z: p.z, s: 1.6, yaw: Math.atan2(dx, -dz), ink: [.45, .5, 1], step: rand(), show: false, lag: i * 5 + rand() * 4, wide: (rand() - .5) * 10, up: (rand() - .5) * 4 })); },
         tick(p, k, dt) { const gap = p.s - way.at; for (const a of p.items) { const L = (150 - gap) * p.speed / 26 - a.lag - 60, u = a.step, bob = u < .5 ? -1.1 + 2.2 * smooth(0, .5, u) : 1.1 - 2.2 * (u - .5) * 2;      // up on the flaps, down through the glide
-            Object.assign(a, { x: p.x + p.dx * L - p.dz * a.wide, z: p.z + p.dz * L + p.dx * a.wide, y: p.hy + a.up + bob, step: (a.step + dt * .75) % 1, show: true, fade: smooth(0, 1.5, p.t) }); } } };
+            Object.assign(a, { x: p.x + p.dx * L - p.dz * a.wide, z: p.z + p.dz * L + p.dx * a.wide, y: p.hy + a.up + bob, step: (a.step + dt * .75) % 1, show: true, fade: smooth(0, 1.5, p.t) }); const f = flight, near = Math.hypot(a.x - f.x, a.y - f.y, a.z - f.z); if (near < 11) a.y += (11 - near) * .9; } } };
     // A plane wreck: an old airliner that came down in the jungle long ago, lying in the clearing it made, macaws perched on it.
     QUIET.planeWreck = { off: [20, 34], r: 22, tall: 6, sight: 520, slope: .4, again: 420,
         make(p) { const W = flight.world, S = 1.25, yaw = p.h + (rand() - .5) * 2.4, hs = [0, 1, 2, 3, 4, 5, 6, 7].map(k => { const a = k / 8 * TAU; return W.height(p.x + Math.cos(a) * 14, p.z + Math.sin(a) * 14); }), lo = Math.min(...hs), hi = Math.max(...hs);

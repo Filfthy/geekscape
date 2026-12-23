@@ -403,11 +403,13 @@ class World {
             } else if (VILLAGES[kind]) { if ((K.clumps || K.sea && kind === 'stilts') && (t < .15 || t > .85)) L.y = K.water - 2.6; L.items = VILLAGES[kind](L, r, K.water); if (K.fall) for (const q of L.items) if (q.m === 'oak') { q.m = 'maple' + Math.floor(r() * 5); q.ink = INK['qoj'[Math.floor(r() * 3)]]; } if (K.sea) for (const q of L.items) if (q.m === 'oak') { q.m = 'palm'; q.s *= 1.4; }
             } else if (kind === 'reefWreck') { if (t < .15 || t > .85) L.y = K.water - 2; L.items = [{ m: kind, x, z, y: K.water + .4, yaw: L.yaw, s: size, ink: INK.b }]; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + r() * .5, d = 12 + r() * 14; L.items.push({ m: 'rock' + Math.floor(r() * 8), x: x + Math.cos(a) * d, z: z + Math.sin(a) * d, y: K.water - .3, yaw: r() * 6, s: 1.2 + r() * 1.6, ink: INK.l }); }
             } else if (kind === 'wreck') { if (K.clumps && (t < .15 || t > .85)) L.y = K.water - 3.2;      // half sunk
-                const w = Math.floor(r() * 3), m = 'wreck' + w; L.items = [{ m: w === 2 ? 'wreckHull' : m, x, z, y: L.y - [.6, .6, -5][w], yaw: L.yaw, s: 1.05, ink: INK.w }];
-                if (w === 2) { const T = MODELS.wreckTail, c = Math.cos(L.yaw), sn = Math.sin(L.yaw), ox = T.cx + 7, oz = 29, tx = x + (ox * c - oz * sn) * 1.05, tz = z + (ox * sn + oz * c) * 1.05;      // the broken-off engines, lying a little apart
-                    const c2 = Math.cos(L.yaw + .35), s2 = Math.sin(L.yaw + .35), cx = tx + (T.cx * c2 - T.cz * s2) * 1.05, cz = tz + (T.cx * s2 + T.cz * c2) * 1.05, under = (a, b) => mix(L.y, this.bare(a, b), smooth(L.flat, L.flat * 1.9, Math.hypot(a - x, b - z)));      // lying on the ground where it fell, even on a slope
-                    let low = under(cx, cz); for (let i = 0; i < 8; i++) low = Math.min(low, under(cx + Math.cos(i * .785) * 8, cz + Math.sin(i * .785) * 8));
-                    L.items.push({ m: 'wreckTail', x: tx, z: tz, y: low - 1, yaw: L.yaw + .35, tip: -.12, s: 1.05, ink: INK.w }); } }
+                // a freighter with its load thrown about, a great saucer, or what is left of a dogfight
+                const w = Math.floor(r() * 3), c = Math.cos(L.yaw), sn = Math.sin(L.yaw), at = (m, a, b, s, yaw, ink, up = 0) => L.items.push({ m, x: x + a * c - b * sn, z: z + a * sn + b * c, y: L.y + up - .3, yaw: L.yaw + yaw, s, ink: INK[ink] }); L.items = [];
+                if (w === 0) { at('crashHauler', 0, 0, 2.7, 0, 'w'); at('crashFork', 44, 18, 1.7, 1.9, 'y'); at('crashDart', -42, 26, 1.7, -2.2, 'c'); at('escapePod', -34, -30, 1.7, .8, 'o'); }
+                else if (w === 1) { at('crashSaucer', 0, 0, 4.4, 0, 'c'); at('crashDart', 46, -14, 1.7, 2.4, 'y'); at('crashGun', -46, 16, 1.7, -1, 'r'); }
+                else { at('crashRocket', 0, 4, 2.6, .4, 'w'); at('crashFork', 38, -16, 2, 1.2, 'y'); at('crashWing', -36, -20, 2, -2, 'u'); at('crashGun', -26, 38, 1.8, 2.6, 'g'); at('crashDart', 28, 36, 1.8, -.7, 'c'); }
+                for (let i = 0; i < 5; i++) for (const e of [-1, 1]) at('scrape', e * (w === 1 ? 8 : 6), 33 + i * 7.5, 1.5, 0, 'b', .2);
+            }
             else L.items = [{ m: kind, x, z, y: L.y, yaw: L.yaw, s: size, ink: INK[ink] }];
             if (L.items) for (const q of L.items) { const Md = MODELS[q.m], rad = Md && Md.wide ? Md.wide * q.s * .5 : 0; if (rad > 40) { q.big = L.big = true; q.rad = rad; q.base = q.bright || 1; } }      // giant monuments are measured from their middle, so their near walls would dim as if far off
         }
