@@ -9,6 +9,7 @@
     const SEGS = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abfgcd' }, SEG = { a: [0, 2, 1, 2], b: [1, 2, 1, 1], c: [1, 1, 1, 0], d: [0, 0, 1, 0], e: [0, 0, 0, 1], f: [0, 1, 0, 2], g: [0, 1, 1, 1] };
     // A number standing at p, its line running along (rx, rz), each figure w wide and h high.
     const number = (n, p, rx, rz, w, h, ink, k, wide = 1.4) => { const T = String(n), x0 = -T.length * w * .68; [...T].forEach((c, i) => { for (const q of SEGS[c] || '') { const [a, b, c1, d] = SEG[q], at = (u, v) => { const o = x0 + i * w * 1.36 + u * w; return [p[0] + rx * o, p[1] + v * h / 2, p[2] + rz * o]; }; line(at(a, b), at(c1, d), ink, k, wide); } }); };
+    GRAND.digits = number;
 
     // ---------- Colours ----------
     // The board's green, and the blue of the ones with the processors on; brighter along the edges of the steps.
