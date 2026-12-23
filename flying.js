@@ -1,14 +1,6 @@
 'use strict';
 // What the banners say.
 const BANNERS = ['HELLO DOWN THERE', 'WISH YOU WERE HERE', 'NICE DAY FOR IT', 'LOOK UP', 'MARRY ME?'];
-// Letters as line strokes in a box 0..1 wide and high.
-const BANNER_LETTERS = (() => { const P = [[0, 0], [0, 1], [1, 1], [1, .5], [0, .5]]; return {
-    A: [[[0, 0], [.5, 1], [1, 0]], [[.25, .5], [.75, .5]]], C: [[[1, 1], [0, 1], [0, 0], [1, 0]]], D: [[[0, 0], [0, 1], [.6, 1], [1, .7], [1, .3], [.6, 0], [0, 0]]],
-    E: [[[1, 1], [0, 1], [0, 0], [1, 0]], [[0, .5], [.7, .5]]], F: [[[1, 1], [0, 1], [0, 0]], [[0, .5], [.7, .5]]], H: [[[0, 0], [0, 1]], [[1, 0], [1, 1]], [[0, .5], [1, .5]]],
-    I: [[[.5, 0], [.5, 1]], [[.2, 1], [.8, 1]], [[.2, 0], [.8, 0]]], K: [[[0, 0], [0, 1]], [[1, 1], [0, .45], [1, 0]]], L: [[[0, 1], [0, 0], [1, 0]]],
-    M: [[[0, 0], [0, 1], [.5, .5], [1, 1], [1, 0]]], N: [[[0, 0], [0, 1], [1, 0], [1, 1]]], O: [[[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]]], P: [P],
-    R: [P, [[.4, .5], [1, 0]]], S: [[[1, 1], [0, 1], [0, .5], [1, .5], [1, 0], [0, 0]]], T: [[[0, 1], [1, 1]], [[.5, 1], [.5, 0]]], U: [[[0, 1], [0, 0], [1, 0], [1, 1]]],
-    W: [[[0, 1], [.25, 0], [.5, .5], [.75, 0], [1, 1]]], Y: [[[0, 1], [.5, .5], [1, 1]], [[.5, .5], [.5, 0]]], '?': [[[0, .75], [0, 1], [1, 1], [1, .55], [.5, .4], [.5, .2]], [[.5, .06], [.5, 0]]] }; })();
 // Biplanes, now and then over the lived-in lands. One crosses ahead of us, or a pair or three in a V; one may tow a banner;
 // sometimes one comes straight at us high up and roars overhead; sometimes one loops the loop, leaving a smoke ring behind it.
 // Their crossing is timed by how far off we are, so they are always crossing in front of us whatever our speed.

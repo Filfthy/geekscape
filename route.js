@@ -230,6 +230,7 @@ function callGiant(want) {
         if (G.wet) { const [c1, c2, ct] = W.country(x, z), C = ct < .5 ? c1 : c2; if (C.wet === 'o' && !(C.giant || []).includes(kind)) continue; }      // no whale swims in lava
         if (G.wet) { let wet = 0; for (const [u, v] of [[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16], [28, 0], [-28, 0]].concat(G.long ? [-1, -.5, .5, 1].map(k => [ax * k * G.long, az * k * G.long]) : [])) wet += W.height(x + u, z + v) < W.water(x + u, z + v) - .4 ? 1 : 0; if (wet < (G.long ? 10 : 6)) continue; }
         if (!G.high && !G.wet && stage.props.some(p => BULKY.test(p.kind) && p.off * off > 0 && p.s > way.at - 60 && p.s < s + 90)) continue;      // not through the middle of a big building
+        if (G.clear && !G.clear(s, off)) continue;      // it knows what ground it wants
         if (G.glade) G.glade(s, off);
         if (G.start && !G.escort && !G.high) { const top = W.surface(x, z) + (G.top || 24); if ([380, 220, 120].some(on => { const [ex, ez] = onWay(s - on), ey = W.surface(ex, ez) + 6; for (let u = .1; u < .95; u += .08) if (W.surface(mix(ex, x, u), mix(ez, z, u)) > mix(ey, top, u)) return true; })) continue; }      // clear of the hills
         if (G.leap || G.wet) { // only where nothing stands in the way of seeing it
