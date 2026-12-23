@@ -1,0 +1,17 @@
+'use strict';
+// Where the great statues stand, what colour they are, and what goes on about them.
+(() => {
+    const TAU = Math.PI * 2, S = Math.sin, C = Math.cos;
+    for (const [lands, T] of [[['prairie', 'forest'], ['thinker', 5.4, 52, 78]], [['highland'], ['greatBuddha', 5.4, 82, 104]], [['desert', 'canyon'], ['ozymandias', 3.6, 180, 0]], [['savanna'], ['greatLion', 5.2, 94, 112]], [['coast'], ['greatElephant', 3.4, 78, 0, true]], [['autumn', 'redwood'], ['oldEnt', 4.4, 52, 78]], [['atoll', 'stacks'], ['seaLord', 5.4, 82, 104, true]], [['ice'], ['snowQueen', 5, 74, 98, true]], [['fjord', 'sound'], ['seatedTroll', 6.4, 78, 104, true]]]) for (const k of lands) TITANS[k] = T;
+    Object.assign(STATUE_INK, { thinker: [1, .62, .1], greatBuddha: [1, .78, .05], ozymandias: [1, .66, .3], greatLion: [1, .74, .06], greatElephant: [.85, .92, 1], oldEnt: [1, .5, .14], seaLord: [.1, 1, .62], snowQueen: [.1, .85, 1], seatedTroll: [.72, .8, 1] });
+    const BEAT = { oldEnt: 11, seaLord: 7 };
+    FRAME.push((dt, light) => { const L = stage.titan, f = flight; if (!L || !L.d || L.d > 900) return;
+        if (L.d < 420 && (L.vis || 0) > .5) { const [ax, az] = ahead(f.heading), a = ((L.x - f.x) * ax + (L.z - f.z) * az) / L.d; if (a > .3) f.lookAt = Math.max(f.lookAt || 0, clamp(Math.atan2(L.y + MODELS[L.titan].high * L.size * .92 - f.y, L.d) - .34, 0, .3) * smooth(.3, .7, a)); }      // up at it, if it goes out of the top of the view
+        if (BEAT[L.titan]) L.beat = f.time / BEAT[L.titan] % 1; const k = light * smooth(900, 600, L.d) * (L.vis || 0), q = { x: L.x, y: L.y - .4, z: L.z, s: L.size, yaw: L.yaw }; if (k < .03) return;
+        if (L.titan === 'greatBuddha') smoke(...onModel(q, 0, 2.8, -14.5), 34, k, { rate: .5, lean: .6 });
+        if (L.titan === 'seaLord' || L.titan === 'greatElephant') { const sea = f.world.water(L.x, L.z) + .3; for (const [x, z, r] of L.titan === 'seaLord' ? [[0, 0, 4.4], [7.2, -10.5, 2.9], [-7.2, -10.5, 2.9]] : [-1, 1].flatMap(s => [-11.5, 11.5].map(z => [s * 10.4, z, 6.4]))) { const [cx, , cz] = onModel(q, x, 0, z); for (let j = 0; j < 3; j++) { const u = (f.time * .22 + j / 3) % 1, R = r * L.size * (1 + u * .8); let last = null; for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU, p = [cx + C(a) * R, sea, cz + S(a) * R]; if (last) loose.line(last, p, j ? INK.c : INK.w, k * (1 - u) * Math.min(1, u * 6)); last = p; } } } }
+        if (L.titan === 'greatBuddha') for (const s of [-1, 1]) GRAVES.flame(onModel(q, s * 10.5, 4.1, -12), 5, k, s, INK.y, 4);
+        if (L.titan === 'seatedTroll') { // a fall coming down off his shoulder into the fjord
+            const sea = f.world.water(L.x, L.z); for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) { const u = (j / 8 + f.time * .3 + i * .17) % 1, v = Math.min(1, u + .09), at = t => { const [x, y, z] = onModel(q, -5.9 - i * .16 - t * 1.2, 12.4, 1.4 + i * .2); return [x, mix(y, sea, t * t), z]; }; loose.line(at(u), at(v), i % 2 ? INK.c : INK.w, k); } }
+        if (L.titan === 'snowQueen') for (let i = 0; i < 26; i++) { const u = (f.time * (.05 + (i % 5) * .012) + i * .137) % 1, a = i * 2.4 + f.time * .35, r = (6 + (i % 7)) * L.size * (.6 + u * .5), x = L.x + C(a) * r, z = L.z + S(a) * r, y = L.y + (1 + u * 26) * L.size, l = 1.1, e = k * S(u * Math.PI); loose.line([x - l, y, z], [x + l, y, z], INK.w, e); loose.line([x - l * .5, y - l * .87, z], [x + l * .5, y + l * .87, z], INK.w, e); loose.line([x - l * .5, y + l * .87, z], [x + l * .5, y - l * .87, z], INK.w, e); } });
+})();
