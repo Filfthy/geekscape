@@ -148,7 +148,7 @@ const draw = (() => {
             // From above, long calm lines as on any water; from below, a net with light moving over it.
             vec2 m = (a.xz + b.xz) * 0.5 + uShift; float run = 0.5 + 0.5 * sin(m.x * 0.061 + uTime * 0.9 + 2.0 * sin(m.y * 0.037 - uTime * 0.6)), over = q == 0 ? 0.62 : 0.14;
             if (q == 2) over = 0.0; float under = (q == 2 ? 0.3 : 0.55) * (0.3 + 0.9 * run * run);
-            float k = mix(over * mix(1.0, 0.6, smoothstep(80.0, 500.0, d)) * (1.0 - smoothstep(540.0, 620.0, d)), under * mix(1.0, 0.5, smoothstep(80.0, 500.0, d)) * (1.0 - smoothstep(600.0, 700.0, d)), uBelow) * uGround;
+            float k = mix(over * mix(1.0, 0.6, smoothstep(80.0, 500.0, d)) * (1.0 - smoothstep(620.0, 780.0, d)), under * mix(1.0, 0.5, smoothstep(80.0, 500.0, d)) * (1.0 - smoothstep(660.0, 800.0, d)), uBelow) * uGround;
             if (k < 0.012) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
             vColour = murky(mix(vec3(0.05, 0.34, 0.95), vec3(0.25, 0.9, 1.0), uBelow) * k * (1.0 + 1.6 * uMurk), d * 0.3);
             gl_Position = stroke(seen(a), seen(b), corner, uWidth * mix(1.0, 0.75, smoothstep(60.0, 600.0, d)));
@@ -171,10 +171,14 @@ const draw = (() => {
         uniform int uPointsAt, uLinksAt, uCount, uFrames;
         uniform vec2 uBusy;         // the model's size, and how many lines it has
         uniform float uLit;
-        uniform vec3 uFade;         // objects come up out of the dark between these distances; and how dim a busy one may get
+        uniform vec4 uFade;         // objects come up out of the dark between these distances; how dim a busy one may get; and from how far off a big one does
+        uniform float uSize, uRound;        // the model's true size; and how far from its middle any part of it ever is
         layout(location = 0) in vec4 aPlace;     // where, and how big
         layout(location = 1) in vec4 aPose;      // turned, step of the walk, tipped, brightness
         layout(location = 2) in vec3 aInk;
+        bool aside() { vec4 c = uView * vec4(aPlace.xyz - uEye, 1.0); float r = uRound * aPlace.w + 12.0; return c.w < -r || abs(c.x) > c.w + r * (1.0 + length(vec3(uView[0][0], uView[1][0], uView[2][0]))); }     // behind us, or off to one side: nothing of it need be worked out
+        // The bigger it is the further off it begins to show, and the longer it takes about it: see FADES in route.js.
+        vec2 emerge() { float t = smoothstep(4.0, 20.0, uSize * aPlace.w), a = mix(uFade.x, uFade.y, 0.6); return vec2(mix(a, a * 1.04, t), mix(uFade.y, uFade.w, t)); }
         float roomy(uint w) { float room = float(w) / 65535.0 * uBusy.x * aPlace.w * uScreen.y * 1.25 / distance(uEye, aPlace.xyz) / uWidth; return smoothstep(2.6, 3.8, room); }
         ivec2 cell(int i) { return ivec2(i & 2047, i >> 11); }
         uvec4 link(int i) { return texelFetch(uLinks, cell(uLinksAt + i), 0); }
@@ -189,7 +193,7 @@ const draw = (() => {
     `;
     const modelFaces = program(COMMON + PLACE + `
         void main() {
-            if (distance(uEye, aPlace.xyz) > mix(uFade.x, uFade.y, 0.75)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }    // too faint to hide anything
+            vec2 r = emerge(); if (distance(uEye, aPlace.xyz) > mix(r.x, r.y, 0.55) || aside()) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }    // too faint to hide anything
             uvec4 t = link(gl_VertexID / 3); if (t.w > 0u && roomy(t.w) < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
             gl_Position = seen(point(int(t[gl_VertexID % 3])));
         }`, BLACK);
@@ -197,8 +201,9 @@ const draw = (() => {
     const modelLines = program(COMMON + PLACE + LINE + `
         const vec3 INKS[12] = vec3[12](${INKS});
         void main() {
+            vec2 r = emerge(); float d = distance(uEye, aPlace.xyz); if (d > r.y || aside()) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
             uvec4 e = link(gl_VertexID / 6); int corner = CORNER[gl_VertexID % 6];
-            float d = distance(uEye, aPlace.xyz), k = (1.0 - smoothstep(mix(uFade.x, uFade.y, 0.6), uFade.y, d)) * mix(1.0, 0.55, smoothstep(150.0, 900.0, d)) * aPose.w * uLit;
+            float k = (1.0 - smoothstep(r.x, r.y, d)) * mix(1.0, 0.55, smoothstep(150.0, 900.0, d)) * aPose.w * uLit;
             if (e.w > 0u) k *= roomy(e.w);      // this one's lines know how much room they have: too little, and it is left out
             else k *= clamp(aPlace.w * uBusy.x * uScreen.y * 1.25 / d / uBusy.y, uFade.z, 1.0);    // dimmer as its lines crowd together
             if (k < 0.012) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
@@ -266,7 +271,7 @@ const draw = (() => {
     for (const [k, M] of Object.entries(MODELS)) { packed[k] = { points, edges: links, faces: links + M.e.length / 3, edgeCount: M.e.length / 3, faceCount: M.t.length / 3, n: M.n, frames: M.p.length, tail: !!M.tail, size: M.size, tint: M.tint, lift: M.tint && !(M.gap && M.size < 24) ? 1.25 : 1, bold: M.gap ? 1 : +(M.bold === true ? 3 : M.bold === false ? 1 : M.bold ?? (M.tint ? 3 : 1)) }; points += M.n * M.p.length; links += M.e.length / 3 + M.t.length / 3; }
     const rows = n => Math.ceil(n / 2048), P = new Float32Array(rows(points) * 2048 * 4), E = new Uint16Array(rows(links) * 2048 * 4);
     for (const [k, M] of Object.entries(MODELS)) {
-        const at = packed[k]; let i = at.points * 4; for (const f of M.p) for (let j = 0; j < f.length; j += 3) { P[i] = f[j]; P[i + 1] = f[j + 1]; P[i + 2] = f[j + 2]; i += 4; }
+        const at = packed[k]; let i = at.points * 4; let far = 0; for (const f of M.p) for (let j = 0; j < f.length; j += 3) { const a = f[j], b = f[j + 1], c = f[j + 2], r = a * a + b * b + c * c; if (r > far) far = r; P[i] = a; P[i + 1] = b; P[i + 2] = c; i += 4; } at.round = Math.sqrt(far);
         i = at.edges * 4; for (let j = 0; j < M.e.length; j += 3, i += 4) { E[i] = M.e[j]; E[i + 1] = M.e[j + 1]; E[i + 2] = M.e[j + 2]; E[i + 3] = M.gap ? Math.max(1, Math.round(Math.min(1, M.gap[j / 3]) * 65535)) : 0; }
         for (let j = 0; j < M.t.length; j += 3, i += 4) { E[i] = M.t[j]; E[i + 1] = M.t[j + 1]; E[i + 2] = M.t[j + 2]; E[i + 3] = M.solid ? Math.round(Math.min(1, M.solid[j / 3]) * 65535) : 0; }
     }
@@ -291,7 +296,7 @@ const draw = (() => {
         fill(items) { const by = new Map(); for (const q of items) { let l = by.get(q.m); if (!l) by.set(q.m, l = []); l.push(q); }
             for (const [k, s] of this.sets) if (!by.has(k)) s.count = 0; for (const [k, l] of by) { let s = this.sets.get(k); if (!s) this.sets.set(k, s = new Placed(k)); s.fill(l); } }
         paint(at, faces) { for (const s of this.sets.values()) { if (!s.count) continue; const m = s.model, n = faces ? m.faceCount * 3 : m.edgeCount * 6; if (!n) continue;
-            gl.uniform1i(at.uPointsAt, m.points); gl.uniform1i(at.uLinksAt, faces ? m.faces : m.edges); gl.uniform1i(at.uCount, m.n); gl.uniform1i(at.uFrames, m.tail ? 1 - m.frames : m.frames); if (at.uBusy) gl.uniform2f(at.uBusy, m.size * m.bold, m.edgeCount);
+            gl.uniform1i(at.uPointsAt, m.points); gl.uniform1i(at.uLinksAt, faces ? m.faces : m.edges); gl.uniform1i(at.uCount, m.n); gl.uniform1i(at.uFrames, m.tail ? 1 - m.frames : m.frames); if (at.uBusy) gl.uniform2f(at.uBusy, m.size * m.bold, m.edgeCount); if (at.uSize) gl.uniform1f(at.uSize, m.size); if (at.uRound) gl.uniform1f(at.uRound, m.round);
             gl.bindVertexArray(s.array); gl.drawArraysInstanced(gl.TRIANGLES, 0, n, s.count); } }
     }
     class Loose { // a list of separate lines, made afresh each frame
@@ -384,12 +389,12 @@ const draw = (() => {
         if (showGround && s.roof) { at = use(groundFaces); s.roof.set(at); gl.drawArrays(gl.TRIANGLES, 0, s.roof.span * s.roof.span * 6); }
         const sheet = showGround && s.sheet.n; if (sheet) { at = use(sheetFaces); s.sheet.paint(at, 6); }
         const models = p => { const a = use(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pointTexture); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, linkTexture); gl.uniform1i(a.uPoints, 0); gl.uniform1i(a.uLinks, 1); return a; };
-        at = models(modelFaces); for (const g of s.groups) { gl.uniform3fv(at.uFade, g.fade); gl.uniform1f(at.uKeep, g.keep ? 1 : 0); g.group.paint(at, true); }
+        at = models(modelFaces); for (const g of s.groups) { gl.uniform4f(at.uFade, g.fade[0], g.fade[1], g.fade[2], g.wide || g.fade[1]); gl.uniform1f(at.uKeep, g.keep ? 1 : 0); g.group.paint(at, true); }
         gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.BLEND); gl.depthMask(false);
         if (showGround) { at = use(groundLines); s.near.set(at); gl.uniform3fv(at.uLand, s.land); gl.drawArrays(gl.TRIANGLES, 0, s.near.span * s.near.span * 18); }
         if (showGround && s.roof) { at = use(groundLines); s.roof.set(at); gl.uniform3fv(at.uLand, s.land); gl.drawArrays(gl.TRIANGLES, 0, s.roof.span * s.roof.span * 18); }
         if (sheet) { at = use(sheetLines); s.sheet.paint(at, 18, s.below); }
-        at = models(modelLines); for (const g of s.groups) { gl.uniform3fv(at.uFade, g.fade); gl.uniform1f(at.uKeep, g.keep ? 1 : 0); gl.uniform1f(at.uLit, g.lit ?? 1); g.group.paint(at, false); }
+        at = models(modelLines); for (const g of s.groups) { gl.uniform4f(at.uFade, g.fade[0], g.fade[1], g.fade[2], g.wide || g.fade[1]); gl.uniform1f(at.uKeep, g.keep ? 1 : 0); gl.uniform1f(at.uLit, g.lit ?? 1); g.group.paint(at, false); }
         s.loose.paint(false); if (s.weather) dot(flakes, false, s.weather);
         gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD);
 

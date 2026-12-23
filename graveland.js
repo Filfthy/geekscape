@@ -53,7 +53,7 @@
         for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) {
             const mx = (i + .5) * CELLS - f.x, mz = (j + .5) * CELLS - f.z, d = Math.hypot(mx, mz), on = mx * ax + mz * az; if (d > SEEN || on < -CELLS) continue; const key = i + ',' + j; let G = graves.get(key); if (G === undefined) { graves.set(key, G = dig(W, i, j)); if (G && f.time < 3) G.t = 9; } if (!G) continue;
             G.t += dt; if (on + CELLS * .8 < Math.abs(mx * az - mz * ax) * .6 - CELLS) continue; const k = light * smooth(0, 2, G.t);
-            for (const q of G.items) { q.bright = k; HEAVEN.extra.push(q); if (q.eyes) eyes(q, dt, k); } } });
+            for (const q of G.items) { q.bright = k * smooth(SEEN, SEEN * .74, Math.hypot(q.x - f.x, q.z - f.z)); HEAVEN.extra.push(q); if (q.eyes) eyes(q, dt, k); } } });
     // The tyrant's skull among the landmarks has the same fire in it.
     FRAME.push((dt, light) => { const f = flight, W = f.world, i = Math.floor(f.x / LAND_CELL), j = Math.floor(f.z / LAND_CELL); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const L = W.landmark(i + a, j + b); if (L && L.items && L.items[0]?.m === 'greatSkull') eyes(L.items[0], dt, light); } });
     // Cold fire wakes in a skull's eyes as we come near it, and goes out again behind us.

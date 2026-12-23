@@ -11,6 +11,9 @@ const ROUTE = options.get('route') ? options.get('route').split(',').map(Number)
 const HEIGHT = Number(options.get('height')) || 1;        // 1 is the usual low flight; 2 is twice as high
 // How far out trees, rocks and landmarks are drawn, from the Distance slider: 1 is the usual, up to 2.
 const REACH = { v: 1 };
+// Nothing jumps into view. A small thing comes up out of the dark over the last sixty units of its range, as it is only a few dots high there; a big one begins far beyond that, and takes three hundred over it.
+// of(fade, size, wide): between which two distances a thing of that size comes up, the same sum as the one in draw.js.
+const FADES = { of(fade, size, wide = fade[1]) { const t = smooth(4, 20, size), a = mix(fade[0], fade[1], .6); return [mix(a, a * 1.04, t), mix(fade[1], wide, t)]; }, SCENE: [330, 480, 760], scene() { const r = REACH.v * (flight.reach || 1); return [330 * r, 480 * r, REACH.v * 760 * (.3 + .7 * (flight.reach || 1))]; } };      // scene() is the scenery's, near to far: in thick country the small things stop short, and the great trees not so soon
 const near = new draw.Ground(CELL), scenery = new draw.Group(), landmarks = new draw.Group(), bigMarks = new draw.Group(), animals = new draw.Group(), passers = new draw.Group(), sky = new draw.Sky(), loose = new draw.Loose();
 const BEASTS = { // size, how many, speed (the game's own), and for those the game doesn't walk: ground covered in a stride, height off the ground
     wolf: [.82, [4, 8], 11], fox: [.55, [1, 4], 8], trex: [1.7, [1, 2], 9], raptor: [.72, [4, 9], 13], triceratops: [1.25, [3, 8], 6.5], sauropod: [2, [2, 5], 5],
@@ -119,19 +122,19 @@ function onWay(s) { // the place and heading this far along
     return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 }
 const roomAt = n => 3.2 + 3.4 * (noise(n / 60, 5.5, flight.world.seed) + .7);     // how open the way is here
-function gather(pi, pj) { // everything within sight, but nothing standing on the way
-    const R = Math.ceil(8 * Math.max(.45, REACH.v * (flight.reach || 1))), list = [], by = new Map();      // only as far as the scenery is drawn
+function* gathering(pi, pj) { // everything within sight, but nothing standing on the way: worked out a few hundred things at a time, over a dozen frames or so
+    const far = Math.max(.45, REACH.v * (flight.reach || 1)), R = Math.ceil(7.2 * far + .8), scene = FADES.scene(), RB = Math.ceil(scene[2] / PATCH) + 1, list = [], by = new Map(), rounds = stage.rounds(); const many = 260 * Math.max(1, far * far); let left = many; stage.circles = rounds;      // only as far as the scenery is drawn, and beyond that only what is big
     way.points.forEach(([x, z, , p3], i) => {
         const q = [x, z, Math.max(p3, roomAt(way.first + i))];
         for (let a = Math.floor((x - 64) / PATCH); a <= Math.floor((x + 64) / PATCH); a++) for (let b = Math.floor((z - 64) / PATCH); b <= Math.floor((z + 64) / PATCH); b++) { const k = a + ',' + b; let l = by.get(k); if (!l) by.set(k, l = []); l.push(q); }
     });
-    for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
-        if (i * i + j * j > R * R + 4) continue; const on = by.get((pi + i) + ',' + (pj + j));
-        for (const q of flight.world.patch(pi + i, pj + j)) { if (on && on.some(p => { const r = p[2] + q.big; return (p[0] - q.x) ** 2 + (p[1] - q.z) ** 2 < r * r; }) || stage.clear(q)) continue; list.push(q); }
+    for (let i = -RB; i <= RB; i++) for (let j = -RB; j <= RB; j++) {
+        const rr = i * i + j * j, outer = rr > R * R + 4; if (rr > RB * RB + 4) continue; const on = by.get((pi + i) + ',' + (pj + j)), least = (Math.sqrt(rr) - 1.5) * PATCH, here = outer ? tallOnes(flight.world.patch(pi + i, pj + j)) : flight.world.patch(pi + i, pj + j); if ((left -= here.length + 1) < 0) { stage.circles = null; yield; left = many; stage.circles = rounds; }
+        for (const q of here) { if (outer && FADES.of(scene, MODELS[q.m].size * q.s, scene[2])[1] < least) continue; if (on && on.some(p => { const r = p[2] + q.big; return (p[0] - q.x) ** 2 + (p[1] - q.z) ** 2 < r * r; })) continue; if (stage.clear(q)) { BARRED.add(q); continue; } if (BARRED.has(q) && !unseen(q, scene)) continue; list.push(q); }
     }
     const W = flight.world, x0 = (pi + .5) * PATCH, z0 = (pj + .5) * PATCH;
-    for (const q of way.items) {
-        if (Math.abs(q.x - x0) > 540 || Math.abs(q.z - z0) > 540 || stage.clear(q)) continue;      // the wayside planting gives way to a sight's clearing too
+    for (const q of way.items) { if (--left < 0) { stage.circles = null; yield; left = many; stage.circles = rounds; }
+        if (Math.abs(q.x - x0) > 800 * Math.max(1, far) || Math.abs(q.z - z0) > 800 * Math.max(1, far)) continue; if (stage.clear(q)) { BARRED.add(q); continue; } if (BARRED.has(q) && !unseen(q, scene)) continue;      // the wayside planting gives way to a sight's clearing too
         if (window.CAVE_MODELS && W.caved(q.x, q.z) >= .02 && (!CAVE_MODELS.has(q.m) || !caveTint(W, q))) { q.dry = false; continue; }      // nothing from outside comes in under the roof
         if (q.y === undefined && /^stalactite/.test(q.m)) { q.y = W.ceiling(q.x, q.z) + .4; q.dry = q.y < 9000; }
         if (q.y === undefined && FOOTED.test(q.m)) { q.y = footY(W, q.m, q.x, q.z, q.s, q.yaw); q.dry = footDry(W, q.m, q.x, q.z, q.s, q.yaw); }
@@ -140,8 +143,28 @@ function gather(pi, pj) { // everything within sight, but nothing standing on th
         if (q.dry && W.depth(q.x, q.z) > .05 && !/^mangrove/.test(q.m) && (q.deep ? q.y + MODELS[q.m].high * q.s > SEA - 2 : q.y < SEA + .3)) q.dry = false;
         if (q.dry) list.push(q);
     }
-    return list;
+    stage.circles = null; return list;
 }
+function gather(pi, pj) { const job = gathering(pi, pj); let r; do r = job.next(); while (!r.done); return r.value; }      // all at once
+// Called each frame: when we have come into another square, or something is to be cleared, what is in sight is found again bit by bit, and changed over when it is all there.
+let job = null; function look() {
+    const f = flight, pi = Math.floor(f.x / PATCH), pj = Math.floor(f.z / PATCH), moved = !f.patchAt || f.patchAt[0] !== pi || f.patchAt[1] !== pj, far = !f.seen || !job && !f.lookAt0 || f.lookWorld !== f.world || Math.abs(f.lookAt0[0] - pi) > 1 || Math.abs(f.lookAt0[1] - pj) > 1 || (f.ground || 0) < .3 || f.lookFar !== REACH.v;
+    if (far && moved || far && job) { job = null; f.patchAt = f.lookAt0 = [pi, pj]; f.lookWorld = f.world; f.lookFar = REACH.v; scenery.fill(f.seen = gather(pi, pj)); lastSeen = null; letGo(f.seen); marksNear(pi, pj); return; }
+    if (moved && !job) { f.patchAt = f.lookAt0 = [pi, pj]; job = { run: gathering(pi, pj), at: [pi, pj], stage: 0 }; }
+    if (!job) return; if (job.stage === 0) { const r = job.run.next(); if (r.done) { job.list = r.value; job.stage = 1; } } else if (job.stage === 1) { letGo(job.list); job.stage = 2; } else if (job.stage === 2) { scenery.fill(f.seen = job.list); job.stage = 3; } else { marksNear(...job.at); job = null; }
+}
+function marksNear(pi, pj) { const f = flight; f.world.forget(pi, pj, Math.ceil(16 * Math.max(1, REACH.v)));
+    const ci = Math.floor(f.x / LAND_CELL), cj = Math.floor(f.z / LAND_CELL), marks = [], big = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const L = f.world.landmark(ci + i, cj + j); if (L && !L.titan) for (const q of L.items) { if (q.big) big.push(q); else marks.push(q); } } landmarks.fill(marks); bigMarks.fill(big); }
+const TALL = new WeakMap(), tallOnes = l => { let t = TALL.get(l); if (!t || t.n !== l.length) { t = l.filter(q => MODELS[q.m].size * q.s > 6); t.n = l.length; TALL.set(l, t); } return t; };
+// Whatever has been cleared away for something comes back once we are not looking, never in front of our eyes.
+const BARRED = new WeakSet(), unseen = (q, scene) => { const f = flight, dx = q.x - f.x, dz = q.z - f.z, d = Math.hypot(dx, dz), [ax, az] = ahead(f.heading); if (d > 25 && (dx * ax + dz * az) / d > .5 && d < FADES.of(scene, MODELS[q.m].size * q.s, scene[2])[1] * .95) return false; BARRED.delete(q); return true; };
+// Something that drifts along by itself and now and then finds no room: it comes and goes over a second, and stays where it last had room while it does. Gives how much of it there is, and where.
+const EASED = new Map(); function eased(key, spot, ok) { const t = flight.time; let e = EASED.get(key); if (!e || t - e.t > 1 || t < e.t) EASED.set(key, e = { v: ok ? 1 : 0, at: null, t }); e.v = clamp(e.v + (ok ? 1 : -1) * (t - e.t) / 1.1, 0, 1); e.t = t; if (ok) e.at = spot; if (EASED.size > 500) for (const [k, v] of EASED) if (t - v.t > 1) EASED.delete(k); return e; }
+// What has to go while it can be seen, because something is about to stand there, goes dark over a second or two and is not simply gone.
+const LEAVING = []; let lastSeen = null;
+function letGo(list) { const f = flight, was = lastSeen; lastSeen = new Set(list); if (!was || !f.ground || f.ground < .5) return; const [ax, az] = ahead(f.heading), scene = FADES.scene();
+    for (const q of was) { if (lastSeen.has(q)) continue; const dx = q.x - f.x, dz = q.z - f.z, d = Math.hypot(dx, dz); if (d < 12 || d > FADES.of(scene, MODELS[q.m].size * q.s, scene[2])[1] || (dx * ax + dz * az) / d < .6) continue; LEAVING.push([q, 0]); } if (LEAVING.length > 260) LEAVING.length = 0; }
+function leaving(dt, close) { for (const l of LEAVING) { l[1] += dt; const [q, t] = l; if (t < 1.6) close.push({ ...q, bright: (q.bright ?? 1) * smooth(1.6, 0, t) }); } while (LEAVING.length && LEAVING[0][1] >= 1.6) LEAVING.shift(); }
 // What the ground does ahead: how high to be here, and how fast to climb to clear what is coming in good time.
 function ride(s, y, speed, clear, far = 330) {
     const ground = d => { const [x, z] = onWay(s + d); return flight.world.surface(x, z); };
@@ -172,7 +195,7 @@ function herd(want, lone) {
     f.lastKind = kind; const put = (kind, n, back) => {
         const B = BEASTS[kind], list = [], space = Math.max(B[0] * 4.6, MODELS[kind].wide * B[0] * 1.15), c = Math.cos(going), d = Math.sin(going), go = .85 + rand() * .3, root = Math.sqrt(n);
         for (let i = 0; i < n; i++) { const across = (rand() - .5) * space * root * 1.1, along = (.5 - (i + rand() * .6) / n) * space * root * 1.9 - back; list.push({ s: s + along * c - across * d, off: off + along * d + across * c, turn: going, step: rand(), size: B[0] * (rand() < .18 && n > 2 ? .62 : .92 + rand() * .16), pace: go * (.96 + rand() * .08), sway: rand() * 9 }); }
-        f.herds.push({ kind, B, list, s, going, calm: rand() * 9 });
+        f.herds.push({ kind, B, list, s, going, calm: rand() * 9, age: 0 });
     };
     const n = lone ? (kind === 'penguin' ? 3 : 1) + (rand() < .5) : Math.round(mix(B[1][0], B[1][1], rand())); put(kind, n, 0); if (lone) return true;
     if (kind === 'polarbear' && n === 3) f.herds[f.herds.length - 1].list.forEach((q, i) => { if (i) q.size = B[0] * .46; });      // a mother and two cubs
@@ -181,7 +204,7 @@ function herd(want, lone) {
 function moveHerds(dt) {
     const f = flight, W = f.world, all = [];
     for (const h of f.herds) {
-        const M = MODELS[h.kind], B = h.B, v0 = B[2], room = roomFor(h.kind), over = B[4] || 0, colour = INK[['', 'w', 'r', 'g', 'y', 'c', 'm', 'u', 'o'][M.c]] || COAT[h.kind] || INK.w; let sum = 0;
+        h.age = (h.age || 0) + dt; const come = smooth(0, 2.4, h.age); const M = MODELS[h.kind], B = h.B, v0 = B[2], room = roomFor(h.kind), over = B[4] || 0, colour = INK[['', 'w', 'r', 'g', 'y', 'c', 'm', 'u', 'o'][M.c]] || COAT[h.kind] || INK.w; let sum = 0;
         for (const q of h.list) {
             let goal = h.going + Math.sin(f.time * .23 + h.calm) * .12 + Math.sin(f.time * .4 + q.sway) * .05, hurry = 1; const gap = q.s - way.at, out = q.off < 0 ? -1 : 1, far = Math.abs(q.off);
             // As we come up on them they break away to whichever side they are on.
@@ -194,7 +217,7 @@ function moveHerds(dt) {
             q.step = (q.step + dt * v / ((B[3] || M.stride) * q.size)) % 1; sum += q.s;
             const [ax, az] = ahead(ph), x = px - az * q.off, z = pz + ax * q.off, yaw = ph + q.turn, g = over ? W.surface(x, z) : Math.max(W.height(x, z), W.water(x, z) - (h.kind === 'sauropod' ? 2.2 * q.size : .4)), [bx, bz] = ahead(yaw), e = 1.2 * q.size;
             const rise = over || h.kind === 'sauropod' ? 0 : Math.atan2(W.height(x + bx * e, z + bz * e) - W.height(x - bx * e, z - bz * e), 2 * e); q.tip = q.tip === undefined ? rise : q.tip + (rise - q.tip) * Math.min(1, dt * 6); q.y = q.y === undefined || !over ? g : q.y + (g - q.y) * Math.min(1, dt * .8);
-            q.x = x; q.z = z; if (sea) { if (swims) q.y = g - (q.sunk ?? 1) * 5; q.fade = 1 - (q.sunk ?? 1); if (q.fade < .05) continue; } all.push({ m: h.kind, x, y: q.y + (over ? over + Math.sin(f.time * .5 + q.sway) : 0), z, s: q.size, yaw: yaw + (h.kind.endsWith('manta') ? Math.PI : 0), step: q.step, tip: clamp(q.tip, -.5, .5), ink: colour, bright: sea ? q.fade : 1 });
+            q.x = x; q.z = z; if (sea) { if (swims) q.y = g - (q.sunk ?? 1) * 5; q.fade = 1 - (q.sunk ?? 1); if (q.fade < .05) continue; } all.push({ m: h.kind, x, y: q.y + (over ? over + Math.sin(f.time * .5 + q.sway) : 0), z, s: q.size, yaw: yaw + (h.kind.endsWith('manta') ? Math.PI : 0), step: q.step, tip: clamp(q.tip, -.5, .5), ink: colour, bright: (sea ? q.fade : 1) * come });
         }
         h.s = sum / h.list.length;
     }
