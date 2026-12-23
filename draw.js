@@ -300,10 +300,13 @@ const draw = (() => {
             gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
         }
     }
+    const stance = l => { let n = 0; for (const q of l) { const k = q.ink; n = n * 1.000003 + q.x * 1.13 + q.y * 1.37 + q.z * 1.71 + q.s * 2.9 + q.yaw * 2.33 + (q.step || 0) * 3.19 + (q.tip || 0) * 4.73 + (q.bright ?? 1) * 5.31 + k[0] * .7 + k[1] * .9 + k[2] * 1.3; } return n; };      // one number for how they all stand just now
     class Group { // any number of models, drawn model by model
-        constructor() { this.sets = new Map(); }
-        fill(items) { const by = new Map(); for (const q of items) { let l = by.get(q.m); if (!l) by.set(q.m, l = []); l.push(q); }
-            for (const [k, s] of this.sets) if (!by.has(k)) s.count = 0; for (const [k, l] of by) { let s = this.sets.get(k); if (!s) this.sets.set(k, s = new Placed(k)); s.fill(l); } }
+        constructor() { this.sets = new Map(); this.all = []; }
+        fill(items) { this.all = items; const by = new Map(); for (const q of items) { let l = by.get(q.m); if (!l) by.set(q.m, l = []); l.push(q); }
+            for (const [k, s] of this.sets) if (!by.has(k)) s.count = 0; for (const [k, l] of by) { let s = this.sets.get(k); if (!s) this.sets.set(k, s = new Placed(k)); s.fill(l); s.items = l; s.was = stance(l); } }
+        // For things that mostly stand still: only the sorts of which one has moved, turned or taken a step since they were last drawn are sent again.
+        freshen() { for (const [k, s] of this.sets) { if (!s.count) continue; for (const q of s.items) if (q.m !== k) { this.fill(this.all); return; } const now = stance(s.items); if (now !== s.was) { s.was = now; s.fill(s.items); } } }
         paint(at, faces) { for (const s of this.sets.values()) { if (!s.count) continue; const m = s.model, n = faces ? m.faceCount * 3 : m.edgeCount * 6; if (!n) continue;
             gl.uniform1i(at.uPointsAt, m.points); gl.uniform1i(at.uLinksAt, faces ? m.faces : m.edges); gl.uniform1i(at.uCount, m.n); gl.uniform1i(at.uFrames, m.tail ? 1 - m.frames : m.frames); if (at.uBusy) gl.uniform2f(at.uBusy, m.size * m.bold, m.edgeCount); if (at.uSize) gl.uniform1f(at.uSize, m.size); if (at.uRound) gl.uniform1f(at.uRound, m.round);
             gl.bindVertexArray(s.array); gl.drawArraysInstanced(gl.TRIANGLES, 0, n, s.count); } }
