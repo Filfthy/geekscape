@@ -26,12 +26,13 @@ Object.assign(THROUGH, { board: ['oaks', 'pines', 'capRow', 'oaks', 'ramRow'], c
 // The board is laid out in squares. Each has a few buses on it: bundles of traces running straight, stepping over at 45 degrees, and ending at pads.
 // They are worked out once for each square and kept; each frame draws those near us, and the light running along them.
 const TILE = 96;
+let boardFree = () => true;      // whether tracks and falling letters may be here: chipland.js says
 const boardShare = (W, x, z) => { const [a, b, t] = W.country(x, z); return (a.board ? 1 - t : 0) + (b.board ? t : 0); };
 function boardTile(W, i, j) {
     const key = i + ',' + j; W.tiles ||= new Map(); let T = W.tiles.get(key); if (T) return T;
     // Blocks of three by three squares each have their buses running one way, and a bus runs the length of its block, so it is near 300 m long.
     const bi = Math.floor(i / 3), bj = Math.floor(j / 3), x0 = i * TILE, z0 = j * TILE, alongX = hash(bi, bj, W.seed * 7 + 1) < .5, g = alongX ? i - bi * 3 : j - bj * 3, row = alongX ? j : i, blk = alongX ? bi : bj;
-    T = { buses: [], share: boardShare(W, x0 + TILE / 2, z0 + TILE / 2), at: [x0 + TILE / 2, z0 + TILE / 2] };
+    T = { buses: [], share: boardFree(x0 + TILE / 2, z0 + TILE / 2, 40, true) ? boardShare(W, x0 + TILE / 2, z0 + TILE / 2) : 0, at: [x0 + TILE / 2, z0 + TILE / 2] };
     if (T.share > .02) for (let s = 0; s < 4; s++) {
         const q = n => hash(blk * 7 + s, row, W.seed * 7 + 20 + n); if (q(0) > .62) continue;
         const n = 2 + Math.floor(q(1) * 6), gap = 1.2 + q(2) * .5, lane = 8 + (s * 2 + Math.floor(q(3) * 2)) * 12, dir = q(4) < .5 ? -1 : 1, jog = q(5) < .65, start = 12 + Math.floor(q(6) * 4) * 12, end = 12 + Math.floor(q(7) * 4) * 12;
@@ -51,10 +52,11 @@ function traces(dt, light) {
     const ci = Math.floor(f.x / TILE), cj = Math.floor(f.z / TILE), R = 4, T0 = f.time; f.flood ||= { t: -99 };
     if (boardShare(W, f.x, f.z) < .01 && boardShare(W, ...onWay(way.at + 500).slice(0, 2)) < .01) return;
     if (T0 - f.flood.t > 40 + 30 * hash(Math.floor(T0 / 40), 3, 9)) { const [x, z] = onWay(way.at + 260); f.flood = { t: T0, i: Math.floor(x / TILE) + Math.round(rand() * 2 - 1), j: Math.floor(z / TILE) }; }      // now and then a burst of data floods through one square
-    for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) {
+    let made = 0; for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) {
+        if (!(W.tiles && W.tiles.has(i + ',' + j)) && Math.hypot((i + .5) * TILE - f.x, (j + .5) * TILE - f.z) > 330 && made++ > 1) continue;      // the far ones a couple at a time
         const T = boardTile(W, i, j); if (!T.buses.length) continue; const d = Math.hypot(T.at[0] - f.x, T.at[1] - f.z), far = smooth(400, 300, d) * light * f.ground; if (far < .02) continue;
         const flood = f.flood.i === i && f.flood.j === j ? Math.max(0, Math.sin(Math.min(1, (T0 - f.flood.t) / 2.5) * Math.PI)) : 0;
-        for (const B of T.buses) { const k = smooth(B.need - .08, B.need + .08, T.share) * far; if (k < .02) continue; const ink = B.gold ? GOLD : COPPER, glow = .42 + .9 * flood;
+        for (const B of T.buses) { const k = smooth(B.need - .08, B.need + .08, T.share) * far; if (k < .02) continue; const ink = B.gold ? GOLD : COPPER, glow = .8 + .7 * flood;
             for (const path of B.traces) { for (let m = 1; m < path.length; m++) loose.line(path[m - 1], path[m], flood ? SPARK : ink, k * (B.gold ? .55 : .62) * glow, 1.35); if (d < 300) { if (B.starts) pad(path[0], .75, ink, k * .7); if (B.ends) pad(path[path.length - 1], .75, ink, k * .7); } }
             // the light running along the whole bus, now and then
             const local = ((T0 / B.every + B.phase) % 1) * (3 * TILE + 120) - 60 - B.u0;
@@ -116,7 +118,7 @@ const RAIN = [.25, 1, .45], HEAD = [.8, 1, .85];
 function rain(light) {
     const f = flight, W = f.world, C = 46, R = 9, ci = Math.floor(f.x / C), cj = Math.floor(f.z / C), T = f.time, [rx, rz] = quad(), G = 5.6;
     for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) { const h = q => hash(i, j, W.seed * 3 + 70 + q); if (h(0) > .19) continue;
-        const x = (i + .2 + .6 * h(1)) * C, z = (j + .2 + .6 * h(2)) * C, d = Math.hypot(x - f.x, z - f.z), share = boardShare(W, x, z); if (share < .3 || d < 35) continue;
+        const x = (i + .2 + .6 * h(1)) * C, z = (j + .2 + .6 * h(2)) * C, d = Math.hypot(x - f.x, z - f.z), share = boardShare(W, x, z); if (share < .3 || d < 35 || !boardFree(x, z, 8)) continue;
         const k = smooth(.3, .7, share) * smooth(420, 330, d) * smooth(35, 70, d) * light * f.ground; if (k < .02) continue;
         const ground = W.surface(x, z), top = ground + 55 + h(3) * 60, n = Math.floor((top - ground) / G), rate = 2.2 + h(4) * 2.6, tail = 9 + Math.floor(h(5) * 12), head = Math.floor(T * rate + h(6) * 400) % (n + tail + 6);
         for (let m = Math.max(0, head - tail); m <= Math.min(head, n - 1); m++) { const age = head - m, b = age === 0 ? 1 : (1 - age / tail) * .75, y = top - m * G, g = GLYPHS[Math.floor(hash(i * 31 + m, j, Math.floor(T * (age ? .6 : 6) + h(7) * 9)) * GLYPHS.length)], s = 1.25, ink = age ? RAIN : HEAD;
