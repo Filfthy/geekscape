@@ -88,13 +88,8 @@ function isles(x, z, s, o) {
 }
 
 // ---------- Models made here ----------
-// The rocks are the game's own rock, squashed and turned the way the Boring Edition scatters it, with faces so nothing shows through.
-const asteroids = [], boulders = [], ROCK = MODELS.rock.p[0], SIDES = [0, 1, 2, 3, 4, 5].flatMap(i => { const j = (i + 1) % 6; return [i, j, 6 + j, i, 6 + j, 6 + i]; }).concat([1, 2, 3, 4].flatMap(i => [0, i, i + 1, 6, 6 + i, 7 + i]));
-for (let k = 0; k < 8; k++) {
-    const r = randomFrom(700 + k), m = [1.05 + r() * 1.25, .55 + r() * .62, .95 + r() * 1.1], a = (r() - .5) * .28, b = (r() - .5) * .24, p = [];
-    for (let i = 0; i < 36; i += 3) { const x = ROCK[i] * m[0], y = ROCK[i + 1] * m[1], z = ROCK[i + 2] * m[2], y1 = y * Math.cos(a) - z * Math.sin(a), z1 = y * Math.sin(a) + z * Math.cos(a); p.push(x * Math.cos(b) - y1 * Math.sin(b), x * Math.sin(b) + y1 * Math.cos(b), z1); }
-    MODELS['rock' + k] = { n: 12, p: [p], e: MODELS.rock.e, t: SIDES, c: 0 }; boulders.push('rock' + k);
-}
+// The boulders themselves are in woods.js.
+const asteroids = [], boulders = [0, 1, 2, 3, 4, 5, 6, 7].map(k => 'rock' + k);
 for (let k = 0; k < 4; k++) {
     const r = randomFrom(700 + k);
     // Asteroids: an uneven twenty-sided lump.
