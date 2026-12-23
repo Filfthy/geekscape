@@ -54,7 +54,7 @@ function step(dt) {
 
     // Quick over open country and down slopes, easing off for a climb or to thread between things.
     if (f.phase === 'cruise' && f.since > 3) f.through = undefined;
-    const gate = stage.gate && f.phase === 'cruise' ? stage.gate.s - way.at : 1e9, G = f.giant, slow = gate < 260 ? .75 : 1;      // easing off as we come to a stargate, but not for monsters
+    const gate = stage.gate && f.phase === 'cruise' ? stage.gate.s - way.at : 1e9, G = f.giant, slow = gate < 260 ? .75 : f.roomSlow || 1;      // easing off as we come to a stargate, but not for monsters
     const tight = within(way.at - 10, way.at + 50 + f.speed * 1.5), coming = ride(way.at, f.y, Math.max(18, f.speed), 5);
     const wave = .55 * Math.sin(f.time / 13 + f.seed) + .45 * Math.sin(f.time / 7.3 + f.seed * 2), pace = PACE * (tight ? 34 : clamp(43 + 13 * wave - f.climb * .9 - Math.max(0, coming.rise - 4) * .45, 24, 60)) * slow; f.speed += clamp(pace - f.speed, -13 * dt, 6 * dt);
     if (!inSpace) way.at += f.speed * dt; layWay();
@@ -74,6 +74,7 @@ function step(dt) {
         for (let d = 0; d < reach; d += d < 16 ? 2 : d < 60 ? 4 : 9) { const [px, pz, ph] = onWay(way.at + d); least = Math.max(least, f.world.surface(px, pz) + keep - d * lean); if (!tightRoof && d < 60) { const [bx, bz] = ahead(ph); for (const o of [-5, 5]) least = Math.max(least, f.world.surface(px - bz * o, pz + bx * o) + 2.2 - d * lean); } }
         if (f.y < least) { f.y = least; f.climb = Math.max(f.climb, 2); }      // never into the ground
     }
+    if (!inSpace && f.phase === 'cruise' && !lift) ROOMS.ride(dt);
     // Looking almost level, so the horizon and the mountains stay in view. Nose up to leave, as in the game.
     if (inSpace) f.look = f.roll = 0;
     else { const look = -.03 + (f.gaze || 0) + .07 * (f.below || 0) - .11 * f.high + clamp(f.climb * .026, -.15, .15); f.level = (f.level ?? look) + (look - (f.level ?? look)) * Math.min(1, dt * 1.35); f.look = mix(f.level * landing, 1.48, nose); f.roll += (clamp(turn * f.speed * 1.7, -.2, .2) * (1 - nose) - f.roll) * Math.min(1, dt * 1.4); }
@@ -135,7 +136,7 @@ function camera(width, height) {
 function show() {
     const f = flight, [w, h] = draw.size;
     draw.frame({ view: camera(w, h), eye: [f.x, f.y, f.z], floor: f.floor, tall: f.landRise = clamp((f.landRise ?? 1) + (caveRoof.on ? -.02 : .01), 0, 1), land: f.land.map(v => v * .6), ground: f.ground, stars: f.stars, time: f.time, light: f.opening ?? 1, near, roof: caveRoof.on ? caveRoof : null, sheet, below: f.below || 0, murk: f.murk || 0, slip: f.time - (f.slipT ?? -9) < .1 ? f.slip : null, tear: f.time - (f.tearT ?? -9) < .1 ? f.tear : null, sky, loose, weather: f.weather,
-        groups: f.phase === 'space' || f.phase === 'gate' ? [{ group: passers, fade: [500, 900, .5] }] : [{ group: titans, fade: [2100, 2600, .85], lit: f.ground, keep: true }, { group: passers, fade: [420 * Math.min(1, REACH.v), 560 * Math.min(1, REACH.v), .8], wide: 760 * Math.min(1, REACH.v), lit: f.ground }, { group: scenery, fade: [...FADES.scene().slice(0, 2), .7], wide: FADES.scene()[2], lit: f.ground }, { group: animals, fade: [300 * Math.min(1, REACH.v), 420 * Math.min(1, REACH.v), .8], wide: 600 * Math.min(1, REACH.v), lit: f.ground }, { group: landmarks, fade: [420 * REACH.v, 590 * REACH.v, .75], wide: 790 * REACH.v, lit: f.ground }, { group: caveMarks, fade: [420 * REACH.v, 590 * REACH.v, .75], wide: 790 * REACH.v, lit: f.ground }, { group: bigMarks, fade: [440 * REACH.v, 600 * REACH.v, .75], wide: 790 * REACH.v, lit: f.ground, keep: true }].filter(() => f.ground > .05) });
+        groups: f.phase === 'space' || f.phase === 'gate' ? [{ group: passers, fade: [500, 900, .5] }] : [{ group: titans, fade: [2100, 2600, .85], lit: f.ground, keep: true }, { group: passers, fade: [420 * Math.min(1, REACH.v), 560 * Math.min(1, REACH.v), .8], wide: 760 * Math.min(1, REACH.v), lit: f.ground }, { group: scenery, fade: [...FADES.scene().slice(0, 2), .7], wide: FADES.scene()[2], lit: f.ground }, { group: animals, fade: [300 * Math.min(1, REACH.v), 420 * Math.min(1, REACH.v), .8], wide: 600 * Math.min(1, REACH.v), lit: f.ground }, { group: landmarks, fade: [420 * REACH.v, 590 * REACH.v, .75], wide: 790 * REACH.v, lit: f.ground }, { group: caveMarks, fade: [420 * REACH.v, 590 * REACH.v, .75], wide: 790 * REACH.v, lit: f.ground }, { group: roomSet, fade: [430, 600, .8], wide: 700, lit: f.ground }, { group: bigMarks, fade: [440 * REACH.v, 600 * REACH.v, .75], wide: 790 * REACH.v, lit: f.ground, keep: true }].filter(() => f.ground > .05) });
 }
 
 // ---------- The music ----------

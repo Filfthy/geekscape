@@ -41,7 +41,7 @@ function layWay() {
     const f = flight;
     const reach = Math.max(AHEAD, (near.span + 24) * CELL * .72 + 300);      // always laid beyond the far corner of the ground, so a cave roof is cut along it
     while ((way.first + way.points.length) * STEP < way.at + reach) {
-        const n = way.first + way.points.length, [x, z] = way.points[way.points.length - 1];
+        const n = way.first + way.points.length, [x, z] = way.points[way.points.length - 1]; if (way.guide && way.guide(n)) continue;      // the backrooms lay their own way
         let want = noise(n * STEP / 190, 3.3, f.world.seed) * .0045 + noise(n * STEP / 600, 7.7, f.world.seed) * .002;
         // Keep to the lower ground, so the hills rise on either side.
         const low = [-1, 1].map(s => { const [sx, sz] = ahead(way.heading + s * .4); return f.world.surface(x + sx * 90, z + sz * 90) + f.world.surface(x + sx * 190, z + sz * 190); });

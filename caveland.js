@@ -133,7 +133,7 @@ QUIET.caveFish = { ...QUIET.fish, sight: 220, make(p) { const W = flight.world, 
     // Nor any sight of the lands outside: a farm, a camp, a cairn under the roof is turned away; only the carts belong in here.
     const add0 = window.add; window.add = (p, Q) => { const W = flight.world; if (!CAVE_KINDS.has(p.kind) && W && [p, ...(p.items || [])].some(q => Math.abs(q.x) < 1e8 && W.caved(q.x, q.z) > 0)) return p; return add0(p, Q); };
     // The Caves and the Deep never run straight into one another, either way: another land always comes between.
-    const clash = (a, b) => { const A = PLANETS[a], B = PLANETS[b]; return !!A && !!B && (A.name === 'Caves' && B.name === 'The Deep' || A.name === 'The Deep' && B.name === 'Caves'); };
+    const clash = (a, b) => { const A = PLANETS[a], B = PLANETS[b]; const under = P => P && (P.rooms || P.name === 'Caves' || P.name === 'The Deep'); return A !== B && under(A) && under(B); };      // nor into the backrooms
     // No fighters or drones are sent while a cave is here or coming up, and any already flying that stray in under the rock are gone.
     const callShip0 = window.callShip; window.callShip = want => { const f = flight, W = f.world; if (W.caved(f.x, f.z) > 0) return; for (let d = 0; d <= 700; d += 70) { const [x, z] = onWay(way.at + d); if (W.caved(x, z) > 0) return; } return callShip0(want); };
     // Nothing from outside is set down under a cave roof: a sight of another land is refused if any part of it, out to its edges, comes under the rock, and nothing that flies or rolls along is sent while a cave lies on the way to it or near where it goes.
@@ -225,7 +225,7 @@ QUIET.caveFish = { ...QUIET.fish, sight: 220, make(p) { const W = flight.world, 
     };
     window.caveFollow = f => {
         { const Zw = zoneW(f.x, f.z, f.world.seed); COUNTRY.cavern.air = COUNTRY.tunnels.air = f.world.caved(f.x, f.z) < .5 ? undefined : ['glitter', 'motes', 'spores', 'caveEmbers'][Zw.indexOf(Math.max(...Zw))]; }      // what drifts in the air is the rock's: glitter, dust, spores or embers
-        const W = f.world, u = -f.z, on = [-1400, 0, 1400].some(d => { const [P, Q] = W.leg(u + d); return P.kinds.some(k => k.cave) || Q.kinds.some(k => k.cave); });
+        const W = f.world, u = -f.z, on = [-1400, 0, 1400].some(d => { const [P, Q] = W.leg(u + d); return [P, Q].some(q => !q.rooms && q.kinds.some(k => k.cave)); });
         if (on && !caveRoof.on) caveRoof.forget(); caveRoof.on = on; if (!on) { if (mouthKey) { mouthKey = ''; caveMarks.fill([]); } return; }
         // If the way ahead has been laid afresh (a new land chosen, or the route changed), the roof cut along the old way is wrong: cut it again.
         const P0 = way.points; let moved = P0 !== lastPts; for (const [n, x, z] of marks) { const q = P0[n - way.first]; if (q && (q[0] !== x || q[1] !== z)) { moved = true; break; } }
