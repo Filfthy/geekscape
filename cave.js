@@ -76,7 +76,7 @@
     });
     // A shaft of daylight down through a hole in the roof: tall thin lines, motes hanging in it. H high, 12 across.
     for (const [k, H] of [[0, 40], [1, 70], [2, 110], [3, 160], [4, 230]].map(([k, H]) => [k, H])) make('sunShaft' + k, M => {
-        const r = stream(380 + k); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + r() * .3, d = 3 + r() * 9; M.line([[Math.cos(a) * d, 0, Math.sin(a) * d], [Math.cos(a) * d * 1.15, H, Math.sin(a) * d * 1.15]], 0); }
+        const r = stream(380 + k); for (let i = 0; i < 6; i++) { const a = (i + .25) / 6 * TAU, d = 9.5 + r() * 2.5; M.line([[Math.cos(a) * d, 0, Math.sin(a) * d], [Math.cos(a) * d * 1.15, H, Math.sin(a) * d * 1.15]], 0); }
         for (let i = 0; i < 26; i++) { const a = r() * TAU, d = r() * 9, y = r() * H * .9, x = Math.cos(a) * d, z = Math.sin(a) * d; M.line([[x - .25, y, z], [x + .25, y, z]], 1); }
         M.line(Array.from({ length: 25 }, (_, i) => { const a = i / 24 * TAU; return [Math.cos(a) * 12, .1, Math.sin(a) * 12]; }), 3);
     });
