@@ -121,6 +121,11 @@ function onWay(s) { // the place and heading this far along
     const u = clamp(s / STEP - way.first, 0, way.points.length - 1.001), i = Math.floor(u), t = u - i, a = way.points[i], b = way.points[i + 1];
     return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 }
+// The way as we fly it: a curve drawn through its short straight pieces, so that a tight turn is one sweep and not a string of little kinks.
+function glide(s) {
+    const P = way.points, top = P.length - 1, u = clamp(s / STEP - way.first, 0, top - .001), i = Math.floor(u), t = u - i, q = 1 - t, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(top, i + 2)];
+    const A = q * q * q / 6, B = (3 * t * t * t - 6 * t * t + 4) / 6, C = (3 * q * q * q - 6 * q * q + 4) / 6, D = t * t * t / 6; return [0, 1, 2].map(k => a[k] * A + b[k] * B + c[k] * C + d[k] * D);
+}
 const roomAt = n => 3.2 + 3.4 * (noise(n / 60, 5.5, flight.world.seed) + .7);     // how open the way is here
 function* gathering(pi, pj) { // everything within sight, but nothing standing on the way: worked out a few hundred things at a time, over a dozen frames or so
     const far = Math.max(.45, REACH.v * (flight.reach || 1)), R = Math.ceil(7.2 * far + .8), scene = FADES.scene(), RB = Math.ceil(scene[2] / PATCH) + 1, list = [], by = new Map(), rounds = stage.rounds(); const many = 260 * Math.max(1, far * far); let left = many; stage.circles = rounds;      // only as far as the scenery is drawn, and beyond that only what is big

@@ -58,7 +58,7 @@ function step(dt) {
     const tight = within(way.at - 10, way.at + 50 + f.speed * 1.5), coming = ride(way.at, f.y, Math.max(18, f.speed), 5);
     const wave = .55 * Math.sin(f.time / 13 + f.seed) + .45 * Math.sin(f.time / 7.3 + f.seed * 2), pace = PACE * (tight ? 34 : clamp(43 + 13 * wave - f.climb * .9 - Math.max(0, coming.rise - 4) * .45, 24, 60)) * slow; f.speed += clamp(pace - f.speed, -13 * dt, 6 * dt);
     if (!inSpace) way.at += f.speed * dt; layWay();
-    const [x, z] = onWay(way.at), h0 = onWay(way.at + 4)[2], h1 = onWay(way.at + 44)[2], turn = (h1 - h0) / 40; f.x = x; f.z = z; const along = h0 + (h1 - h0) * .4; f.heading += (along - (f.along ?? along)) * (1 - nose); if (!lift && !inSpace && f.phase === 'cruise') f.heading = along; f.along = along;
+    const [x, z] = glide(way.at), h0 = glide(way.at + 4)[2], h1 = glide(way.at + 44)[2], turn = (h1 - h0) / 40; f.x = x; f.z = z; const along = h0 + (h1 - h0) * .4; f.heading += (along - (f.along ?? along)) * (1 - nose); if (!lift && !inSpace && f.phase === 'cruise') f.heading = along; f.along = along;
     const [ax, az] = ahead(f.heading), right = [-az, 0, ax], axes = [right, [0, 1, 0], [ax, 0, az]];
     // Low, rising now and then for a longer view, but staying down in a canyon or under the trees.
     const inside = gate < 420 || within(way.at - 10, way.at + 60); f.rise = (f.rise || 0) + ((inside ? 0 : smooth(.2, .75, noise(f.time / 34, 4.2, f.seed))) - (f.rise || 0)) * Math.min(1, dt * .4);
