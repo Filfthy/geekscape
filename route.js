@@ -102,7 +102,10 @@ function turnTo(to, soon) {
         let end = way.points.findIndex(p => -p[1] > cut); if (end > 0) { n = way.first + end; for (const p of way.places) if (p.from < n + 4 && p.to > n) n = p.to + 1; if (n < way.first + way.points.length - 2) { way.points.length = n - way.first; way.items = way.items.filter(q => q.n < n); way.places = way.places.filter(p => p.from < n); way.in = null; way.next = Math.min(way.next, n + 120); const a = way.points[way.points.length - 2], b = way.points[way.points.length - 1]; way.heading = b[2]; way.bend = (b[2] - a[2]) / STEP; cut = Math.max(cut, -b[1]); } else cut = Math.max(cut, -way.points[way.points.length - 1][1] + (way.in ? (way.in.to - n) * STEP : 0)); }
         stage.props = stage.props.filter(p => p.s < n * STEP); if (stage.gate && stage.gate.s >= n * STEP) { stage.gate = null; stage.hush = 0; } if (stage.titan && -stage.titan.z - stage.titan.flat * 2 > cut) { stage.titan = null; stage.nextTitan = 8; }
     } else { const run = 700, far = Math.max((STAY - 45) * PACE * 37, 2400 + run); fronts.push(joint({ u: u + far, run, wide: 480 + 190 * PACE, to })); cut = u + far - run - SWAY; }
-    W.renew(cut); if (soon) { near.forget(); f.patchAt = null; }
+    W.renew(cut);
+    // A great statue past the cut keeps its place, or something small would be put there and we would steer round that and through the statue. If it is no longer in a land of its own it goes, too far off yet to be seen.
+    { const T = stage.titan; if (T && -T.z - T.flat * 2 > cut) { const [a, b, t] = W.country(T.x, T.z), own = TITANS[(t < .5 ? a : b).name]; if (own && own[0] === T.titan) W.landmarks.set(Math.floor(T.x / LAND_CELL) + ',' + Math.floor(T.z / LAND_CELL), T); else { stage.titan = null; stage.nextTitan = 8; } } }
+    if (soon) { near.forget(); f.patchAt = null; }
 }
 // Anything may turn into anything: every biome once, in no order, before any comes round again.
 // The next land: the one already promised on the panel if there is one, or else the next of a shuffled round of them all.
