@@ -90,7 +90,7 @@ const draw = (() => {
         vec4 paintAt(ivec2 g) { vec4 c = texelFetch(uColours, wrap(g), 0); return c.a > 0.1 && c.a < 0.4 ? vec4(mix(uLand, vec3(1.0, 0.7, 0.1), c.r), 0.0) : c; }
         vec3 spot(ivec2 g) {
             vec3 p = vec3(float(g.x - uBase.x) * uCell, texelFetch(uHeights, wrap(g), 0).r, float(g.y - uBase.y) * uCell); vec2 o = vec2(g) * uCell;
-            float wet = paintAt(g).a; if (wet > 0.9) p.y += sin(o.x * 0.11 + uTime * 0.9) * 0.1 + sin(o.y * 0.16 - uTime * 0.7 + o.x * 0.05) * 0.1;
+            float wet = paintAt(g).a; if (wet > 0.93 && wet < 0.97) p.y += sin(o.x * 0.17 + o.y * 0.05 + uTime * 1.5) * 0.3 + sin(o.y * 0.15 - o.x * 0.08 - uTime * 1.2) * 0.3; else if (wet > 0.9) p.y += sin(o.x * 0.11 + uTime * 0.9) * 0.1 + sin(o.y * 0.16 - uTime * 0.7 + o.x * 0.05) * 0.1;
             else if (wet > 0.5) p.y += sin(o.x * 0.052 + o.y * 0.021 + uTime * 0.8) * 0.62 + sin(o.y * 0.083 - o.x * 0.03 - uTime * 0.95) * 0.4;     // a swell, the same as swell() in stage.js
             p.y = level(p); if (abs(p.z - uSlip.y) < uSlip.w && abs(p.x - uSlip.x) < uSlip.z) { p.x += uSlipBy; p.y += abs(uSlipBy) * 0.7; } return p;
         }
