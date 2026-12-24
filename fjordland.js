@@ -27,8 +27,8 @@
         return Math.sqrt(d2);
     };
     const share = (W, x, z) => { const [a, b, t] = W.country(x, z); return (a.fjord ? 1 - t : 0) + (b.fjord ? t : 0); };
-    // How wide the water is here, either side of the way: each kind of fjord its own range, wandering along it.
-    const width = (W, x, z) => { const [a, b, t] = W.country(x, z), A = a.fjord || b.fjord, B = b.fjord || a.fjord; return mix(mix(A[0], B[0], t), mix(A[1], B[1], t), smooth(-.45, .45, noise(x / 650, z / 650, W.seed + 41))); };
+    // How wide the water is here, either side of the way: each kind of fjord its own range, wandering along it. Beyond the last of the fjord there is no side to it at all.
+    const width = (W, x, z) => { const [a, b, t] = W.country(x, z), A = a.fjord || b.fjord, B = b.fjord || a.fjord; if (!A) return 1e6; return mix(mix(A[0], B[0], t), mix(A[1], B[1], t), smooth(-.45, .45, noise(x / 650, z / 650, W.seed + 41))); };
     // The side of the fjord, going out from the water: a shore, a slope of scree, then the wall, which goes up in drops with benches
     // between them, small plateaus that come and go along it; here and there none at all, and it is one bare face from the scree to the top.
     const WALL = {}, wall = (W, x, z) => {
