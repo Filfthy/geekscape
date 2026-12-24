@@ -38,6 +38,8 @@
         const k = 4 * (n(90, 43) * .5 + .5); B.c1 = 7 + k; B.c2 = (8 + k) * mix(.35, 1, B.b1 / 32); B.c3 = (8 + k) * mix(.35, 1, B.b2 / 32);
         B.y1 = SEA + 33 + 15 * n(170, 54); B.y2 = SEA + 72 + 18 * n(190, 55); B.end = B.w + 2 + B.toe + B.scree + B.c1 + B.b1 + B.c2 + B.b2 + B.c3; return B; };
     const drop = t => Math.pow(clamp(t, 0, 1), .6);
+    // Where the fjord comes to an end. Into woods, the sea or a cave the water goes on as it is; but where the next land's water is of another kind, or it has none, or there are rooms under the ground, the bed comes up to a low head of dry land first, between the same cliffs. 0 out on the water, 1 at the head.
+    const head = (W, x, z, sh) => { const near = W.roomGap ? smooth(640, 400, W.roomGap(-z)) : 0; if (sh > .995) return near; const [a, b] = W.country(x, z), F = a.fjord ? a : b, K = a.fjord ? b : a; return K.fjord || K.sea || K.under || K.cave || K.water === F.water && K.wet === F.wet && !K.frozen ? near : Math.max(near, smooth(.86, .56, sh)); };
     // The cut, given the ground's own height h: the bed of the fjord, then its side.
     const cut = (W, x, z, h) => {
         const sh = share(W, x, z); if (sh < .01) return h; const d = fromWay(x, z); if (d > 215) return h; const B = wall(W, x, z), w = B.w; if (d > B.end) return h;
@@ -45,7 +47,8 @@
         if (d < w) p = SEA - 15 + 9 * (d / w) ** 2; else if (d < w + 2) p = mix(SEA - 6, SEA + .8, (d - w) / 2); else if (e < 0) p = SEA + .8 + (d - w - 2) * .12; else if (e < B.scree) p = shore + e * .55;
         else if ((e -= B.scree) < B.c1) p = mix(foot, B.y1, drop(e / B.c1)); else if ((e -= B.c1) < B.b1) p = B.y1 + e * .22;
         else if ((e -= B.b1) < B.c2) p = mix(B.y1 + B.b1 * .22, B.y2, drop(e / B.c2)); else if ((e -= B.c2) < B.b2) p = B.y2 + e * .22; else p = mix(B.y2 + B.b2 * .22, Math.max(h, B.y2 + B.b2 * .22), drop((e - B.b2) / B.c3));
-        return mix(h, Math.min(h, p), smooth(.04, .3, sh));
+        const up = head(W, x, z, sh), top = SEA + 4 + 1.5 * noise(x / 40, z / 40, W.seed + 95); if (up > 0 && p < top) p = mix(p, top, up);
+        return mix(h, Math.min(h, p), smooth(.04, .3, sh) * (W.roomGap ? smooth(200, 420, W.roomGap(-z)) : 1));
     };
     // How steep the ground is at a spot, and whether it is too steep for a tree to stand on.
     const steepAt = (W, x, z, e = 1.5) => { const h = W.height(x, z); return Math.max(Math.abs(W.height(x + e, z) - h), Math.abs(W.height(x - e, z) - h), Math.abs(W.height(x, z + e) - h), Math.abs(W.height(x, z - e) - h)) / e; };

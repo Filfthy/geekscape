@@ -383,7 +383,7 @@ class World {
     depth(x, z) { const [a, b, t] = this.country(x, z); return (a.under ? 1 - t : 0) + (b.under ? t : 0); }
     // The top of whatever is there, which over the sea is the sea.
     top(x, z) { return this.depth(x, z) > .25 ? Math.max(this.height(x, z), SEA) : this.surface(x, z); }
-    water(x, z) { const [a, b, t] = this.country(x, z); if (!a.under !== !b.under) return (b.under ? t : 1 - t) < .09 ? SEA : -999; return t < .5 ? a.water : b.water; }
+    water(x, z) { const [a, b, t] = this.country(x, z); if (!a.under !== !b.under) return (b.under ? t : 1 - t) < (a.fjord || b.fjord ? .27 : .09) ? SEA : -999; return t < .5 ? a.water : b.water; }
     landmark(i, j) {
         const key = i + ',' + j; let L = this.landmarks.get(key); if (L !== undefined) return L;
         const s = this.seed, x = (i + .42 + .16 * hash(i, j, s + 51)) * LAND_CELL, z = (j + .42 + .16 * hash(i, j, s + 52)) * LAND_CELL, [a, b, t] = this.country(x, z), K = t < .5 ? a : b;
@@ -433,7 +433,8 @@ class World {
     paint(x, z, h, out, cell) {
         const [a, b, t] = this.country(x, z), K = t < .5 ? a : b;
         if (this.holes) for (const q of this.holes) if (h <= K.water && Math.hypot(x - q[0], z - q[1]) < q[2] * 1.05) { out[0] = .05; out[1] = .2; out[2] = .8; out[3] = 1; return K.water; }      // open water in the ice
-        if (h <= K.water && !(!a.under !== !b.under && (b.under ? t : 1 - t) >= .09)) { const c = INK[K.wet], k = K.frozen ? .55 : .7; for (let i = 0; i < 3; i++) out[i] = c[i] * k; out[3] = K.frozen ? 0 : 1; if (K.sea) { const s = smooth(K.water - 5.5, K.water - .8, h), l = INK.i; for (let i = 0; i < 3; i++) out[i] = mix(out[i], l[i] * .72, s); out[3] = .75; } return K.water; }      // out at sea there is a swell, and it pales over the shallows
+        if (h <= K.water && !(!a.under !== !b.under && (b.under ? t : 1 - t) >= (a.fjord || b.fjord ? .27 : .09))) {      // a fjord is water right out to where the sea takes over
+            const c = INK[K.wet], k = K.frozen ? .55 : .7; for (let i = 0; i < 3; i++) out[i] = c[i] * k; out[3] = K.frozen ? 0 : 1; if (K.sea) { const s = smooth(K.water - 5.5, K.water - .8, h), l = INK.i; for (let i = 0; i < 3; i++) out[i] = mix(out[i], l[i] * .72, s); out[3] = .75; } return K.water; }      // out at sea there is a swell, and it pales over the shallows
         out[0] = out[1] = out[2] = 0;
         const hot = (a.fissures ? 1 - t : 0) + (b.fissures ? t : 0); if (hot > 0 && cell === CELL) out[0] = hot * (1 - smooth(.03, .15, Math.abs(noise(x / 85, z / 85, this.seed + 14))));      // how far this is a glowing crack
         out[3] = .25; return h;      // plain land: it takes the colour of the moment when it is drawn
