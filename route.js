@@ -69,6 +69,17 @@ function layWay() {
     while ((way.first + 1) * STEP < way.at - BEHIND) { way.points.shift(); way.first++; }
     while (way.items.length && way.items[0].n < way.first) way.items.shift(); while (way.places.length && way.places[0].to < way.first) way.places.shift();
 }
+// How high the underside of something standing over the way is, along the middle of it.
+function lid(q) {
+    const M = MODELS[q.m]; if (M.lid === undefined) { M.lid = 1e9; const p = M.p[0], T = M.t || []; for (let k = 0; k < T.length; k += 3) for (let e = 0; e < 3; e++) { const a = T[k + e] * 3, b = T[k + (e + 1) % 3] * 3; for (const x of [-3, 0, 3]) { const u = (x - p[a]) / (p[b] - p[a]); if (u >= 0 && u <= 1) { const y = mix(p[a + 1], p[b + 1], u); if (y > 5) M.lid = Math.min(M.lid, y); } } } }
+    return q.y + M.lid * q.s;
+}
+// Whether we can be low enough to pass beneath it: not where the ground is high close by, nor where we are climbing out of the sea.
+function fitsUnder(q) {
+    const W = flight.world, before = []; for (let d = -260; d <= -12; d += 12) before.push(W.surface(...onWay(q.n * STEP + d))); const top = lid(q) - 4 - Math.max(0, Math.max(...before) - Math.min(...before) - 14) * .6;      // a sharp hill just before it throws us higher
+    for (let d = -600; d <= 228; d += d < -96 ? 24 : 12) { const [x, z] = onWay(q.n * STEP + d), [P, , t] = W.leg(-z), y = Math.max(W.surface(x, z) + (d < -12 ? 8 : 6.5), P.kinds[0].under && t > .13 ? SEA + 7.5 : -1e9); if (y > top + (d < 0 ? Math.max(0, -d - 20) * .095 : Math.max(0, d - 6) * .19)) return false; }
+    return true;
+}
 // Places to fly through: things close on both sides for a while, then open country again.
 function passage(n, spot, busy) {
     const [x, z, h] = spot, W = flight.world;
@@ -81,10 +92,10 @@ function passage(n, spot, busy) {
     const I = way.in, P = I.P; if (n >= I.to) { way.in = null; way.next = n + 420 + Math.floor(rand() * 420); return; }
     const [ax, az] = ahead(h), end = Math.min(n - I.from, I.to - n); spot[3] = P.rows[P.rows.length - 1] + 4;
     if (P.each) P.each(n, I, x, z, h, end, W); if (P.level) { const k = smooth(0, 12, end), g = Math.max(W.bare(x, z), W.water(x, z) + .5); if (P.sea) I.y = W.water(x, z) - P.sea; else I.y += clamp((g - I.y) * .04, -.5, .5); W.flatten(x, z, P.level[0] * k, P.level[0] * k + (P.level[1] - P.level[0]) * Math.max(k, .2), I.y); }
-    if (P.links && end > 3 && (n - I.from) % 4 === 0) { const u = (n - I.from) / (I.to - I.from); way.items.push({ n, m: 'archRib', x, z, s: .98 + .72 * Math.pow(Math.sin(Math.PI * u), .8) * (u < .5 ? 1 : .9), yaw: h, ink: INK.h, big: 0 }); }      // swelling to the middle and away again
+    if (P.links && end > 3 && (n - I.from) % 4 === 0) { const u = (n - I.from) / (I.to - I.from); way.items.push({ n, m: 'archRib', x, z, s: .98 + .72 * Math.pow(Math.sin(Math.PI * u), .8) * (u < .5 ? 1 : .9), yaw: h, ink: INK.h, big: 0, over: true }); }      // swelling to the middle and away again
     if (P.link && n - I.from >= 28 && I.to - n >= 16 && (n - I.from) % 4 === 0) way.items.push({ n, m: n - I.from === 28 ? P.from : I.to - n < 20 ? P.to : P.link[Math.floor(rand() * P.link.length)], x, z, s: 1, yaw: h, ink: INK[P.ink], big: 0, sea: P.sea, deep: P.under });
     const add = (m, off, s, yaw, ink) => way.items.push({ n, m, x: x - az * off, z: z + ax * off, s, yaw, ink: INK[ink], big: 0, sea: P.sea, deep: P.under, step: MODELS[m].p.length > 1 ? -(rand() + .01) : 0 });
-    if (P.arch && end > 22 && (I.arch = (I.arch ?? 40) - STEP) < 0) { I.arch = P.arch * (.7 + rand() * .7); const k = P.arches ? P.arches[Math.floor(rand() * P.arches.length)] : rand() < .5 ? 'arch0' : 'arch1'; if (P.arches) { I.arched = n; for (let i = way.items.length - 1; i >= 0 && way.items[i].n > n - 3; i--) if (P.m.includes(way.items[i].m)) way.items.splice(i, 1); } add(k, 0, (P.span || 14) / MODELS[k].under, h, INK[P.ink] ? P.ink : P.ink[Math.floor(rand() * P.ink.length)]); return; }      // nothing planted in the arch itself
+    if (P.arch && end > 22 && (I.arch = (I.arch ?? 40) - STEP) < 0) { I.arch = P.arch * (.7 + rand() * .7); const k = P.arches ? P.arches[Math.floor(rand() * P.arches.length)] : rand() < .5 ? 'arch0' : 'arch1'; if (P.arches) { I.arched = n; for (let i = way.items.length - 1; i >= 0 && way.items[i].n > n - 3; i--) if (P.m.includes(way.items[i].m)) way.items.splice(i, 1); } add(k, 0, (P.span || 14) / MODELS[k].under, h, INK[P.ink] ? P.ink : P.ink[Math.floor(rand() * P.ink.length)]); way.items[way.items.length - 1].over = true; return; }      // nothing planted in the arch itself
     P.rows.forEach((row, i) => { for (const side of [-1, 1]) {
         if (n - I.arched < 3) continue; const key = i * side + (side > 0 ? 100 : 0); if ((I.rows[key] = (I.rows[key] ?? rand() * P.gap) - STEP) > 0) continue; I.rows[key] += P.gap * (P.uneven ? (rand() < .2 ? 1.7 + rand() * 1.4 : .45 + rand() * .65) : .75 + rand() * .5) * (1 + i * .12);      // uneven ones stand in groups, with gaps
         const m = P.m[Math.floor(rand() * P.m.length)], M = MODELS[m], s = (P.size[0] + (P.uneven ? rand() * rand() : rand()) * P.size[1] * (P.uneven && i ? 1.25 : 1)) * (P.k?.[m] || 1), half = (P.along ? M.deep : M.wide) * s * .5;
@@ -147,6 +158,7 @@ function* gathering(pi, pj) { // everything within sight, but nothing standing o
         if (q.y === undefined && /^stalactite/.test(q.m)) { q.y = W.ceiling(q.x, q.z) + .4; q.dry = q.y < 9000; }
         if (q.y === undefined && FOOTED.test(q.m)) { q.y = footY(W, q.m, q.x, q.z, q.s, q.yaw); q.dry = footDry(W, q.m, q.x, q.z, q.s, q.yaw); }
         if (q.y === undefined) { const g = Math.min(...[[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].map(([a, b]) => W.height(q.x + a, q.z + b))); q.dry = g > W.water(q.x, q.z) - (/gnarl|stack/.test(q.m) ? 20 : /serac|crystal/.test(q.m) ? 2 : /^mangrove/.test(q.m) ? 3.5 : -.2); if (q.sea) { q.dry = true; q.y = /^(karst|cave|seaArch|iceberg|iceArch|floe)/.test(q.m) ? W.water(q.x, q.z) + (/^floe/.test(q.m) ? .05 : 0) : g - MODELS[q.m].low * q.s - .3; } else if (/gnarl|stack/.test(q.m)) q.y = Math.max(g, W.water(q.x, q.z) - 1) - .4; else if (/^mangrove/.test(q.m)) q.y = Math.max(g, W.water(q.x, q.z) - 1) - MODELS[q.m].low * q.s - .08; else if (/^crookHouse|^nave/.test(q.m)) q.y = g + .1; else q.y = g - MODELS[q.m].low * q.s - .1; }
+        if (q.over && q.fits === undefined) { q.fits = fitsUnder(q); if (!q.fits) q.dry = false; }
         if (q.dry && W.sheer && /^pine/.test(q.m) && W.sheer(q.x, q.z)) q.dry = false;      // no tree stands on a cliff face
         if (q.dry && W.depth(q.x, q.z) > .05 && !/^mangrove/.test(q.m) && (q.deep ? q.y + MODELS[q.m].high * q.s > SEA - 2 : q.y < SEA + .3)) q.dry = false;
         if (q.dry) list.push(q);

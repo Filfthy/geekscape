@@ -41,6 +41,7 @@
         else if (kind === 'skull') put('sunkSkull' + Math.floor(k * 3), 0, 0, 16 + 12 * r(), facing(x, z, a) + (r() - .5) * .5).eyes = k < .66;      // looking our way
         else if (kind === 'hands') { put('graspHand0', 0, 0, 1.1 + r() * .7, a, BONE, 1); if (k < .5) { const [bx, bz] = along(0, 19); put('graspHand1', bx, bz, 1 + r() * .6, a + .6, BONE, 1); } }
         else { const n = kind === 'tusks' ? 5 + Math.floor(k * 4) : 4 + Math.floor(k * 4); for (let v = 0; v < n; v++) { const b = v / n * TAU + r(), d = v ? 12 + r() * 22 : 0, X = Math.cos(b) * d, Z = Math.sin(b) * d; if (fromWay(x + X, z + Z) < 20) continue; if (kind === 'tusks') put('greatTusk' + v % 3, X, Z, .75 + r() * 1.05, a + (r() - .5) * .9); else put('gallowsTree' + v % 2, X, Z, .9 + r() * .9, r() * TAU, WOOD, .3); } }
+        for (const q of items) { const M = MODELS[q.m]; if (/^(greatRibs|ribRow|spineRow)/.test(q.m)) for (let v = -4; v <= 4; v++) { const l = v / 8 * M.deep * q.s; if (fromWay(q.x - Math.sin(q.yaw) * l, q.z + Math.cos(q.yaw) * l) < 19 * q.s + 9) return null; } }      // the whole length of it clear of our way, not only its middle
         return { x, z, r: room, t: 0, items, top: Math.max(...items.map(q => q.y + MODELS[q.m].high * q.s)) };
     };
     const near_ = (x, z, fn) => { const ci = Math.floor(x / CELLS), cj = Math.floor(z / CELLS); for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) { const G = graves.get(i + ',' + j); if (G) fn(G); } };
