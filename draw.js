@@ -291,13 +291,26 @@ const draw = (() => {
     const base = [0, 0], FAR = 65520;      // everything is drawn as measured from here, which now and then moves up to where we are
     function rebase(x, z) { if (Math.abs(x - base[0]) < FAR * .6 && Math.abs(z - base[1]) < FAR * .6) return false; base[0] = Math.round(x / FAR) * FAR; base[1] = Math.round(z / FAR) * FAR; return true; }
     // Copies of one model placed around the world.
+    let KEPT = new Float32Array(1100);
     class Placed {
         constructor(model) { this.model = packed[model]; this.count = 0; this.buffer = gl.createBuffer(); this.array = gl.createVertexArray(); gl.bindVertexArray(this.array); gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
             [[4, 0], [4, 16], [3, 32]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 44, o); gl.vertexAttribDivisor(i, 1); }); gl.bindVertexArray(null); }
         fill(items) {
             this.count = items.length; if (!items.length) return; const d = new Float32Array(items.length * 11); let i = 0; const tint = this.model.tint;      // a model with a tint is that colour wherever it stands, whatever it is asked for in
             for (const q of items) { d[i] = q.x - base[0]; d[i + 1] = q.y; d[i + 2] = q.z - base[1]; d[i + 3] = q.s; d[i + 4] = q.yaw; d[i + 5] = q.step || 0; d[i + 6] = q.tip || 0; d[i + 7] = (q.bright ?? 1) * this.model.lift; const ink = tint || q.ink; d[i + 8] = ink[0]; d[i + 9] = ink[1]; d[i + 10] = ink[2]; i += 11; }
-            gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
+            gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW); this.data = d;
+        }
+        // Only those that can be seen from here need go to the card at all: the same test as aside() and emerge() above, with a little to spare. Gives how many, and leaves the right list bound.
+        seen(near, wide) {
+            const d = this.data, m = this.model, V = scene.view, ex = scene.eye[0] - base[0], ey = scene.eye[1], ez = scene.eye[2] - base[1], side = 1 + Math.hypot(V[0], V[4], V[8]), all = this.count * 11; if (all > KEPT.length) KEPT = new Float32Array(all * 2); let n = 0;
+            for (let i = 0; i < all; i += 11) {
+                const x = d[i] - ex, y = d[i + 1] - ey, z = d[i + 2] - ez, w = V[3] * x + V[7] * y + V[11] * z + V[15], r = m.round * d[i + 3] * 1.001 + 12.5; if (w < -r || Math.abs(V[0] * x + V[4] * y + V[8] * z + V[12]) > w + r * side) continue;
+                let t = Math.min(1, Math.max(0, (m.size * d[i + 3] - 4) / 16)); t = t * t * (3 - 2 * t); if (Math.sqrt(x * x + y * y + z * z) > (near + (wide - near) * t) * 1.001 + .5) continue;
+                for (let k = 0; k < 11; k++) KEPT[n + k] = d[i + k]; n += 11;
+            }
+            if (!n) return 0; if (n === all) { gl.bindVertexArray(this.array); return this.count; }
+            if (!this.few) { this.few = gl.createBuffer(); this.fewArray = gl.createVertexArray(); gl.bindVertexArray(this.fewArray); gl.bindBuffer(gl.ARRAY_BUFFER, this.few); [[4, 0], [4, 16], [3, 32]].forEach(([k, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, k, gl.FLOAT, false, 44, o); gl.vertexAttribDivisor(i, 1); }); }
+            gl.bindBuffer(gl.ARRAY_BUFFER, this.few); gl.bufferData(gl.ARRAY_BUFFER, KEPT.subarray(0, n), gl.STREAM_DRAW); gl.bindVertexArray(this.fewArray); return n / 11;
         }
     }
     const stance = l => { let n = 0; for (const q of l) { const k = q.ink; n = n * 1.000003 + q.x * 1.13 + q.y * 1.37 + q.z * 1.71 + q.s * 2.9 + q.yaw * 2.33 + (q.step || 0) * 3.19 + (q.tip || 0) * 4.73 + (q.bright ?? 1) * 5.31 + k[0] * .7 + k[1] * .9 + k[2] * 1.3; } return n; };      // one number for how they all stand just now
@@ -307,9 +320,9 @@ const draw = (() => {
             for (const [k, s] of this.sets) if (!by.has(k)) s.count = 0; for (const [k, l] of by) { let s = this.sets.get(k); if (!s) this.sets.set(k, s = new Placed(k)); s.fill(l); s.items = l; s.was = stance(l); } }
         // For things that mostly stand still: only the sorts of which one has moved, turned or taken a step since they were last drawn are sent again.
         freshen() { for (const [k, s] of this.sets) { if (!s.count) continue; for (const q of s.items) if (q.m !== k) { this.fill(this.all); return; } const now = stance(s.items); if (now !== s.was) { s.was = now; s.fill(s.items); } } }
-        paint(at, faces) { for (const s of this.sets.values()) { if (!s.count) continue; const m = s.model, n = faces ? m.faceCount * 3 : m.edgeCount * 6; if (!n) continue;
+        paint(at, faces, near, wide) { for (const s of this.sets.values()) { if (!s.count) continue; const m = s.model, n = faces ? m.faceCount * 3 : m.edgeCount * 6; if (!n) continue; const many = s.seen(near, wide); if (!many) continue;
             gl.uniform1i(at.uPointsAt, m.points); gl.uniform1i(at.uLinksAt, faces ? m.faces : m.edges); gl.uniform1i(at.uCount, m.n); gl.uniform1i(at.uFrames, m.tail ? 1 - m.frames : m.frames); if (at.uBusy) gl.uniform2f(at.uBusy, m.size * m.bold, m.edgeCount); if (at.uSize) gl.uniform1f(at.uSize, m.size); if (at.uRound) gl.uniform1f(at.uRound, m.round);
-            gl.bindVertexArray(s.array); gl.drawArraysInstanced(gl.TRIANGLES, 0, n, s.count); } }
+            gl.drawArraysInstanced(gl.TRIANGLES, 0, n, many); } }
     }
     class Loose { // a list of separate lines, made afresh each frame
         constructor(sky) { this.sky = sky; this.data = new Float32Array(40000); this.n = 0; this.buffer = gl.createBuffer(); this.array = gl.createVertexArray(); gl.bindVertexArray(this.array); gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
@@ -406,12 +419,12 @@ const draw = (() => {
         if (showGround && s.roof) { at = use(groundFaces); s.roof.set(at); gl.drawArrays(gl.TRIANGLES, 0, s.roof.span * s.roof.span * 6); }
         const sheet = showGround && s.sheet.n; if (sheet) { at = use(sheetFaces); s.sheet.paint(at, 6); }
         const models = p => { const a = use(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pointTexture); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, linkTexture); gl.uniform1i(a.uPoints, 0); gl.uniform1i(a.uLinks, 1); return a; };
-        at = models(modelFaces); for (const g of s.groups) { gl.uniform4f(at.uFade, g.fade[0], g.fade[1], g.fade[2], g.wide || g.fade[1]); gl.uniform1f(at.uKeep, g.keep ? 1 : 0); g.group.paint(at, true); }
+        at = models(modelFaces); for (const g of s.groups) { gl.uniform4f(at.uFade, g.fade[0], g.fade[1], g.fade[2], g.wide || g.fade[1]); gl.uniform1f(at.uKeep, g.keep ? 1 : 0); g.group.paint(at, true, g.fade[1], g.wide || g.fade[1]); }
         gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.BLEND); gl.depthMask(false);
         if (showGround) { at = use(groundLines); s.near.set(at); gl.uniform3fv(at.uLand, s.land); gl.drawArrays(gl.TRIANGLES, 0, s.near.span * s.near.span * 18); }
         if (showGround && s.roof) { at = use(groundLines); s.roof.set(at); gl.uniform3fv(at.uLand, s.land); gl.drawArrays(gl.TRIANGLES, 0, s.roof.span * s.roof.span * 18); }
         if (sheet) { at = use(sheetLines); s.sheet.paint(at, 18, s.below); }
-        at = models(modelLines); for (const g of s.groups) { gl.uniform4f(at.uFade, g.fade[0], g.fade[1], g.fade[2], g.wide || g.fade[1]); gl.uniform1f(at.uKeep, g.keep ? 1 : 0); gl.uniform1f(at.uLit, g.lit ?? 1); g.group.paint(at, false); }
+        at = models(modelLines); for (const g of s.groups) { gl.uniform4f(at.uFade, g.fade[0], g.fade[1], g.fade[2], g.wide || g.fade[1]); gl.uniform1f(at.uKeep, g.keep ? 1 : 0); gl.uniform1f(at.uLit, g.lit ?? 1); g.group.paint(at, false, g.fade[1], g.wide || g.fade[1]); }
         s.loose.paint(false); if (s.weather) dot(flakes, false, s.weather);
         gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD);
 
