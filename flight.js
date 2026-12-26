@@ -150,7 +150,7 @@ const SYNTH = ['elvira', 'doppler', 'eventHorizon', 'bossFight', 'tidalStrings',
 const TUNES = ['satie', 'pachelbel', 'morningmood', 'mozart', 'aquarium', 'alhambra', 'sarabande', 'waltzflowers'];
 // Two players, so each track fades into the next over its last few seconds, with no silence between.
 const OWN_ENDING = new Set(['elvira', 'doppler', 'eventHorizon', 'bossFight', 'pixelMachine', 'ionDrift', 'ironWaltz', 'engineVoid', 'tidalStrings']);      // tracks with an ending of their own: no crossfade, the next waits until they finish
-const XFADE = 8, music = { on: kept('musicOn') !== '0', decks: [new Audio(), new Audio()], list: [], gap: 0, level: .7 }; music.player = music.decks[0]; music.player.volume = music.level;
+const XFADE = 8, music = { on: kept('sound') === '1', decks: [new Audio(), new Audio()], list: [], gap: 0, level: .7 }; music.player = music.decks[0]; music.player.volume = music.level;
 const SPEAKER = on => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/>' + (on ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>') + '</svg>';
 function label() { $('music').textContent = !music.on ? 'Music off' : music.started ? 'Music on' : 'Click for music'; $('speaker').innerHTML = SPEAKER(music.on && (music.started || music.from === 'spotify')); }
 const $ = id => document.getElementById(id);
@@ -159,7 +159,7 @@ function nextTune(fade) {
     const set = music.from === 'synth' ? SYNTH : TUNES; if (!music.list.length) { music.list = set.map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(t => t[1]); if (music.list[0] === music.now) music.list.push(music.list.shift()); }
     const old = music.player, deck = music.decks[old === music.decks[0] ? 1 : 0]; if (music.fading) { music.fading.from.pause(); music.fading = null; }
     if (fade && music.on && !old.paused) { music.fading = { from: old, at: performance.now() }; deck.volume = 0; } else { old.pause(); deck.volume = music.level; }
-    music.player = deck; music.now = music.list.shift(); deck.src = 'music/' + (music.from === 'synth' ? 'synth/' : '') + music.now + '.ogg'; if (music.on) play();
+    music.player = deck; music.now = music.list.shift(); deck.preload = music.on ? 'auto' : 'none'; deck.src = 'music/' + (music.from === 'synth' ? 'synth/' : '') + music.now + '.ogg'; if (music.on) play();
 }
 function hush() { for (const d of music.decks) d.pause(); music.fading = null; music.player.volume = music.level; }
 // The crossfade: start the next track as this one nears its end, and slide the two volumes across.
@@ -167,9 +167,9 @@ setInterval(() => { const F = music.fading, p = music.player;
     if (F) { const k = Math.min(1, (performance.now() - F.at) / (XFADE * 1000)); F.from.volume = music.level * (1 - k); p.volume = music.level * k; if (k >= 1) { F.from.pause(); music.fading = null; } }
     else if (music.on && music.from !== 'spotify' && !p.paused && isFinite(p.duration) && p.duration > 2 * XFADE && p.duration - p.currentTime < XFADE && !OWN_ENDING.has(music.now)) nextTune(true); }, 50);
 for (const d of music.decks) d.onended = d.onerror = e => { if (e.target !== music.player) return; clearTimeout(music.gap); music.gap = setTimeout(nextTune, 500); };
-function toggle() { if (!music.on) { music.on = true; keep('musicOn', '1'); play(); label(); return; } if (!music.started) { play(); return; } music.on = false; keep('musicOn', '0'); hush(); label(); }
+function toggle() { if (!music.on) { music.on = true; keep('sound', '1'); play(); label(); return; } if (!music.started) { play(); return; } music.on = false; keep('sound', '0'); hush(); label(); }
 $('music').onclick = e => { e.stopPropagation(); toggle(); }; $('speaker').onclick = e => { e.stopPropagation(); if (music.from !== 'spotify') toggle(); }; label();
-$('tune').onclick = e => { e.stopPropagation(); clearTimeout(music.gap); const was = music.on; music.on = true; nextTune(was); };
+$('tune').onclick = e => { e.stopPropagation(); clearTimeout(music.gap); const was = music.on; music.on = true; keep('sound', '1'); nextTune(was); label(); };
 $('volume').oninput = e => { music.level = e.target.value / 100; if (!music.fading) music.player.volume = music.level; keep('volume', e.target.value); };
 // Browsers keep a page silent until it is clicked or a key is pressed.
 // When the browser holds the music back until a click, only the music controls (the speaker, the music button, M) start it: no other click does.

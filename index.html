@@ -53,10 +53,24 @@ canvas { display: block; width: 100vw; height: 100vh; }
 #spot { position: fixed; right: 18px; top: 18px; width: 320px; transition: opacity .6s; }
 #spot iframe { display: block; width: 100%; height: 152px; border: 0; border-radius: 12px; }
 #panel { transition: opacity .6s; }
+/* The title while the world is being built: each letter only fades up and down, which the browser goes on doing by itself however busy the page is. */
+#loading { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; background: black; color: white; cursor: default; transition: opacity .9s; }
+#loading.done { opacity: 0; pointer-events: none; }
+#loading div { display: flex; gap: min(1.6vw, 26px); }
+#loading i { width: min(7vw, 104px); opacity: .22; will-change: opacity; animation: pulse 1.7s ease-in-out infinite; }
+#loading svg { display: block; width: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
+#loading span { font: 14px Arial, sans-serif; letter-spacing: .3em; text-indent: .3em; color: rgba(255,255,255,.7); }
+@keyframes pulse { 0%, 100% { opacity: .22; } 45% { opacity: 1; } }
 p { position: fixed; inset: 40% 0 auto; text-align: center; color: white; font: 18px Arial, sans-serif; }
 </style>
 </head>
 <body>
+<div id="loading" role="status" aria-label="Geekscape is loading"><div><i style="color:#ff5a36;animation-delay:-2.00s"><svg viewBox="0 0 20 30"><path d="M18 7L12 2H6L2 7V23L6 28H14L18 23V16H11"/></svg></i><i style="color:#ff9d1f;animation-delay:-1.87s"><svg viewBox="0 0 20 30"><path d="M18 2H2V28H18M2 15H14"/></svg></i><i style="color:#ffd21f;animation-delay:-1.74s"><svg viewBox="0 0 20 30"><path d="M18 2H2V28H18M2 15H14"/></svg></i><i style="color:#8dff3a;animation-delay:-1.61s"><svg viewBox="0 0 20 30"><path d="M2 2V28M18 2L2 16M8 11L18 28"/></svg></i><i style="color:#2dff9a;animation-delay:-1.48s"><svg viewBox="0 0 20 30"><path d="M18 6L14 2H6L2 6V11L6 15H14L18 19V24L14 28H6L2 24"/></svg></i><i style="color:#1af2ff;animation-delay:-1.35s"><svg viewBox="0 0 20 30"><path d="M18 7L13 2H7L2 7V23L7 28H13L18 23"/></svg></i><i style="color:#3a9bff;animation-delay:-1.22s"><svg viewBox="0 0 20 30"><path d="M2 28V10L10 2L18 10V28M2 18H18"/></svg></i><i style="color:#a366ff;animation-delay:-1.09s"><svg viewBox="0 0 20 30"><path d="M2 28V2H14L18 6V12L14 16H2"/></svg></i><i style="color:#ff4fc3;animation-delay:-0.96s"><svg viewBox="0 0 20 30"><path d="M18 2H2V28H18M2 15H14"/></svg></i></div><span>LOADING</span></div>
+<script>
+// It goes once the first picture has been drawn, or if something stopped the page from starting. Held pages (tests and filming) never show it.
+{ const l = document.getElementById('loading'); if (/[?&]hold/.test(location.search)) l.remove();
+  else addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => requestAnimationFrame(() => { l.classList.add('done'); setTimeout(() => l.remove(), 1000); }))); }
+</script>
 <canvas id="view"></canvas>
 <div id="panel">
 <div class="top"><button id="full" type="button">Full screen</button><button id="aboutBtn" type="button">About</button><button id="speaker" type="button" title="Music on or off"></button></div>
@@ -92,7 +106,7 @@ p { position: fixed; inset: 40% 0 auto; text-align: center; color: white; font: 
 <h3>How to use it</h3>
 <p><b>Lands:</b> click a land to warp there at once through a stargate. Right-click it (or Shift-click) to fly there the long way, the ground changing as you go. The dashed one is where you're heading next; Next land goes there now.</p>
 <p><b>Journey:</b> how long to stay in each land, how fast to fly, and Distance, how far out trees, rocks and landmarks are drawn (turn it down if the frame rate drops).</p>
-<p><b>Music:</b> Synth is the game's own soundtrack. Pick a track from the list, or Next tune to skip on.</p>
+<p><b>Music:</b> off until you want it. Click the speaker or press M. Synth is the game's own soundtrack. Pick a track from the list, or Next tune to skip on.</p>
 <p>The panel fades away when the mouse is still; move the mouse to bring it back. Click a section's heading to open it.</p>
 <p>Visuals © 2026 BugVictim. Work in progress.</p>
 <form method="dialog"><button>Close</button></form>
@@ -136,7 +150,7 @@ const NAMES = { elvira: 'Elvira', doppler: 'Doppler', eventHorizon: 'Event Horiz
     satie: 'Satie: Gymnopédie No. 1', pachelbel: 'Pachelbel: Canon', morningmood: 'Grieg: Morning Mood', mozart: 'Mozart: Piano Concerto 21, Andante', aquarium: 'Saint-Saëns: Aquarium', alhambra: 'Tárrega: Recuerdos de la Alhambra', sarabande: 'Handel: Sarabande', waltzflowers: 'Tchaikovsky: Waltz of the Flowers' };
 const trackList = document.getElementById('track'); let listed = '';
 function fillTracks() { const set = music.from === 'synth' ? SYNTH : TUNES; trackList.hidden = music.from === 'spotify'; if (listed !== music.from) { listed = music.from; trackList.innerHTML = set.map(t => `<option value="${t}">${NAMES[t] || t}</option>`).join(''); } if (set.includes(music.now)) trackList.value = music.now; }
-trackList.onchange = e => { e.stopPropagation(); const t = trackList.value; clearTimeout(music.gap); music.list = [t, ...music.list.filter(x => x !== t)]; const was = music.on; music.on = true; nextTune(was && music.started); label(); };
+trackList.onchange = e => { e.stopPropagation(); const t = trackList.value; clearTimeout(music.gap); music.list = [t, ...music.list.filter(x => x !== t)]; const was = music.on; music.on = true; keep('sound', '1'); nextTune(was && music.started); label(); };
 const nextTuneWas = nextTune; nextTune = fade => { nextTuneWas(fade); fillTracks(); }; const sourceWas = source; source = from => { sourceWas(from); fillTracks(); }; fillTracks(); setInterval(fillTracks, 1000);
 document.getElementById('aboutBtn').onclick = e => { e.stopPropagation(); document.getElementById('about').showModal(); };
 </script>
